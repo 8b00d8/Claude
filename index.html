@@ -1,0 +1,571 @@
+<title>برا السالفة</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
+<style>
+/* Layout: one narrow column, like a card passed hand to hand. Each screen has one big action at the bottom. */
+:root {
+  --bg: #e9efec;
+  --surface: #ffffff;
+  --surface-2: #dde6e2;
+  --fg: #13221e;
+  --muted: #56685f;
+  --accent: #0e6a5a;
+  --accent-fg: #ffffff;
+  --gold: #b9811f;
+  --danger: #c0352a;
+  --danger-soft: #f7dedb;
+  --line: #c9d6d0;
+  --font-display: "Lalezar", "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --font-body: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
+  --radius: 18px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1614; --surface: #16231f; --surface-2: #1f302b; --fg: #e6efeb; --muted: #93a79e;
+    --accent: #3cbfa3; --accent-fg: #06201a; --gold: #e2ae4a; --danger: #ff6f61; --danger-soft: #3a1c19; --line: #2a3d37;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1614; --surface: #16231f; --surface-2: #1f302b; --fg: #e6efeb; --muted: #93a79e;
+  --accent: #3cbfa3; --accent-fg: #06201a; --gold: #e2ae4a; --danger: #ff6f61; --danger-soft: #3a1c19; --line: #2a3d37;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 17px; line-height: 1.6; direction: rtl;
+  -webkit-tap-highlight-color: transparent;
+}
+#app {
+  max-width: 480px; margin: 0 auto;
+  padding-block: 20px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 18px; min-height: 100vh; min-height: 100dvh;
+}
+h1, h2, h3 { font-family: var(--font-display); font-weight: 400; margin: 0; line-height: 1.25; text-wrap: balance; }
+h1 { font-size: 3rem; color: var(--accent); }
+h2 { font-size: 2rem; }
+h3 { font-size: 1.25rem; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 0.9rem; }
+.brand { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.brand .tag { font-size: 0.85rem; color: var(--muted); }
+.panel { background: var(--surface); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.label { font-size: 0.85rem; font-weight: 700; color: var(--muted); letter-spacing: 0.02em; }
+.row { display: flex; gap: 8px; align-items: center; }
+.grow { flex: 1; min-width: 0; }
+input[type="text"] {
+  font: inherit; width: 100%; padding: 11px 14px; border-radius: 12px;
+  border: 1.5px solid var(--line); background: var(--bg); color: var(--fg);
+}
+input[type="text"]:focus { outline: none; border-color: var(--accent); }
+button { font: inherit; cursor: pointer; border: 0; color: inherit; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.btn {
+  display: block; width: 100%; padding: 15px 18px; border-radius: 14px;
+  background: var(--accent); color: var(--accent-fg); font-weight: 700; font-size: 1.1rem;
+  transition: transform .08s ease, opacity .15s;
+}
+.btn:active { transform: scale(0.98); }
+.btn[disabled] { opacity: 0.4; cursor: not-allowed; }
+.btn.ghost { background: transparent; color: var(--fg); border: 1.5px solid var(--line); }
+.btn.danger { background: var(--danger); color: #fff; }
+.icon-btn {
+  width: 40px; height: 40px; flex: none; border-radius: 12px; background: var(--surface-2);
+  color: var(--muted); font-size: 1.3rem; line-height: 1;
+}
+.add-btn { flex: none; padding: 11px 16px; border-radius: 12px; background: var(--surface-2); font-weight: 700; }
+.players { display: flex; flex-direction: column; gap: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  padding: 8px 14px; border-radius: 999px; background: var(--surface-2); color: var(--fg);
+  font-size: 0.95rem; font-weight: 500; border: 1.5px solid transparent;
+}
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+.spacer { flex: 1; }
+.actions { display: flex; flex-direction: column; gap: 10px; }
+.progress { display: flex; gap: 6px; }
+.progress span { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-2); }
+.progress span.on { background: var(--accent); }
+
+/* pass-the-phone card */
+.card {
+  background: var(--surface); border-radius: 24px; padding: 32px 22px;
+  min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; gap: 12px; border: 2px dashed var(--line);
+}
+.card .who { font-family: var(--font-display); font-size: 2.6rem; color: var(--accent); line-height: 1.2; overflow-wrap: anywhere; }
+.card.word { border-style: solid; border-color: var(--accent); }
+.card.word .big { font-family: var(--font-display); font-size: 3.2rem; line-height: 1.2; overflow-wrap: anywhere; }
+.card.imp { border-style: solid; border-color: var(--danger); background: var(--danger-soft); }
+.card.imp .big { font-family: var(--font-display); font-size: 2.6rem; color: var(--danger); line-height: 1.2; }
+.cat-pill { display: inline-block; padding: 4px 12px; border-radius: 999px; background: var(--surface-2); font-size: 0.9rem; font-weight: 700; }
+@media (prefers-reduced-motion: no-preference) {
+  .card.word, .card.imp { animation: flip .28s ease-out; }
+  @keyframes flip { from { transform: rotateY(70deg); opacity: 0; } to { transform: none; opacity: 1; } }
+}
+
+/* questions */
+.ask { text-align: center; padding: 26px 18px; }
+.ask .names { font-family: var(--font-display); font-size: 2.1rem; line-height: 1.35; overflow-wrap: anywhere; }
+.ask .names em { font-style: normal; color: var(--accent); }
+.ask .verb { color: var(--muted); font-family: var(--font-body); font-size: 1.1rem; display: block; }
+.qlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 0.95rem; }
+.qlist li { display: flex; gap: 10px; padding: 6px 10px; border-radius: 10px; }
+.qlist li .n { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 1.4em; }
+.qlist li.done { color: var(--muted); text-decoration: line-through; }
+.qlist li.now { background: var(--surface-2); font-weight: 700; }
+
+/* vote + guess grids */
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pick {
+  padding: 16px 10px; border-radius: 14px; background: var(--surface); border: 2px solid var(--line);
+  font-weight: 700; font-size: 1.05rem; overflow-wrap: anywhere;
+}
+.pick[aria-pressed="true"] { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+.pick.correct { border-color: var(--accent); color: var(--accent); }
+
+/* result */
+.verdict { text-align: center; padding: 28px 18px; border-radius: 24px; display: flex; flex-direction: column; gap: 10px; }
+.verdict.group { background: var(--surface); border: 2px solid var(--accent); }
+.verdict.group h2 { color: var(--accent); }
+.verdict.imp { background: var(--danger-soft); border: 2px solid var(--danger); }
+.verdict.imp h2 { color: var(--danger); }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; text-align: right; margin-top: 6px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-weight: 700; }
+.scores { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.scores li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--bg); }
+.scores .pts { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 2ch; text-align: left; }
+.scores .gain { color: var(--accent); font-size: 0.85rem; font-weight: 700; }
+.scores li:first-child .pts { color: var(--gold); }
+details summary { cursor: pointer; font-weight: 700; }
+details ol { margin: 10px 0 0; padding-inline-start: 1.3em; display: flex; flex-direction: column; gap: 6px; }
+.linklike { background: none; color: var(--muted); text-decoration: underline; font-size: 0.9rem; padding: 4px; align-self: center; }
+</style>
+
+<div id="app" dir="rtl" lang="ar"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const CATS = {
+    food: { name: "أكل", words: ["كبسة", "مندي", "شاورما", "فلافل", "حمص", "مجبوس", "هريس", "كنافة", "لقيمات", "برياني", "مطبق", "سمبوسة", "بيتزا", "برجر", "ملوخية", "كشري", "منسف", "مقلوبة", "ورق عنب", "جريش", "تبولة", "فطيرة", "بسبوسة", "شكشوكة"] },
+    animals: { name: "حيوانات", words: ["جمل", "أسد", "قطة", "حصان", "صقر", "فيل", "زرافة", "تمساح", "دولفين", "قرد", "ثعلب", "أرنب", "بطريق", "غزال", "ذئب", "سلحفاة", "حمار", "نمر", "بومة", "خروف", "قرش", "ببغاء", "نحلة", "عقرب"] },
+    countries: { name: "دول", words: ["السعودية", "مصر", "الكويت", "الإمارات", "قطر", "عمان", "البحرين", "المغرب", "الأردن", "لبنان", "العراق", "تركيا", "اليابان", "البرازيل", "فرنسا", "إيطاليا", "الهند", "أمريكا", "الصين", "بريطانيا", "إسبانيا", "تونس", "الجزائر", "ماليزيا"] },
+    places: { name: "أماكن", words: ["مطار", "مستشفى", "مدرسة", "سينما", "مسجد", "شاطئ", "صحراء", "مول", "مطعم", "ملعب", "حديقة حيوانات", "مكتبة", "صالون حلاقة", "بنك", "فندق", "محطة بنزين", "نادي رياضي", "صيدلية", "سوق السمك", "مخيم بر", "مدينة ملاهي", "جامعة", "مغسلة سيارات", "استراحة"] },
+    jobs: { name: "مهن", words: ["طبيب", "معلم", "طيار", "مهندس", "شرطي", "طباخ", "نجار", "رسام", "محامي", "صيدلي", "حلاق", "خياط", "مذيع", "رجل إطفاء", "مزارع", "صياد", "سائق تاكسي", "ممرض", "مبرمج", "مصور", "رائد فضاء", "حكم كرة", "كهربائي", "جزار"] },
+    home: { name: "أغراض البيت", words: ["ثلاجة", "مكيف", "غسالة", "مخدة", "دلة", "مبخرة", "تلفزيون", "سجادة", "مكنسة", "مرآة", "فرن", "مروحة", "دولاب", "كنبة", "ساعة حائط", "ستارة", "مكواة", "خلاط", "بطانية", "شماعة", "إبريق شاي", "مصباح", "ريموت", "سرير"] },
+    sports: { name: "رياضات", words: ["كرة قدم", "سباحة", "تنس", "كرة سلة", "ملاكمة", "كاراتيه", "ركوب الخيل", "غوص", "تزلج", "بولينج", "جولف", "دراجات", "كرة طائرة", "شطرنج", "رماية", "مصارعة", "بلياردو", "سباق سيارات", "تسلق", "جري", "هوكي", "كريكت", "ركمجة", "تجديف"] },
+    players: { name: "لاعبين كرة", words: ["ميسي", "رونالدو", "محمد صلاح", "نيمار", "مبابي", "سالم الدوسري", "رياض محرز", "بنزيما", "هالاند", "أشرف حكيمي", "ياسين بونو", "زيدان", "مارادونا", "بيليه", "رونالدينيو", "عمر السومة", "ماجد عبدالله", "محمد أبو تريكة", "ياسر القحطاني", "حكيم زياش", "سون", "مودريتش", "لوكاكو", "فينيسيوس"] }
+  };
+  const CAT_KEYS = Object.keys(CATS);
+  const STORE_KEY = "bara-alsalfa-v1";
+
+  let S = loadSaved() || {
+    players: ["سارة", "محمد", "نورة", "عبدالله"],
+    scores: {},
+    cats: CAT_KEYS.slice(),
+    screen: "setup",
+    round: null,
+    used: {},
+    draft: ""
+  };
+
+  function loadSaved() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return null;
+      const d = JSON.parse(raw);
+      return {
+        players: Array.isArray(d.players) && d.players.length ? d.players : ["سارة", "محمد", "نورة", "عبدالله"],
+        scores: d.scores || {},
+        cats: Array.isArray(d.cats) && d.cats.length ? d.cats.filter(k => CATS[k]) : CAT_KEYS.slice(),
+        screen: "setup", round: null, used: {}, draft: ""
+      };
+    } catch (e) { return null; }
+  }
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ players: S.players, scores: S.scores, cats: S.cats })); } catch (e) {}
+  }
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const rand = n => Math.floor(Math.random() * n);
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const cleanPlayers = () => S.players.map(p => p.trim()).filter(Boolean);
+  const arNum = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+
+  // ---------- round logic ----------
+  function newRound() {
+    const players = cleanPlayers();
+    S.players = players;
+    const catKey = S.cats[rand(S.cats.length)];
+    const cat = CATS[catKey];
+    const used = S.used[catKey] || [];
+    let pool = cat.words.filter(w => !used.includes(w));
+    if (!pool.length) { pool = cat.words.slice(); S.used[catKey] = []; }
+    const word = pool[rand(pool.length)];
+    S.used[catKey] = (S.used[catKey] || []).concat(word);
+    const order = shuffle(players.map((_, i) => i));
+    S.round = {
+      catKey, word,
+      imposter: rand(players.length),
+      order,           // reveal order
+      revealIdx: 0,
+      revealed: false,
+      pairs: makePairs(players.length),
+      qIdx: 0,
+      accused: null,
+      options: [],
+      guess: null,
+      result: null,
+      gains: {}
+    };
+    S.screen = "reveal";
+    save();
+    render();
+  }
+
+  // Each player asks once; nobody asks themselves, and nobody answers the person who just asked them.
+  function makePairs(n) {
+    for (let tries = 0; tries < 50; tries++) {
+      const askers = shuffle([...Array(n).keys()]);
+      const pairs = []; let ok = true;
+      for (let k = 0; k < askers.length; k++) {
+        const a = askers[k];
+        const prev = pairs[k - 1];
+        const choices = [...Array(n).keys()].filter(b => b !== a && !(prev && prev.a === b && prev.b === a));
+        if (!choices.length) { ok = false; break; }
+        pairs.push({ a, b: choices[rand(choices.length)] });
+      }
+      if (ok) return pairs;
+    }
+    return [...Array(n).keys()].map(a => ({ a, b: (a + 1) % n }));
+  }
+
+  function buildOptions() {
+    const r = S.round;
+    const others = shuffle(CATS[r.catKey].words.filter(w => w !== r.word)).slice(0, 7);
+    r.options = shuffle(others.concat(r.word));
+  }
+
+  function finish(result) {
+    const r = S.round;
+    r.result = result;
+    const gains = {};
+    if (result === "group") {
+      S.players.forEach((_, i) => { if (i !== r.imposter) gains[i] = 1; });
+    } else if (result === "survived") {
+      gains[r.imposter] = 2;
+    } else if (result === "guessed") {
+      gains[r.imposter] = 1;
+    }
+    Object.keys(gains).forEach(i => {
+      const name = S.players[i];
+      S.scores[name] = (S.scores[name] || 0) + gains[i];
+    });
+    r.gains = gains;
+    S.screen = "result";
+    save();
+    render();
+  }
+
+  // ---------- views ----------
+  function viewSetup() {
+    const n = cleanPlayers().length;
+    const scoreNames = Object.keys(S.scores).filter(k => S.scores[k] > 0);
+    return `
+      <header class="brand"><h1>برا السالفة</h1><span class="tag">جوال واحد يدور على الكل</span></header>
+
+      <section class="panel" aria-labelledby="pl-h">
+        <div class="row"><span class="label grow" id="pl-h">اللاعبين (${arNum(n)})</span><span class="small muted">٣ لاعبين على الأقل</span></div>
+        <div class="players">
+          ${S.players.map((p, i) => `
+            <div class="row">
+              <input type="text" id="p-${i}" data-player="${i}" value="${esc(p)}" maxlength="20" aria-label="اسم اللاعب ${arNum(i + 1)}">
+              <button class="icon-btn" data-act="del" data-i="${i}" aria-label="احذف ${esc(p)}">×</button>
+            </div>`).join("")}
+        </div>
+        <form class="row" id="add-form">
+          <input type="text" id="new-player" class="grow" placeholder="اسم لاعب جديد" maxlength="20" value="${esc(S.draft)}">
+          <button class="add-btn" type="submit">أضف</button>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="cat-h">
+        <div class="row"><span class="label grow" id="cat-h">الفئات</span>
+          <button class="linklike" data-act="allcats">${S.cats.length === CAT_KEYS.length ? "شيل الكل" : "اختر الكل"}</button></div>
+        <div class="chips">
+          ${CAT_KEYS.map(k => `<button class="chip" data-act="cat" data-k="${k}" aria-pressed="${S.cats.includes(k)}">${CATS[k].name}</button>`).join("")}
+        </div>
+        <p class="small muted">كل جولة تنختار فئة عشوائية من اللي اخترتها.</p>
+      </section>
+
+      ${scoreNames.length ? `
+      <section class="panel" aria-labelledby="sc-h">
+        <div class="row"><span class="label grow" id="sc-h">النقاط</span><button class="linklike" data-act="resetscores">صفّر النقاط</button></div>
+        ${scoreList({})}
+      </section>` : ""}
+
+      <details class="panel">
+        <summary>طريقة اللعب</summary>
+        <ol>
+          <li>مرّروا الجوال. كل واحد يشوف بطاقته لحاله: الكل ياخذ نفس الكلمة، إلا واحد يطلع له "أنت برا السالفة".</li>
+          <li>كل لاعب يسأل لاعب ثاني سؤال عن الكلمة. جاوب بشي يثبت إنك تعرفها، بس لا تفضحها.</li>
+          <li>اللي برا السالفة يحاول يمشي معكم ويعرف الكلمة من كلامكم.</li>
+          <li>تصوّتون على اللي تشكّون فيه. إذا طلع بريء، يفوز اللي برا السالفة.</li>
+          <li>إذا صدتوه، عنده فرصة أخيرة يخمّن الكلمة من ٨ خيارات. إذا عرفها ياخذ نقطة.</li>
+        </ol>
+        <p class="small muted">النقاط: إذا صدتوه وما عرف الكلمة، كل واحد منكم ياخذ نقطة. إذا ما صدتوه ياخذ هو نقطتين.</p>
+      </details>
+
+      <div class="spacer"></div>
+      <div class="actions">
+        <button class="btn" data-act="start" ${n < 3 || !S.cats.length ? "disabled" : ""}>ابدأ اللعب</button>
+        ${n < 3 ? `<p class="small muted" style="text-align:center">أضف ${arNum(3 - n)} ${3 - n === 1 ? "لاعب" : "لاعبين"} عشان تبدأ</p>` : ""}
+        ${!S.cats.length ? `<p class="small muted" style="text-align:center">اختر فئة وحدة على الأقل</p>` : ""}
+      </div>`;
+  }
+
+  function progressBar(done, total) {
+    return `<div class="progress" aria-hidden="true">${[...Array(total)].map((_, i) => `<span class="${i < done ? "on" : ""}"></span>`).join("")}</div>`;
+  }
+
+  function viewReveal() {
+    const r = S.round;
+    const pi = r.order[r.revealIdx];
+    const name = S.players[pi];
+    const total = S.players.length;
+    const isLast = r.revealIdx === total - 1;
+    let card;
+    if (!r.revealed) {
+      card = `
+        <div class="card">
+          <p class="muted">مرّر الجوال إلى</p>
+          <div class="who">${esc(name)}</div>
+          <p class="small muted">تأكد ما أحد يشوف الشاشة غيرك</p>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn" data-act="reveal">أنا ${esc(name)}، اكشف بطاقتي</button>`;
+    } else if (pi === r.imposter) {
+      card = `
+        <div class="card imp" role="status">
+          <div class="big">أنت برا السالفة</div>
+          <p>ما تعرف الكلمة. حاول تمشي معهم وتعرفها من أسئلتهم.</p>
+          <span class="cat-pill">الفئة: ${CATS[r.catKey].name}</span>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn" data-act="hide">${isLast ? "أخفِ وابدأ الأسئلة" : "أخفِ ومرّر الجوال"}</button>`;
+    } else {
+      card = `
+        <div class="card word" role="status">
+          <p class="muted">الكلمة</p>
+          <div class="big">${esc(r.word)}</div>
+          <span class="cat-pill">الفئة: ${CATS[r.catKey].name}</span>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn" data-act="hide">${isLast ? "أخفِ وابدأ الأسئلة" : "أخفِ ومرّر الجوال"}</button>`;
+    }
+    return `
+      <header class="row"><h3 class="grow">توزيع البطاقات</h3><span class="small muted">${arNum(r.revealIdx + 1)} من ${arNum(total)}</span></header>
+      ${progressBar(r.revealIdx + (r.revealed ? 1 : 0), total)}
+      ${card}
+      <button class="linklike" data-act="quit">إلغاء الجولة</button>`;
+  }
+
+  function viewQuestions() {
+    const r = S.round;
+    const done = r.qIdx >= r.pairs.length;
+    const cur = r.pairs[Math.min(r.qIdx, r.pairs.length - 1)];
+    const P = i => esc(S.players[i]);
+    return `
+      <header class="row"><h3 class="grow">جولة الأسئلة</h3><span class="cat-pill">الفئة: ${CATS[r.catKey].name}</span></header>
+      ${progressBar(Math.min(r.qIdx, r.pairs.length), r.pairs.length)}
+      <section class="panel ask" aria-live="polite">
+        ${done
+          ? `<div class="names">خلصت الأسئلة</div><p class="muted">تبون جولة ثانية ولا نصوّت؟</p>`
+          : `<div class="names"><span class="verb">السؤال من</span><em>${P(cur.a)}</em><span class="verb">إلى</span><em>${P(cur.b)}</em></div>
+             <p class="small muted">سؤال واحد عن الكلمة. لا تقول الكلمة نفسها.</p>`}
+      </section>
+      <ol class="qlist">
+        ${r.pairs.map((p, k) => `<li class="${k < r.qIdx ? "done" : k === r.qIdx ? "now" : ""}"><span class="n">${arNum(k + 1)}</span><span>${P(p.a)} ← ${P(p.b)}</span></li>`).join("")}
+      </ol>
+      <div class="spacer"></div>
+      <div class="actions">
+        ${done
+          ? `<button class="btn" data-act="tovote">نصوّت الحين</button>
+             <button class="btn ghost" data-act="moreq">جولة أسئلة ثانية</button>`
+          : `<button class="btn" data-act="nextq">${r.qIdx === r.pairs.length - 1 ? "خلصنا الأسئلة" : "السؤال اللي بعده"}</button>
+             <button class="btn ghost" data-act="tovote">عرفناه، نصوّت</button>`}
+      </div>`;
+  }
+
+  function viewVote() {
+    const r = S.round;
+    return `
+      <header><h2>مين برا السالفة؟</h2><p class="muted">تناقشوا، وبعدين اختاروا اللي جاب أكثر أصوات.</p></header>
+      <div class="grid" role="group" aria-label="اللاعبين">
+        ${S.players.map((p, i) => `<button class="pick" data-act="accuse" data-i="${i}" aria-pressed="${r.accused === i}">${esc(p)}</button>`).join("")}
+      </div>
+      <div class="spacer"></div>
+      <div class="actions">
+        <button class="btn danger" data-act="confirmvote" ${r.accused === null ? "disabled" : ""}>
+          ${r.accused === null ? "اختاروا لاعب" : `نكشف ${esc(S.players[r.accused])}`}
+        </button>
+        <button class="btn ghost" data-act="backq">نرجع للأسئلة</button>
+      </div>`;
+  }
+
+  function viewCaught() {
+    const r = S.round;
+    const name = esc(S.players[r.imposter]);
+    return `
+      <div class="verdict group">
+        <h2>صدتوا ${name}!</h2>
+        <p><strong>${name}</strong> برا السالفة.</p>
+        <p class="muted">باقي فرصة أخيرة: تخمين الكلمة من ٨ خيارات. التخمين الصح ياخذ نقطة.</p>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn" data-act="toguess">عطوا الجوال لـ ${name}</button>`;
+  }
+
+  function viewGuess() {
+    const r = S.round;
+    return `
+      <header><h2>وش الكلمة يا ${esc(S.players[r.imposter])}؟</h2><p class="muted">الفئة: ${CATS[r.catKey].name}. عندك محاولة وحدة.</p></header>
+      <div class="grid">
+        ${r.options.map((w, k) => `<button class="pick" data-act="guess" data-k="${k}">${esc(w)}</button>`).join("")}
+      </div>`;
+  }
+
+  function scoreList(gains) {
+    const names = S.players.slice().sort((a, b) => (S.scores[b] || 0) - (S.scores[a] || 0));
+    return `<ol class="scores">${names.map(n => {
+      const i = S.players.indexOf(n);
+      const g = gains[i];
+      return `<li><span class="grow">${esc(n)}</span>${g ? `<span class="gain">+${arNum(g)}</span>` : ""}<span class="pts">${arNum(S.scores[n] || 0)}</span></li>`;
+    }).join("")}</ol>`;
+  }
+
+  function viewResult() {
+    const r = S.round;
+    const imp = esc(S.players[r.imposter]);
+    let cls, title, line;
+    if (r.result === "group") {
+      cls = "group"; title = "فزتوا!"; line = `صدتوا ${imp}، والتخمين كان غلط${r.guess ? `: "${esc(r.guess)}"` : ""}.`;
+    } else if (r.result === "guessed") {
+      cls = "imp"; title = `التخمين صح!`; line = `صدتوا ${imp}، بس التخمين كان صح ونقطة راحت لـ ${imp}.`;
+    } else {
+      cls = "imp"; title = `الفوز لـ ${imp}`; line = `اتهمتوا ${esc(S.players[r.accused])}، بس ${esc(S.players[r.accused])} كان يعرف الكلمة. اللي برا السالفة: ${imp}.`;
+    }
+    return `
+      <div class="verdict ${cls}" role="status">
+        <h2>${title}</h2>
+        <p>${line}</p>
+        <dl class="facts">
+          <dt>الكلمة</dt><dd>${esc(r.word)}</dd>
+          <dt>الفئة</dt><dd>${CATS[r.catKey].name}</dd>
+          <dt>برا السالفة</dt><dd>${imp}</dd>
+        </dl>
+      </div>
+      <section class="panel"><span class="label">النقاط</span>${scoreList(r.gains)}</section>
+      <div class="spacer"></div>
+      <div class="actions">
+        <button class="btn" data-act="start">جولة جديدة</button>
+        <button class="btn ghost" data-act="quit">تعديل اللاعبين والفئات</button>
+      </div>`;
+  }
+
+  const VIEWS = { setup: viewSetup, reveal: viewReveal, questions: viewQuestions, vote: viewVote, caught: viewCaught, guess: viewGuess, result: viewResult };
+
+  const app = document.getElementById("app");
+  function render() {
+    const fn = VIEWS[S.screen] || viewSetup;
+    app.innerHTML = fn();
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- events ----------
+  app.addEventListener("click", e => {
+    const b = e.target.closest("[data-act]");
+    if (!b || b.disabled) return;
+    const act = b.dataset.act;
+    const r = S.round;
+    switch (act) {
+      case "del": S.players.splice(+b.dataset.i, 1); save(); render(); break;
+      case "cat": {
+        const k = b.dataset.k;
+        S.cats = S.cats.includes(k) ? S.cats.filter(x => x !== k) : S.cats.concat(k);
+        save(); render(); break;
+      }
+      case "allcats": S.cats = S.cats.length === CAT_KEYS.length ? [] : CAT_KEYS.slice(); save(); render(); break;
+      case "resetscores": S.scores = {}; save(); render(); break;
+      case "start": requestWake(); newRound(); break;
+      case "reveal": r.revealed = true; render(); break;
+      case "hide":
+        r.revealed = false;
+        if (r.revealIdx < S.players.length - 1) r.revealIdx++;
+        else S.screen = "questions";
+        render(); break;
+      case "nextq": r.qIdx++; render(); break;
+      case "moreq": r.pairs = makePairs(S.players.length); r.qIdx = 0; render(); break;
+      case "tovote": S.screen = "vote"; render(); break;
+      case "backq": S.screen = "questions"; render(); break;
+      case "accuse": r.accused = +b.dataset.i; render(); break;
+      case "confirmvote":
+        if (r.accused === r.imposter) { buildOptions(); S.screen = "caught"; render(); }
+        else finish("survived");
+        break;
+      case "toguess": S.screen = "guess"; render(); break;
+      case "guess": {
+        const w = r.options[+b.dataset.k];
+        r.guess = w;
+        finish(w === r.word ? "guessed" : "group");
+        break;
+      }
+      case "quit": S.screen = "setup"; S.round = null; render(); break;
+    }
+  });
+
+  app.addEventListener("input", e => {
+    const t = e.target;
+    if (t.dataset.player !== undefined) { S.players[+t.dataset.player] = t.value; save(); }
+    if (t.id === "new-player") S.draft = t.value;
+  });
+  app.addEventListener("change", e => { if (e.target.dataset.player !== undefined) render(); });
+
+  app.addEventListener("submit", e => {
+    if (e.target.id !== "add-form") return;
+    e.preventDefault();
+    const name = S.draft.trim();
+    if (!name) return;
+    S.players.push(name);
+    S.draft = "";
+    save(); render();
+    const inp = document.getElementById("new-player");
+    if (inp) inp.focus();
+  });
+
+  // Keep the screen awake while the phone goes round.
+  let wake = null;
+  async function requestWake() {
+    try { if (!wake && navigator.wakeLock) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.screen !== "setup") requestWake(); });
+
+  // Keep the game in progress if the page updates while open.
+  const hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(() => S);
+  const start = d => { if (d && d.players && d.screen) S = d; render(); };
+  if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+})();
+</script>
