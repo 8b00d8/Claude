@@ -89,11 +89,31 @@ adb shell wm size 1080x1920
 adb shell am start -n $PKG/.MainActivity --es page dash
 shot 16-portrait 6
 adb shell wm size 1920x1080
-# Thai
-adb shell "cmd locale set-app-locales $PKG --locales th-TH" 2>/dev/null || true
-adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity
-shot 17-thai 8
-tap "รถ"; shot 18-thai-car 3
+tapScroll() { # tap a label, scrolling the page down if it is not on screen yet
+  for i in 1 2 3 4; do
+    if tap "$1" | grep -q tapped; then echo "tapped $1"; return; fi
+    adb shell input swipe 1100 900 1100 400 400; sleep 1
+  done
+  echo "NOT FOUND: $1"
+}
+# the welcome screen, as when the car starts
+adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity --ez welcome true
+shot 17-welcome 1
+sleep 4
+# door screen and reverse camera, tried from Settings (in the car: the doors and the R gear trigger them)
+adb shell pm grant $PKG android.permission.CAMERA
+tap "Settings"; sleep 2
+tapScroll "Show door screen"; shot 18-door-open 3
+tap "Close"; sleep 1
+tap "Settings"; sleep 2
+tapScroll "Show reverse camera"; shot 19-reverse-camera 6
+tap "Close"; sleep 1
+for t in "Synthwave" "Paper" "Cyber HUD"; do
+  theme "$t"; tap "Settings"; sleep 2; tapScroll "Show reverse camera"; sleep 4
+  n=$(echo "$t" | tr 'A-Z ' 'a-z-'); shot 20-reverse-$n 1; tap "Close"; sleep 1
+  tap "Settings"; sleep 2; tapScroll "Show door screen"; shot 21-door-$n 3; tap "Close"; sleep 1
+done
+theme "Liquid Glass Dark"
 
 adb logcat -d > "$OUT/logcat.txt"
 if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; then

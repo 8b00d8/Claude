@@ -46,4 +46,28 @@ class Prefs(context: Context) {
     var floatY: Int
         get() = sp.getInt("float_y", 300)
         set(v) = sp.edit().putInt("float_y", v).apply()
+
+    /** A short welcome animation in the theme's style when the car starts. */
+    var welcome: Boolean
+        get() = sp.getBoolean("welcome", true)
+        set(v) = sp.edit().putBoolean("welcome", v).apply()
+
+    /** A full-screen picture of the car when a door, the boot or the bonnet opens. */
+    var doorScreen: Boolean
+        get() = sp.getBoolean("door_screen", true)
+        set(v) = sp.edit().putBoolean("door_screen", v).apply()
+
+    /** Show the rear camera in OpenDrive while in R (off = leave it to the car's own camera screen). */
+    var reverseCamera: Boolean
+        get() = sp.getBoolean("reverse_camera", true)
+        set(v) = sp.edit().putBoolean("reverse_camera", v).apply()
+
+    /** Which camera is the rear camera; null picks it automatically. */
+    var cameraId: String?
+        get() = sp.getString("camera_id", null)
+        set(v) = sp.edit().putString("camera_id", v).apply()
+
+    var cameraMirror: Boolean
+        get() = sp.getBoolean("camera_mirror", false)
+        set(v) = sp.edit().putBoolean("camera_mirror", v).apply()
 }

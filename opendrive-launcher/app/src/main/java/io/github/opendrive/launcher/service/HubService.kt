@@ -30,13 +30,22 @@ import io.github.opendrive.launcher.MainActivity
 import io.github.opendrive.launcher.Prefs
 import io.github.opendrive.launcher.R
 import io.github.opendrive.launcher.phone.IPhoneLink
+import io.github.opendrive.launcher.vehicle.VehicleRepository
+import io.github.opendrive.launcher.vehicle.VehicleState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /**
  * Always-on companion to the launcher:
  *  - the floating Home button drawn over every other app (tap = OpenDrive main menu),
  *  - the iPhone Bluetooth link, so messages arrive even while another app is open,
- *  - bringing OpenDrive back when the screen wakes up (the car starting from sleep).
+ *  - bringing OpenDrive back, with its welcome screen, when the screen wakes up (the car starting),
+ *  - bringing OpenDrive to the front with the rear camera when the car is put in R.
  */
 class HubService : Service() {
 
@@ -44,10 +53,13 @@ class HubService : Service() {
     private lateinit var wm: WindowManager
     private lateinit var prefs: Prefs
     private val main = Handler(Looper.getMainLooper())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var vehicle: VehicleRepository? = null
+    private var reverseWatch: Job? = null
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
-            if (prefs.autostart) MainActivity.open(c, MainActivity.PAGE_DASH)
+            if (prefs.autostart) MainActivity.open(c, MainActivity.PAGE_DASH, welcome = true)
         }
     }
 
@@ -77,6 +89,30 @@ class HubService : Service() {
         if (!wantButton && button != null) removeButton()
         button?.visibility = if (appVisible) View.GONE else View.VISIBLE
         if (prefs.iphoneLink) IPhoneLink.start(this) else IPhoneLink.stop()
+        // opening an activity from the background needs "display over other apps"
+        watchReverse(prefs.reverseCamera && Settings.canDrawOverlays(this))
+    }
+
+    /** Watches the gear; when the car goes into R while another app is in front, OpenDrive comes up. */
+    private fun watchReverse(on: Boolean) {
+        if (!on) {
+            reverseWatch?.cancel(); reverseWatch = null
+            vehicle?.stop()
+            return
+        }
+        if (reverseWatch != null) return
+        val repo = vehicle ?: VehicleRepository(this, prefs).also { vehicle = it }
+        repo.start(scope)
+        reverseWatch = scope.launch {
+            var last: String? = null
+            repo.state.collect { st ->
+                val g = st.gear
+                if (g == "R" && last != "R" && !appVisible && st.source == VehicleState.Source.BYD) {
+                    main.post { MainActivity.open(this@HubService, MainActivity.PAGE_REVERSE) }
+                }
+                last = g
+            }
+        }
     }
 
     private fun goForeground() {
@@ -161,6 +197,8 @@ class HubService : Service() {
         runCatching { unregisterReceiver(screenReceiver) }
         removeButton()
         IPhoneLink.stop()
+        vehicle?.stop()
+        scope.cancel()
         super.onDestroy()
     }
 

@@ -65,11 +65,16 @@ enum class Ctl(val max: Int, val moving: Boolean = true, val readOnly: Boolean =
     CHARGING(1, readOnly = true),
     CHARGE_POWER(400, readOnly = true), // kW
     ENGINE_RPM(9000, readOnly = true),
+    /** Rear parking sensors, left to right: distance in cm (0 = nothing detected). */
+    RADAR_RL(255, readOnly = true), RADAR_RML(255, readOnly = true), RADAR_RMR(255, readOnly = true), RADAR_RR(255, readOnly = true),
     ;
 
     companion object {
         val windows = listOf(WINDOW_FL, WINDOW_FR, WINDOW_RL, WINDOW_RR)
         val doors = listOf(DOOR_FL, DOOR_FR, DOOR_RL, DOOR_RR)
+        /** Everything that makes the door screen appear. */
+        val openings = doors + listOf(TRUNK, HOOD)
+        val radars = listOf(RADAR_RL, RADAR_RML, RADAR_RMR, RADAR_RR)
     }
 }
 

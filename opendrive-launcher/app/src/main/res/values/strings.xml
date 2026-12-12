@@ -165,4 +165,39 @@
     <string name="not_while_driving">Not while driving</string>
     <string name="not_on_this_car">This car doesn\'t offer that function</string>
     <string name="car_refused">The car didn\'t accept the command</string>
+
+    <!-- welcome, doors, reverse -->
+    <string name="welcome_morning">Good morning</string>
+    <string name="welcome_afternoon">Good afternoon</string>
+    <string name="welcome_evening">Good evening</string>
+    <string name="welcome_ready">Ready to drive</string>
+    <string name="door_title">Door open</string>
+    <string name="door_title_moving">Door open while driving</string>
+    <string name="door_fl">Front left door</string>
+    <string name="door_fr">Front right door</string>
+    <string name="door_rl">Rear left door</string>
+    <string name="door_rr">Rear right door</string>
+    <string name="door_trunk">Boot</string>
+    <string name="door_hood">Bonnet</string>
+    <string name="rev_title">Rear camera</string>
+    <string name="rev_check">Check around the car</string>
+    <string name="rev_sensors">Parking sensors</string>
+    <string name="rev_no_permission">OpenDrive needs camera access to show the rear camera.</string>
+    <string name="rev_allow">Allow camera</string>
+    <string name="rev_no_camera">No camera was found on this head unit, so the car\'s own camera screen will show instead. You can turn off the OpenDrive rear camera in Settings.</string>
+    <string name="rev_failed">The camera could not be opened (%1$s). Try another camera in Settings.</string>
+    <string name="set_screens">Screens</string>
+    <string name="set_welcome">Welcome screen</string>
+    <string name="set_welcome_d">A short animation in your theme when the car starts</string>
+    <string name="set_door">Door screen</string>
+    <string name="set_door_d">Shows which door, the boot or the bonnet is open</string>
+    <string name="set_reverse">Rear camera in reverse</string>
+    <string name="set_reverse_d">Shows the rear camera with guide lines while in R</string>
+    <string name="set_camera">Camera</string>
+    <string name="set_camera_auto">Auto</string>
+    <string name="set_mirror">Mirror image</string>
+    <string name="set_mirror_d">Flip the camera picture left to right</string>
+    <string name="try_welcome">Show welcome screen</string>
+    <string name="try_door">Show door screen</string>
+    <string name="try_reverse">Show reverse camera</string>
 </resources>

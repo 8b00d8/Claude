@@ -7,6 +7,7 @@ import io.github.opendrive.launcher.vehicle.BydAutoSource.Companion.DOORLOCK
 import io.github.opendrive.launcher.vehicle.BydAutoSource.Companion.ENERGY
 import io.github.opendrive.launcher.vehicle.BydAutoSource.Companion.ENGINE
 import io.github.opendrive.launcher.vehicle.BydAutoSource.Companion.LIGHT
+import io.github.opendrive.launcher.vehicle.BydAutoSource.Companion.RADAR
 import io.github.opendrive.launcher.vehicle.BydAutoSource.Companion.SENSOR
 import io.github.opendrive.launcher.vehicle.BydAutoSource.Companion.SETTING
 import io.github.opendrive.launcher.vehicle.BydAutoSource.Companion.STATISTIC
@@ -55,6 +56,14 @@ private fun door(area: List<String>, fb: Int) = Spec(
 
 private val SEATS = listOf(AC, SETTING, BODYWORK)
 
+private fun radar(area: List<String>, fb: Int) = Spec(
+    listOf(RADAR),
+    get = listOf("getRadarProbeDistance", "getRadarDistance", "getProbeDistance", "getRadarProbeState"),
+    keys = listOf(listOf("radar", "distance"), listOf("probe", "distance"), listOf("radar", "probe"), listOf("radar")),
+    prefer = listOf("distance", "rear", "back"),
+    area = area, areaDomain = "RADAR", areaFallback = fb,
+)
+
 val SPECS: Map<Ctl, Spec> = mapOf(
     Ctl.WINDOW_FL to window(FL, 1), Ctl.WINDOW_FR to window(FR, 2),
     Ctl.WINDOW_RL to window(RL, 3), Ctl.WINDOW_RR to window(RR, 4),
@@ -69,6 +78,10 @@ val SPECS: Map<Ctl, Spec> = mapOf(
     Ctl.TRUNK to Spec(listOf(BODYWORK, DOORLOCK), keys = listOf(listOf("trunk"), listOf("backdoor"), listOf("tailgate"), listOf("back", "door")), prefer = listOf("state", "open")),
     Ctl.MIRROR_FOLD to Spec(listOf(BODYWORK, SETTING), keys = listOf(listOf("mirror", "fold"), listOf("rearview", "fold"), listOf("mirror")), prefer = listOf("fold")),
     Ctl.DOOR_FL to door(FL, 1), Ctl.DOOR_FR to door(FR, 2), Ctl.DOOR_RL to door(RL, 3), Ctl.DOOR_RR to door(RR, 4),
+    Ctl.RADAR_RL to radar(listOf("REAR_LEFT", "LEFT_REAR", "BACK_LEFT"), 5),
+    Ctl.RADAR_RML to radar(listOf("REAR_LEFT_MID", "REAR_MID_LEFT", "BACK_LEFT_MID"), 6),
+    Ctl.RADAR_RMR to radar(listOf("REAR_RIGHT_MID", "REAR_MID_RIGHT", "BACK_RIGHT_MID"), 7),
+    Ctl.RADAR_RR to radar(listOf("REAR_RIGHT", "RIGHT_REAR", "BACK_RIGHT"), 8),
     Ctl.HOOD to Spec(listOf(BODYWORK), keys = listOf(listOf("hood"), listOf("bonnet"), listOf("engine", "cover"))),
     Ctl.SEAT_HEAT_DRIVER to Spec(SEATS, keys = listOf(listOf("seat", "heat")), area = FL, areaDomain = "SEAT", areaFallback = 1),
     Ctl.SEAT_HEAT_PASS to Spec(SEATS, keys = listOf(listOf("seat", "heat")), area = FR, areaDomain = "SEAT", areaFallback = 2),

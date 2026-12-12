@@ -6,8 +6,6 @@ so you rarely need the stock home screen. It shows live car data, including spee
 fuel and climate, in the same way as launchers such as Dudu. It has no Chinese SDKs, no
 trackers, no ads and no internet permission.
 
-UI language follows the system: **English** and **ไทย (Thai)** are included.
-
 ## What's inside
 
 | Page | What it does |
@@ -24,8 +22,6 @@ panel edges by a real refraction shader (Android 13+; older Android versions get
 without refraction). The other 10 each have their own look: Synthwave, Carbon Racing, Grand
 Tourer, Terminal, Paper, Aurora, Retro LCD, Cyber HUD, Candy Pop, Evergreen. The theme list is
 generated from `tools/themes.py`, which updates both the app and the web preview.
-
-The interface follows the system language: **English** and **ไทย (Thai)**.
 
 ## Install on the car
 

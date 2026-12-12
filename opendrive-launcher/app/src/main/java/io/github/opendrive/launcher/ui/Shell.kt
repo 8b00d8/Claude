@@ -72,6 +72,12 @@ data class Ui(
     val linkName: String? = null,
     val carPhone: CarBluetooth.Phone? = null,
     val setup: Setup = Setup(),
+    /** Full-screen moments: welcome animation, door picture, rear camera. */
+    val welcome: Boolean = false,
+    val door: Boolean = false,
+    val reverse: Boolean = false,
+    val camera: CamUi = CamUi(),
+    val cameras: List<io.github.opendrive.launcher.camera.Cameras.Cam> = emptyList(),
 )
 
 /** Everything the screens can do. Implemented by MainActivity. */
@@ -88,6 +94,11 @@ interface Actions {
     fun fix(step: String)
     fun toggle(setting: String, on: Boolean)
     fun setDataMode(mode: io.github.opendrive.launcher.Prefs.DataMode)
+    /** Closes "welcome", "door" or "reverse". */
+    fun dismiss(what: String)
+    /** Shows "welcome", "door" or "reverse" now, to see how it looks. */
+    fun preview(what: String)
+    fun pickCamera(id: String?)
 }
 
 /** The whole launcher: wallpaper, dock (CarPlay-style), the current page and message banners. */
@@ -120,6 +131,16 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions, prefs: io.github.opend
                 }
             }
             Banner(banner, a, Modifier.align(Alignment.TopCenter).systemBarsPadding().padding(top = 18.dp))
+            androidx.compose.animation.AnimatedVisibility(
+                ui.door, enter = fadeIn() + androidx.compose.animation.scaleIn(initialScale = .94f), exit = fadeOut(),
+            ) { DoorScreen(ui.car) { a.dismiss("door") } }
+            androidx.compose.animation.AnimatedVisibility(ui.reverse, enter = fadeIn(), exit = fadeOut()) {
+                ReverseScreen(ui.car, ui.camera, a) { a.dismiss("reverse") }
+            }
+            androidx.compose.animation.AnimatedVisibility(
+                ui.welcome, enter = androidx.compose.animation.EnterTransition.None,
+                exit = fadeOut(androidx.compose.animation.core.tween(600)),
+            ) { WelcomeScreen(ui.car) { a.dismiss("welcome") } }
         }
     }
 }

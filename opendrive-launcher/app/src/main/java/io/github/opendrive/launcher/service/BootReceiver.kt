@@ -11,7 +11,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         HubService.sync(context)
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED && Prefs(context).autostart) {
-            MainActivity.open(context, MainActivity.PAGE_DASH)
+            MainActivity.open(context, MainActivity.PAGE_DASH, welcome = true)
         }
     }
 }

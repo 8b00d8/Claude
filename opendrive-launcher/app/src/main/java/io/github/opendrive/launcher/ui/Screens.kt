@@ -88,6 +88,7 @@ fun SettingsScreen(ui: Ui, a: Actions, prefs: Prefs) {
                         Icon(Ic.Chevron, null, tint = C.Dim)
                     }
                 }
+                key(tick) { ScreensPanel(ui, a, prefs) { tick++ } }
             },
             right = {
                 key(tick) {
@@ -123,6 +124,39 @@ fun SettingsScreen(ui: Ui, a: Actions, prefs: Prefs) {
             },
         )
         Spacer(Modifier.height(20.dp))
+    }
+}
+
+/** Welcome animation, door screen and rear camera: on/off, camera choice, and a button to see each one. */
+@Composable
+private fun ScreensPanel(ui: Ui, a: Actions, prefs: Prefs, changed: () -> Unit) {
+    Panel(Modifier.fillMaxWidth()) {
+        Column {
+            SectionTitle(stringResource(R.string.set_screens))
+            Toggle(R.string.set_welcome, R.string.set_welcome_d, prefs.welcome) { a.toggle("welcome", it); changed() }
+            TryButton(R.string.try_welcome) { a.preview("welcome") }
+            Toggle(R.string.set_door, R.string.set_door_d, prefs.doorScreen) { a.toggle("door", it); changed() }
+            TryButton(R.string.try_door) { a.preview("door") }
+            Toggle(R.string.set_reverse, R.string.set_reverse_d, prefs.reverseCamera) { a.toggle("reverse", it); changed() }
+            if (ui.cameras.isNotEmpty()) {
+                Label(stringResource(R.string.set_camera), Modifier.padding(top = 6.dp, bottom = 6.dp))
+                val ids = listOf<String?>(null) + ui.cameras.map { it.id }
+                Segmented(
+                    listOf(stringResource(R.string.set_camera_auto)) + ui.cameras.map { "${it.id} · ${it.facing}" },
+                    ids.indexOf(prefs.cameraId).coerceAtLeast(0),
+                ) { a.pickCamera(ids[it]); changed() }
+                Toggle(R.string.set_mirror, R.string.set_mirror_d, prefs.cameraMirror) { a.toggle("mirror", it); changed() }
+            }
+            TryButton(R.string.try_reverse) { a.preview("reverse") }
+        }
+    }
+}
+
+@Composable
+private fun TryButton(label: Int, onClick: () -> Unit) {
+    val text = stringResource(label)
+    Row(Modifier.padding(bottom = 10.dp)) {
+        Pill(text, Modifier.clickable(onClick = onClick).semantics { contentDescription = text }, C.Accent, C.Accent.copy(alpha = .14f))
     }
 }
 

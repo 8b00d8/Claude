@@ -33,17 +33,34 @@ class MainActivity : ComponentActivity(), Actions {
     private var page by mutableStateOf(Page.DASH)
     private var setup by mutableStateOf(Setup())
 
+    // full-screen moments
+    private var welcome by mutableStateOf(false)
+    /** The openings that were showing when the door screen was closed; it comes back if another opens. */
+    private var doorDismissed by mutableStateOf<Set<Ctl>?>(null)
+    private var reverseDismissed by mutableStateOf(false)
+    /** "door" or "reverse" while trying a screen from Settings. */
+    private var trial by mutableStateOf<String?>(null)
+    private var camPermission by mutableStateOf(false)
+    private var cameras by mutableStateOf(emptyList<io.github.opendrive.launcher.camera.Cameras.Cam>())
+    private var camTick by mutableIntStateOf(0)
+
     private val askBluetooth = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.all { it }) { vm.prefs.iphoneLink = true; HubService.sync(this) }
         else toast(R.string.link_permission)
         refreshSetup()
     }
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val askCamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        camPermission = ok
+        if (ok) cameras = io.github.opendrive.launcher.camera.Cameras.list(this)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         C.skin = Skins.byId(vm.prefs.themeId)
+        // a fresh start (car switched on): show the welcome animation
+        if (savedInstanceState == null && vm.prefs.welcome) welcome = true
         handle(intent)
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -71,10 +88,29 @@ class MainActivity : ComponentActivity(), Actions {
                     val byKey = apps.associateBy { it.key }
                     pinned.mapNotNull { byKey[it] }
                 }
+                // what the car looks like now, or the pretend state while trying a screen
+                val shown = when (trial) {
+                    "door" -> car.copy(values = car.values + mapOf(Ctl.DOOR_FL to 1, Ctl.TRUNK to 1))
+                    "reverse" -> car.copy(
+                        gear = "R", speedKmh = 2f,
+                        values = car.values + mapOf(Ctl.RADAR_RL to 160, Ctl.RADAR_RML to 70, Ctl.RADAR_RMR to 45, Ctl.RADAR_RR to 120),
+                    )
+                    else -> car
+                }
+                val openNow = remember(shown.values) { Ctl.openings.filter { shown[it] == 1 }.toSet() }
+                LaunchedEffect(openNow) { if (openNow.isEmpty()) doorDismissed = null }
+                val inReverse = shown.gear == "R"
+                LaunchedEffect(inReverse) { if (!inReverse) reverseDismissed = false }
+                val camId = remember(camTick, cameras) { io.github.opendrive.launcher.camera.Cameras.pick(this, vm.prefs.cameraId) }
                 val ui = Ui(
-                    car = car, media = media, apps = apps, dock = dock, pinnedKeys = pinned,
+                    car = shown, media = media, apps = apps, dock = dock, pinnedKeys = pinned,
                     notices = notices, link = link, linkName = linkName, carPhone = carPhone,
                     setup = setup.copy(iphone = link == IPhoneLink.Status.CONNECTED),
+                    welcome = welcome,
+                    door = (vm.prefs.doorScreen || trial == "door") && openNow.isNotEmpty() && openNow != doorDismissed,
+                    reverse = (vm.prefs.reverseCamera || trial == "reverse") && inReverse && !reverseDismissed,
+                    camera = CamUi(camId, camPermission, vm.prefs.cameraMirror),
+                    cameras = cameras,
                 )
                 BackHandler(enabled = page != Page.DASH) {
                     page = when (page) {
@@ -97,8 +133,10 @@ class MainActivity : ComponentActivity(), Actions {
         when (i?.getStringExtra(EXTRA_PAGE)) {
             PAGE_MENU -> page = Page.MENU
             PAGE_DASH -> page = Page.DASH
+            PAGE_REVERSE -> page = Page.DASH
             else -> if (i?.hasCategory(Intent.CATEGORY_HOME) == true) page = Page.DASH
         }
+        if (i?.getBooleanExtra(EXTRA_WELCOME, false) == true && vm.prefs.welcome) welcome = true
     }
 
     override fun onResume() {
@@ -116,7 +154,13 @@ class MainActivity : ComponentActivity(), Actions {
         super.onPause()
     }
 
+    private fun refreshCamera() {
+        camPermission = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        cameras = if (camPermission) io.github.opendrive.launcher.camera.Cameras.list(this) else emptyList()
+    }
+
     private fun refreshSetup() {
+        refreshCamera()
         val home = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
         setup = Setup(
             overlay = Settings.canDrawOverlays(this),
@@ -172,7 +216,7 @@ class MainActivity : ComponentActivity(), Actions {
         val hit = apps.firstOrNull { a ->
             val p = a.packageName.lowercase(); val l = a.label.lowercase()
             ("bt" in p && "phone" in p) || "bluetoothphone" in p || "dialer" in p || l == "phone" ||
-                l.contains("bluetooth phone") || l.contains("โทรศัพท์") || l.contains("电话")
+                l.contains("bluetooth phone")
         }
         if (hit != null) vm.apps.launch(hit)
         else if (!safeStart(Intent(Intent.ACTION_DIAL))) toast(R.string.no_phone_app)
@@ -184,6 +228,7 @@ class MainActivity : ComponentActivity(), Actions {
             "guard" -> { toast(R.string.guard_hint); safeStart(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
             "notifications" -> if (!safeStart(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))) safeStart(Intent(Settings.ACTION_SETTINGS))
             "home" -> if (!safeStart(Intent(Settings.ACTION_HOME_SETTINGS))) safeStart(Intent(Settings.ACTION_SETTINGS))
+            "camera" -> askCamera.launch(Manifest.permission.CAMERA)
         }
     }
 
@@ -198,6 +243,13 @@ class MainActivity : ComponentActivity(), Actions {
                 if (on && !HomeGuardService.isEnabled(this)) fix("guard")
             }
             "autostart" -> vm.prefs.autostart = on
+            "welcome" -> vm.prefs.welcome = on
+            "door" -> vm.prefs.doorScreen = on
+            "reverse" -> {
+                vm.prefs.reverseCamera = on
+                if (on && !camPermission) fix("camera")
+            }
+            "mirror" -> vm.prefs.cameraMirror = on
             "iphone" -> {
                 if (on && !IPhoneLink.hasPermissions(this)) { askBluetooth.launch(IPhoneLink.permissions()); return }
                 vm.prefs.iphoneLink = on
@@ -207,6 +259,29 @@ class MainActivity : ComponentActivity(), Actions {
     }
 
     override fun setDataMode(mode: Prefs.DataMode) = vm.setDataMode(mode)
+
+    override fun dismiss(what: String) {
+        when (what) {
+            "welcome" -> welcome = false
+            "door" -> {
+                doorDismissed = if (trial == "door") null else Ctl.openings.filter { vm.vehicle.state.value[it] == 1 }.toSet()
+                if (trial == "door") trial = null
+            }
+            "reverse" -> if (trial == "reverse") trial = null else reverseDismissed = true
+        }
+    }
+
+    override fun preview(what: String) {
+        when (what) {
+            "welcome" -> welcome = true
+            "door", "reverse" -> { doorDismissed = null; reverseDismissed = false; trial = what }
+        }
+    }
+
+    override fun pickCamera(id: String?) {
+        vm.prefs.cameraId = id
+        camTick++
+    }
 
     private fun toast(res: Int) = Toast.makeText(this, res, Toast.LENGTH_SHORT).show()
 
@@ -220,13 +295,16 @@ class MainActivity : ComponentActivity(), Actions {
         const val EXTRA_PAGE = "page"
         const val PAGE_MENU = "menu"
         const val PAGE_DASH = "dash"
+        const val PAGE_REVERSE = "reverse"
+        const val EXTRA_WELCOME = "welcome"
 
         /** Brings OpenDrive to the front on the given page (from the home button, boot, wake-up). */
-        fun open(c: Context, page: String) {
+        fun open(c: Context, page: String, welcome: Boolean = false) {
             runCatching {
                 c.startActivity(
                     Intent(c, MainActivity::class.java)
                         .putExtra(EXTRA_PAGE, page)
+                        .putExtra(EXTRA_WELCOME, welcome)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
                 )
             }
