@@ -39,7 +39,7 @@ class HomeGuardService : AccessibilityService() {
             isSettingsApp(pkg) -> {
                 // a redirect screen (deep link / trampoline) comes first; the real page follows right after
                 val cls = event.className?.toString().orEmpty().lowercase()
-                if ("deeplink" in cls || "trampoline" in cls || "homepage" in cls && "deeplink" in cls) return
+                if ("deeplink" in cls || "trampoline" in cls || cls.startsWith("android.widget.") || cls.startsWith("android.app.")) return
                 if (!prefs.replaceSettings || System.currentTimeMillis() < prefs.allowSystemUntil) {
                     android.util.Log.i("OpenDriveGuard", "$pkg allowed (replace=${prefs.replaceSettings})")
                     return
@@ -69,7 +69,7 @@ class HomeGuardService : AccessibilityService() {
             val c = cls.lowercase()
             return when {
                 "wifi" in c || "wlan" in c || "network" in c || "hotspot" in c -> MainActivity.PAGE_WIFI
-                "bluetooth" in c || c.substringAfterLast('.').startsWith("bt") -> MainActivity.PAGE_BLUETOOTH
+                "bluetooth" in c || "connecteddevice" in c || c.substringAfterLast('.').startsWith("bt") -> MainActivity.PAGE_BLUETOOTH
                 "sound" in c || "volume" in c || "audio" in c || "display" in c || "bright" in c -> MainActivity.PAGE_SOUND
                 else -> MainActivity.PAGE_SETTINGS
             }
