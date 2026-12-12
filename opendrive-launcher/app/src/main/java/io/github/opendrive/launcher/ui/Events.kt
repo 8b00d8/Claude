@@ -138,7 +138,7 @@ fun DoorScreen(car: VehicleState, onClose: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = .45f))
+            .background(s.bg.copy(alpha = .86f))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
         contentAlignment = Alignment.Center,
     ) {

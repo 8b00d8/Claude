@@ -25,6 +25,7 @@ class HomeGuardService : AccessibilityService() {
     private var last = 0L
 
     override fun onServiceConnected() {
+        android.util.Log.i("OpenDriveGuard", "connected")
         stockHomes = findStockHomes(this)
     }
 
@@ -36,7 +37,10 @@ class HomeGuardService : AccessibilityService() {
         val target = when {
             pkg in stockHomes -> if (prefs.replaceHome) MainActivity.PAGE_DASH else return
             isSettingsApp(pkg) -> {
-                if (!prefs.replaceSettings || System.currentTimeMillis() < prefs.allowSystemUntil) return
+                if (!prefs.replaceSettings || System.currentTimeMillis() < prefs.allowSystemUntil) {
+                    android.util.Log.i("OpenDriveGuard", "$pkg allowed (replace=${prefs.replaceSettings})")
+                    return
+                }
                 settingsPage(event.className?.toString().orEmpty())
             }
             else -> return
@@ -44,6 +48,7 @@ class HomeGuardService : AccessibilityService() {
         val now = SystemClock.elapsedRealtime()
         if (now - last < 800) return
         last = now
+        android.util.Log.i("OpenDriveGuard", "$pkg/${event.className} -> $target")
         MainActivity.open(this, target)
     }
 

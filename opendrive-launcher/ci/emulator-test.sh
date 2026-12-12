@@ -98,7 +98,7 @@ tapScroll() { # tap a label, scrolling the page down if it is not on screen yet
 }
 # the welcome screen, as when the car starts
 adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity --ez welcome true
-shot 17-welcome 1
+shot 17-welcome 2
 sleep 4
 # door screen and reverse camera, tried from Settings (in the car: the doors and the R gear trigger them)
 adb shell pm grant $PKG android.permission.CAMERA
@@ -120,6 +120,7 @@ for p in ACCESS_FINE_LOCATION NEARBY_WIFI_DEVICES BLUETOOTH_SCAN BLUETOOTH_CONNE
   adb shell pm grant $PKG android.permission.$p 2>/dev/null || true
 done
 adb shell appops set $PKG WRITE_SETTINGS allow
+adb shell cmd location set-location-enabled true 2>/dev/null || true
 adb shell am start -n $PKG/.MainActivity --es page wifi;      shot 22-wifi 6
 adb shell am start -n $PKG/.MainActivity --es page bluetooth; shot 23-bluetooth 4
 adb shell am start -n $PKG/.MainActivity --es page sound;     shot 24-sound-display 4
@@ -128,13 +129,16 @@ for k in 0 8 0 1 2 3; do tap "$k" >/dev/null; done
 shot 25-phone-keypad 2
 tap "Recents"; shot 26-phone-recents 2
 tap "Contacts"; shot 27-phone-contacts 2
-# the car's (here: Android's) own settings screens are replaced by OpenDrive's pages
+# the car's (here: Android's) own settings screens are replaced by OpenDrive's pages.
+# uiautomator pauses accessibility services while it dumps the screen, so give the guard a moment to come back
+sleep 5
 adb shell am start -a android.settings.WIFI_SETTINGS; shot 28-wifi-settings-replaced 5
 adb shell dumpsys activity activities | grep -m3 -E "topResumedActivity|mResumedActivity" > "$OUT/top-after-wifi-settings.txt" || true
 adb shell am start -a android.settings.BLUETOOTH_SETTINGS; shot 29-bt-settings-replaced 5
 tap "Dashboard"
 
 adb logcat -d > "$OUT/logcat.txt"
+grep OpenDriveGuard "$OUT/logcat.txt" > "$OUT/guard.txt" || true
 if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; then
   echo "CRASH DETECTED"; grep -A30 "FATAL EXCEPTION" "$OUT/logcat.txt" | head -60
   echo crash > "$OUT/RESULT.txt"

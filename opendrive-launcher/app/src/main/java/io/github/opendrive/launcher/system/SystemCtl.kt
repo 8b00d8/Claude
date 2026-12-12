@@ -39,6 +39,12 @@ object Wifi {
         wm(c).connectionInfo?.ssid?.trim('"')?.takeIf { it.isNotBlank() && it != "<unknown ssid>" && it != "0x" }
     }.getOrNull()
 
+    /** Whether the head unit is on a Wi-Fi network at all (works even when Android hides its name). */
+    fun isConnected(c: Context): Boolean = runCatching {
+        val cm = c.getSystemService(android.net.ConnectivityManager::class.java)
+        cm.allNetworks.any { n -> cm.getNetworkCapabilities(n)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true }
+    }.getOrDefault(false)
+
     @Suppress("DEPRECATION")
     fun scan(c: Context) { runCatching { wm(c).startScan() } }
 

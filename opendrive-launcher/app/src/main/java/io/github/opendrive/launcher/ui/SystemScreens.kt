@@ -119,7 +119,9 @@ private fun ListRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title
 // ---------------------------------------------------------------- Wi-Fi
 
 private val WIFI_PERMS: Array<String>
-    get() = if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.NEARBY_WIFI_DEVICES) else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+    // network names (SSIDs) are only given to apps with location access, on every Android version
+    get() = if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.NEARBY_WIFI_DEVICES, Manifest.permission.ACCESS_FINE_LOCATION)
+    else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
 
 @Composable
 fun WifiScreen(a: Actions) {
@@ -128,9 +130,10 @@ fun WifiScreen(a: Actions) {
     val granted = remember(tick) { ctx.granted(WIFI_PERMS) }
     var on by remember { mutableStateOf(Wifi.enabled(ctx)) }
     var current by remember { mutableStateOf(Wifi.connectedSsid(ctx)) }
+    var online by remember { mutableStateOf(Wifi.isConnected(ctx)) }
     var nets by remember { mutableStateOf(emptyList<Wifi.Net>()) }
     var ask by remember { mutableStateOf<Wifi.Net?>(null) }
-    fun reload() { on = Wifi.enabled(ctx); current = Wifi.connectedSsid(ctx); nets = Wifi.results(ctx) }
+    fun reload() { on = Wifi.enabled(ctx); current = Wifi.connectedSsid(ctx); online = Wifi.isConnected(ctx); nets = Wifi.results(ctx) }
     Broadcasts(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION, WifiManager.WIFI_STATE_CHANGED_ACTION, WifiManager.NETWORK_STATE_CHANGED_ACTION) { reload() }
     LaunchedEffect(granted, on) {
         while (true) {
@@ -147,7 +150,11 @@ fun WifiScreen(a: Actions) {
                 SwitchRow(stringResource(R.string.wifi), if (Wifi.canToggle) null else stringResource(R.string.wifi_toggle_note), on, enabled = Wifi.canToggle) {
                     Wifi.setEnabled(ctx, it); on = it
                 }
-                ListRow(Ic.Wifi, current ?: stringResource(R.string.not_connected), stringResource(if (current != null) R.string.connected else R.string.wifi_pick), onClick = null)
+                ListRow(
+                    Ic.Wifi,
+                    current ?: stringResource(if (online) R.string.wifi_connected_hidden else R.string.not_connected),
+                    stringResource(if (current != null || online) R.string.connected else R.string.wifi_pick), onClick = null,
+                )
             }
         }
         if (!granted) AskPanel(stringResource(R.string.wifi_need_permission), stringResource(R.string.allow)) { a.ask(*WIFI_PERMS) }

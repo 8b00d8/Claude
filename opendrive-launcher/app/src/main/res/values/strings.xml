@@ -248,4 +248,5 @@
     <string name="wifi_pick">Pick a network below</string>
     <string name="wifi_sub">Networks and hotspots</string>
     <string name="wifi_toggle_note">Android only lets the car\'s system switch Wi-Fi on or off on this version.</string>
+    <string name="wifi_connected_hidden">Wi-Fi network</string>
 </resources>
