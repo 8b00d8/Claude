@@ -2,857 +2,652 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#07090d">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>OpenDrive launcher preview</title>
-<meta name="claude:search" content="An interactive web preview of the OpenDrive car launcher with switchable whole-screen app themes: a dashboard with a moving map, music and car cards, a home screen of big rounded app icons with a sidebar, and a widgets view, each in dark or light, plus Liquid Glass themes with frosted translucent cards over a colourful wallpaper. You can control climate, music and themes, and switch between English and Thai. It resembles a modern in-car phone-projection interface and runs on simulated driving data.">
+<meta name="claude:search" content="Interactive preview of the OpenDrive car launcher for a BYD Seal 05, drawn at car-screen size: a CarPlay-style dock with a Home button, a dashboard with speedometer, music, iPhone messages, climate and quick car controls, a main menu of apps, full car controls (windows, locks, seats, drive modes), climate, phone page and settings. It has 20 themes: 10 Apple-style Liquid Glass themes with real refraction, and 10 unique ones such as Synthwave, Carbon Racing, Terminal, Paper and Cyber HUD. Runs on simulated driving data, in English or Thai.">
 <style>
-:root{color-scheme:dark;--bg:#07090d;--top:#0e1420;--card:#10151d;--hi:#161d28;--line:#1f2733;--ink:#f2f5f8;--dim:#8a96a8;--faint:#4a5566;--acc:#3ddc97;--cool:#4fc3f7;--warm:#ff7a59;--fuel:#ffc857;
---sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%}
-html{background:var(--bg)}
-body{background:var(--wallbg,linear-gradient(var(--top),var(--bg) 600px)) no-repeat;color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Thai",sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none}
-button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
-button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.view{min-height:100dvh;padding:calc(14px + var(--st)) calc(16px + var(--sr)) calc(14px + var(--sb)) calc(16px + var(--sl))}
-.hide{display:none!important}
-.panel{background:linear-gradient(var(--hi),var(--card));border:1px solid var(--line);border-radius:var(--r,26px);padding:18px}
-body.glass{background-attachment:fixed}
-body.glass .panel,body.glass .round,body.glass .chip{-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6)}
-body.light .panel{box-shadow:0 1px 2px #0000000d,0 8px 24px #0000000a}
-body.light .round:not(.play):not(.power.on),body.light .chipbtn:not(.on),body.light .chip{background:color-mix(in srgb,var(--ink) 7%,transparent)!important}
-.round{width:48px;height:48px;border-radius:50%;background:var(--card);display:grid;place-items:center;flex:none}
-.round.big{width:58px;height:58px}
-.round:active,.chipbtn:active,.tile:active{transform:scale(.95)}
-.round[disabled]{color:var(--faint)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;overflow:hidden;font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;color:#fff;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#fit{position:fixed;inset:0;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--font)}
+#stage.portrait{width:720px;height:1280px}
+#wall{position:absolute;inset:0;width:100%;height:100%}
+#ui{position:absolute;inset:0;display:flex;gap:14px;padding:14px}
+#stage.portrait #ui{flex-direction:column-reverse}
+#content{position:relative;flex:1;min-width:0;min-height:0}
+.page{position:absolute;inset:0;display:none;flex-direction:column;min-height:0}
+.page.show{display:flex;animation:fade .25s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.scroll{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;flex:1;min-height:0}
+.scroll::-webkit-scrollbar{display:none}
 
-/* home layout */
-#home{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);grid-template-areas:"status" "drive" "energy" "media" "apps" "climate"}
-@media (min-width:640px) and (min-aspect-ratio:1/1){
-  #home{height:100dvh;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);grid-template-rows:auto minmax(0,1.25fr) minmax(0,1fr) auto;
-  grid-template-areas:"status status" "drive media" "energy apps" "climate climate"}
-  #home .media{align-self:stretch}
-}
-@media (min-width:640px) and (min-aspect-ratio:1/1) and (max-height:520px){#home{height:auto;min-height:100dvh;grid-template-rows:auto 250px 200px auto;gap:10px}.gauge{width:min(100%,215px)}.speed{font-size:46px}.gears{font-size:17px;gap:10px;margin-top:6px}.unit{font-size:14px}.panel{padding:14px}.ico{width:44px;font-size:21px}.tile{padding:4px;font-size:13px}.art{width:clamp(96px,30%,150px)}}
-.status{grid-area:status;display:flex;align-items:center;gap:10px}
-.clock{font-size:clamp(26px,4vw,34px);font-weight:600;white-space:nowrap}
-.date{color:var(--dim);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chip{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:99px;padding:8px 13px;font-size:14px;font-weight:500;white-space:nowrap}
-.chip.demo{color:var(--fuel)}
-@media (max-width:560px){.date,.chip.temp span{display:none}.chip.demo span{display:none}.status{gap:6px}.status .round{width:42px;height:42px}.chip.temp{display:none}}
+/* ---------- panel materials ---------- */
+.panel{position:relative;border-radius:var(--r);background:var(--panel);border:var(--bw) solid var(--line);padding:20px;isolation:isolate;min-width:0;min-height:0}
+.panel>.lg{position:absolute;inset:0;width:100%;height:100%;z-index:-2;border-radius:inherit;pointer-events:none}
+.st-glass .panel,.st-clear .panel{background:transparent;border:0;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.st-glass .panel::before,.st-clear .panel::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,var(--sheen)) 0%,transparent 45%),var(--panel)}
+.st-glass .panel::after,.st-clear .panel::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;padding:1.3px;
+  background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(255,255,255,.06) 40%,rgba(255,255,255,.08) 60%,rgba(255,255,255,.4));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.st-outline.glow .panel{box-shadow:0 0 18px -2px var(--line),inset 0 0 18px -10px var(--line)}
+.st-hud .panel::after{content:"";position:absolute;inset:7px;pointer-events:none;
+  background:linear-gradient(var(--acc),var(--acc)) left bottom/18px 2.5px no-repeat,linear-gradient(var(--acc),var(--acc)) left bottom/2.5px 18px no-repeat,
+  linear-gradient(var(--acc),var(--acc)) right top/18px 2.5px no-repeat,linear-gradient(var(--acc),var(--acc)) right top/2.5px 18px no-repeat}
+.st-brutal .panel{box-shadow:6px 6px 0 #111}
+.cut .panel,.cut .chip,.cut .tile,.cut .seg,.cut .pill,.cut .btn,.cut .ncard{border-radius:0!important;clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c))}
+.cut .btn{--c:28%}
+.cut .chip,.cut .tile,.cut .seg,.cut .pill,.cut .ncard{--c:8px}
 
-.drive{grid-area:drive;display:grid;place-items:center;min-height:300px}
-@media (min-width:640px) and (min-aspect-ratio:1/1){.drive{min-height:0}}
-.gauge{position:relative;width:min(100%,46vh,340px);aspect-ratio:1}
-@media (max-aspect-ratio:1/1){.gauge{width:min(80vw,330px)}}
-.gauge svg{width:100%;height:100%;display:block}
-.gauge circle{fill:none;stroke-width:5.5;stroke-linecap:round}
-.gauge .read{position:absolute;inset:0 0 12%;display:grid;place-content:center;text-align:center}
-.speed{font-size:clamp(56px,11vh,110px);font-weight:300;letter-spacing:-.04em;line-height:1}
-.unit{color:var(--dim);font-size:17px;margin-top:4px}
-.gears{display:flex;gap:14px;justify-content:center;margin-top:12px;font-size:21px;font-weight:500;color:var(--faint)}
-.gears b{color:var(--acc)}
+/* ---------- controls ---------- */
+.lbl{font-size:13px;font-weight:500;letter-spacing:.4px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.caps .lbl,.caps .seg b,.caps h1,.caps .sec{text-transform:uppercase;letter-spacing:1.4px}
+h1{font-size:30px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec{font-size:18px;font-weight:600;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:10px;min-width:0}
+.col{display:flex;flex-direction:column;min-width:0}
+.grow{flex:1;min-width:0}
+.chip{background:var(--btn);border-radius:calc(var(--r)*.6)}
+.btn{width:56px;height:56px;flex:none;border-radius:50%;background:var(--btn);display:grid;place-items:center;transition:transform .12s}
+.sq .btn{border-radius:var(--r)}
+.btn:active,.tile:active{transform:scale(.94)}
+.btn svg{width:46%;height:46%}
+.btn.sm{width:44px;height:44px}
+.btn.on,.tile.on,.seg b.on{background:var(--acc);color:var(--on)}
+.st-glass .btn,.st-clear .btn,.st-glass .chip,.st-clear .chip,.st-glass .tile,.st-clear .tile,.st-glass .seg,.st-clear .seg,.st-glass .ncard,.st-clear .ncard{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.st-brutal .btn,.st-brutal .chip,.st-brutal .tile,.st-brutal .seg,.st-brutal .pill,.st-brutal .ncard{border:2px solid #111;background-color:#fff}
+.st-brutal .btn.on,.st-brutal .tile.on,.st-brutal .seg b.on,.st-brutal .pill.on{background:var(--acc)}
+.st-outline .btn,.st-hud .btn,.st-outline .chip,.st-hud .chip,.st-outline .tile,.st-hud .tile,.st-outline .seg,.st-hud .seg,.st-outline .ncard,.st-hud .ncard{box-shadow:inset 0 0 0 1px var(--line)}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sharp svg.i{stroke-linecap:square;stroke-linejoin:miter}
+svg.f{fill:currentColor;stroke:none}
+.tile{border-radius:calc(var(--r)*.6);background:var(--btn);padding:12px 14px;min-height:84px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;min-width:0;transition:transform .12s}
+.tile b{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;display:block}
+.tile>span{max-width:100%;min-width:0}
+.tile small{font-size:12px;opacity:.7}
+.tile .dots{display:flex;gap:4px;margin-left:auto}
+.tile .dots i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.25}
+.tile .dots i.l{opacity:1}
+.seg{display:flex;gap:4px;padding:4px;border-radius:calc(var(--r)*.6);background:var(--btn)}
+.seg b{flex:1;height:44px;display:grid;place-items:center;border-radius:calc(var(--r)*.5);font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;border-radius:99px;background:var(--btn);padding:6px 12px;font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}
+.pill.on{background:var(--acc);color:var(--on)}
+.big{font-weight:600;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.03em;white-space:nowrap}
+.serif .big,.mono .big{font-weight:400}
+.glow .big{text-shadow:0 0 18px var(--acc)}
+.shadow .big,.shadow h1,.shadow b,.shadow .sec,.shadow .lbl,.shadow h3{text-shadow:0 1.5px 6px rgba(0,0,0,.55)}
+.meter{height:10px;border-radius:6px;background:var(--track);overflow:hidden;display:flex;gap:3px}
+.meter i{display:block;height:100%;border-radius:inherit}
+.segm .meter{height:14px;background:none;border-radius:2px}
+.segm .meter i{flex:1;border-radius:2px;background:var(--track)}
 
-.energy{grid-area:energy;display:flex;flex-direction:column;justify-content:space-evenly;gap:14px}
-.erow{display:flex;align-items:center;gap:8px;color:var(--dim);font-weight:500;font-size:15px}
-.erow .pct{margin-left:auto;color:var(--ink);font-size:22px;font-weight:600}
-.erow .km{color:var(--dim);font-size:17px;white-space:nowrap}
-.bar{height:10px;border-radius:99px;background:var(--line);margin-top:8px;overflow:hidden}
-.bar i{display:block;height:100%;border-radius:99px;transition:width .6s}
-.stats{display:flex;justify-content:space-between}
-.stats small{display:block;color:var(--faint);font-size:13px;font-weight:500;letter-spacing:.04em}
-.stats b{font-size:18px;font-weight:500}
+/* ---------- dock ---------- */
+#dock{width:84px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:10px;flex:none}
+#stage.portrait #dock{width:auto;height:84px;flex-direction:row;justify-content:space-around}
+#dock .time{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+#dock .btn{position:relative}
+#dock .btn svg{width:28px;height:28px}
+#dock .badge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;border-radius:11px;background:var(--warm);color:#fff;font-size:12px;font-weight:600;display:grid;place-items:center}
+#dock .app{width:52px;height:52px;flex:none}
+#dock .sp{flex:1}
+#stage.portrait #dock .sp,#stage.portrait #dock .app:nth-of-type(n+3){display:none}
 
-.media{grid-area:media;display:flex;gap:18px;align-items:center;padding:14px}
-.art{width:clamp(96px,34%,220px);aspect-ratio:1;border-radius:20px;flex:none;display:grid;place-items:center;
-background:radial-gradient(circle at 30% 25%,#ffb36b,transparent 55%),radial-gradient(circle at 75% 70%,#3ddc97,transparent 55%),linear-gradient(135deg,#1b3b4f,#3a1f4f);position:relative;overflow:hidden}
-.art::after{content:"";position:absolute;width:44%;aspect-ratio:1;border-radius:50%;border:2px solid #fff6;box-shadow:0 0 0 12px #ffffff10,0 0 0 26px #ffffff0a}
+/* ---------- app icons ---------- */
+.ico{border-radius:22.5%;display:grid;place-items:center;color:#fff;overflow:hidden;position:relative;flex:none}
+.ico svg{width:46%;height:46%}
+.sharp .ico{border-radius:calc(var(--r)*.5)}
+.st-brutal .ico{border:2px solid #111}
 
-.mtext{flex:1}
-.mtitle{font-size:21px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.martist{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.prog{height:4px;background:var(--line);border-radius:9px;margin:12px 0;overflow:hidden}.prog i{display:block;height:100%;background:var(--acc);width:0}
-.mctl{display:flex;gap:12px;align-items:center}
-.play{background:var(--acc)!important;color:var(--on)}
+/* ---------- dashboard ---------- */
+#p-dash .grid{flex:1;display:grid;gap:14px;grid-template-columns:1.15fr 1fr 1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr);min-height:0}
+#p-dash .drive{grid-row:span 2}
+#stage.portrait #p-dash .grid{grid-template-columns:1fr 1fr;grid-template-rows:500px 300px 300px;overflow-y:auto}
+#stage.portrait #p-dash .drive{grid-column:span 2;grid-row:auto}
+.drive{display:flex;flex-direction:column}
+.gauge{flex:1;display:grid;place-items:center;min-height:0;position:relative;padding:10px 0}
+.gauge>svg{position:absolute;left:0;top:8px;width:100%;height:calc(100% - 16px);overflow:visible}
+.gnum{position:absolute;display:flex;flex-direction:column;align-items:center}
+.energy{display:flex;gap:18px}
+.media .art{border-radius:calc(var(--r)*.6);background:linear-gradient(135deg,var(--acc),var(--cool));display:grid;place-items:center;color:var(--on);flex:none;overflow:hidden}
+.media .art svg{width:40%;height:40%}
+.media h3{font-size:21px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.notice{display:flex;gap:10px;align-items:flex-start}
+.notice .ico{width:34px;height:34px;border-radius:10px}
+.notice .ico svg{width:55%;height:55%}
+.notice b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.notice span{display:block;font-size:14px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.qtiles{flex:1;min-height:0;grid-template-rows:1fr 1fr}
+.qtiles .tile{min-height:0}
+#setupPill{align-self:flex-start;margin-bottom:10px}
 
-.apps{grid-area:apps;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:space-evenly;padding:12px;gap:4px}
-.tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border-radius:18px;font-size:14px}
-.tile span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ico{width:clamp(46px,7vh,68px);aspect-ratio:1;border-radius:30%;display:grid;place-items:center;color:#fff;font-size:clamp(22px,3.4vh,32px);box-shadow:inset 0 1px 0 #ffffff30}
-.ico svg.i{width:1em;height:1em}
+/* ---------- menu ---------- */
+.search{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:99px;background:var(--btn);width:340px;color:var(--dim)}
+.search input{background:none;border:0;outline:0;color:var(--ink);font:inherit;font-size:17px;flex:1;min-width:0}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:18px 8px;padding-top:16px}
+.app-i{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0;cursor:pointer;min-width:0}
+.app-i span{font-size:15px;font-weight:500;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-.climate{grid-area:climate;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px}
-.climate.off .tv,.climate.off .fanv{opacity:.4}
-.power.on{background:var(--acc);color:var(--on)}
-.temp{display:flex;align-items:center}
-.tv{width:84px;text-align:center}
-.tv b{display:block;font-size:28px;font-weight:600;line-height:1.1}
-.tv small,.fanv small{color:var(--dim);font-size:13px;font-weight:500}
-.temp .round{background:var(--hi)}
-.minus{color:var(--cool)}.plus{color:var(--warm)}
-.fan{display:flex;align-items:center}
-.fanv{width:78px;text-align:center}
-.fanv b{font-size:25px;font-weight:600;display:inline-flex;align-items:center;gap:4px}
-.dots{display:flex;gap:3px;justify-content:center;margin-top:3px}.dots i{width:7px;height:5px;border-radius:9px;background:var(--line)}.dots i.on{background:var(--acc)}
-.chipbtn{height:50px;border-radius:99px;background:var(--hi);padding:0 17px;display:flex;align-items:center;gap:8px;font-weight:500;color:var(--dim);font-size:15px}
-.chipbtn.on.ac{color:var(--cool);background:color-mix(in srgb,var(--cool) 20%,transparent)}.chipbtn.on.rc{color:var(--acc);background:color-mix(in srgb,var(--acc) 20%,transparent)}
-@media (max-width:980px){.chipbtn .lbl{display:none}.chipbtn{padding:0 14px}}
-@media (max-width:700px){
-  .climate{justify-content:space-around;row-gap:12px}
-  .climate .appsbtn{display:none}
-  .temp.pas{order:2}.fan{order:3}.chipbtn{order:4}.power{order:0}
-}
-@media (max-width:420px){.tv{width:62px}.tv b{font-size:24px}.fanv{width:62px}.temp .round,.fan .round{width:42px;height:42px}}
-.appstop{display:none}
-@media (max-width:820px){.appstop{display:grid}.climate .appsbtn{display:none}.tv{width:66px}.tv b{font-size:24px}.fanv{width:62px}.temp .round,.fan .round{width:42px;height:42px}.climate{gap:6px}}
+/* ---------- car / climate / phone ---------- */
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.cols>.col{gap:14px}
+#stage.portrait .cols{grid-template-columns:minmax(0,1fr)}
+.hdr{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.kv b{display:block;font-size:18px;font-weight:500;margin-top:2px}
+.wins{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
+.wins .row b{font-size:15px;font-weight:500}
+.temp{display:flex;flex-direction:column;align-items:center;gap:8px}
+.nlist{display:flex;flex-direction:column;gap:10px}
+.ncard{border-radius:calc(var(--r)*.6);background:var(--btn);padding:14px}
+.ncard p{font-size:17px;margin-top:4px;line-height:1.3}
+.act{display:inline-flex;padding:10px 18px;border-radius:99px;background:var(--btn);font-weight:500;margin:10px 10px 0 0;cursor:pointer;white-space:nowrap}
+.act.yes{background:var(--ok);color:#fff}.act.no{background:var(--warm);color:#fff}
+.switch{width:52px;height:32px;border-radius:16px;background:var(--btn);position:relative;flex:none;box-shadow:inset 0 0 0 1px var(--line)}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--dim);transition:.2s}
+.switch.on{background:var(--acc)}.switch.on::after{left:23px;background:var(--on)}
+.set{display:flex;align-items:center;gap:12px;padding:8px 0;cursor:pointer}
+.set b{display:block;font-size:17px;font-weight:500}.set span{display:block;font-size:14px;color:var(--dim)}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.th{cursor:pointer}
+.th canvas{width:100%;aspect-ratio:16/9;border-radius:16px;display:block;box-shadow:0 0 0 1px var(--line)}
+.th.on canvas{box-shadow:0 0 0 3px var(--acc)}
+.th b{display:block;margin-top:8px;font-size:17px;font-weight:500}
 
-/* full-screen sub views */
-.head{display:flex;align-items:center;gap:14px;margin-bottom:16px}
-.head h1{margin:0;font-size:clamp(24px,3.5vw,30px);font-weight:600}
-.search{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:99px;padding:0 18px;height:52px;max-width:520px;flex:1;color:var(--dim)}
-.search input{all:unset;flex:1;color:var(--ink);font-size:16px}
-.hint{color:var(--dim);font-size:15px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:16px}
-.grid .tile{position:relative}
-.grid .pin{position:absolute;top:8px;right:22%;width:10px;height:10px;border-radius:50%;background:var(--acc)}
-.list{display:grid;gap:12px;max-width:900px}
-.row{display:flex;align-items:center;gap:16px}
-.row>div{flex:1}
-.row h3{margin:0;font-size:18px;font-weight:500}
-.row p{margin:2px 0 0;color:var(--dim);font-size:15px}
-.seg{display:flex;gap:6px;flex-wrap:wrap}
-.seg button{border:1px solid var(--line);border-radius:10px;padding:9px 14px;color:var(--dim);font-weight:500}
-.seg button.sel{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--ink);border-color:transparent}
-.seg button[disabled]{opacity:.4}
-.sw{width:58px;height:34px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:background .2s}
-.sw::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:var(--dim);transition:.2s}
-.sw.on{background:var(--acc)}.sw.on::after{left:28px;background:var(--on)}
-.tonal{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc);padding:11px 20px;border-radius:99px;font-weight:500;white-space:nowrap}
-.dev{font-family:ui-monospace,Menlo,monospace;font-size:14px}
-.dev h3{display:flex;align-items:center;gap:10px;font-family:system-ui,-apple-system,sans-serif}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--faint)}
-.swgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:10px 0 22px}
-.sw2{display:grid;gap:8px;text-align:center;font-size:15px;font-weight:500;border-radius:18px;padding:6px}
-.sw2 .pv{height:96px;border-radius:16px;padding:12px;border:1px solid #8884;display:grid}
-.sw2 .pv i{border-radius:var(--pr);padding:10px;display:grid;gap:7px;align-content:start}
-.sw2 .pv b{display:block;height:7px;border-radius:9px}
-.sw2 .pv u{display:flex;gap:6px}.sw2 .pv u s{width:16px;height:16px;border-radius:50%}
-.sw2.sel .pv{outline:3px solid var(--acc);outline-offset:2px}.sw2.sel{color:var(--acc)}
-h2.grp{font-size:16px;color:var(--dim);font-weight:500;margin:6px 0 0}
-.note{color:var(--dim);font-size:14px;margin:18px 0 0;max-width:900px}
-
-/* simulated third-party app */
-#appview{display:grid;place-content:center;text-align:center;gap:14px;background:#e9edf2;color:#1b2430}
-#appview .ico{width:96px;font-size:44px;margin:0 auto}
-#appview p{max-width:440px;margin:0 auto;color:#4b5868}
-#appview .tonal{background:#1b2430;color:#fff;justify-self:center}
-.fab{position:fixed;z-index:20;width:62px;height:62px;border-radius:50%;background:#0c1016d6;border:2px solid var(--acc);display:grid;place-items:center;touch-action:none;box-shadow:0 8px 24px #0006;opacity:.9}
-.fab svg{width:40px;height:40px}
-.toast{position:fixed;left:50%;bottom:calc(24px + var(--sb));transform:translateX(-50%);background:#222a36;color:var(--ink);padding:12px 20px;border-radius:14px;font-size:15px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
-.toast.show{opacity:1}
-.banner{font-size:13px;color:var(--faint);text-align:center;padding:4px 0 0}
-
-/* ===== app shell (dashboard / icons / widgets) ===== */
-#shell{--xbg:#000;--xside:#000;--c1:#1c1c1e;--c2:#2c2c2e;--k:#fff;--d:#8e8e93;--a:#0a84ff;--g:#30d158;--mb:#232a33;--mr:#39424f;--mm:#5b6472;--mc:#2b323c;--mbl:#2a313b;--mp:#203b2e;--mw:#173552;--wl:#0b0d14;
-  position:fixed;inset:0;display:grid;grid-template-columns:auto minmax(0,1fr);background:var(--xbg);color:var(--k);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Noto Sans Thai",sans-serif}
-#shell.light{--xbg:#f2f2f7;--xside:#fff;--c1:#fff;--c2:#e9e9ee;--k:#000;--d:#6e6e73;--a:#007aff;--g:#34c759;--mb:#f3f0ea;--mr:#ffffff;--mm:#f9d977;--mc:#dcd6cb;--mbl:#e8e3da;--mp:#cfe9c3;--mw:#a7d2f2;--wl:#eef1f7}
-#shell.hide{display:none}
-.side{width:calc(clamp(68px,9vw,90px) + var(--sl));padding:calc(12px + var(--st)) 0 calc(12px + var(--sb)) var(--sl);background:var(--xside);display:flex;flex-direction:column;align-items:center;gap:10px;border-right:1px solid color-mix(in srgb,var(--k) 8%,transparent)}
-.stime{font-weight:600;font-size:17px;letter-spacing:-.01em}
-.ssig{display:flex;align-items:flex-end;gap:2px;height:11px;font-size:11px;font-weight:600}
-.ssig i{width:3px;border-radius:1px;background:var(--k)}.ssig i:nth-child(1){height:4px}.ssig i:nth-child(2){height:6px}.ssig i:nth-child(3){height:8px}.ssig i:nth-child(4){height:11px}.ssig span{margin-left:3px;line-height:1}
-.srec{flex:1;display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,2.4vh,16px)}
-.srec .ico,.shome{width:clamp(40px,11vh,56px);font-size:clamp(20px,5.5vh,28px);border-radius:24%}
-.shome{aspect-ratio:1;background:var(--c2);display:grid;place-items:center;color:var(--k)}
-.sbody{position:relative;min-height:0;overflow:auto;padding:calc(10px + var(--st)) calc(10px + var(--sr)) calc(10px + var(--sb)) 10px}
-#shell[data-v=icons] .sbody,#shell[data-v=widgets] .sbody{background:radial-gradient(60% 70% at 10% 0%,#2a4dff99,transparent 70%),radial-gradient(50% 60% at 95% 20%,#b13cff88,transparent 70%),radial-gradient(70% 70% at 60% 110%,#00c2a888,transparent 70%),var(--wl)}
-#shell.light[data-v=icons] .sbody,#shell.light[data-v=widgets] .sbody{background:radial-gradient(60% 70% at 10% 0%,#9ec5ff,transparent 70%),radial-gradient(50% 60% at 95% 20%,#f3c4ff,transparent 70%),radial-gradient(70% 70% at 60% 110%,#b8f0de,transparent 70%),var(--wl)}
-.sview{height:100%;min-height:0}
-.card{background:var(--c1);border-radius:18px;overflow:hidden;position:relative;min-height:0}
-#shell.light .card{box-shadow:0 1px 3px #0000000f}
-.dash{display:grid;gap:10px;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto;grid-template-areas:"map music" "map car" "clim clim"}
-.map{grid-area:map;cursor:pointer}.music{grid-area:music}.carc{grid-area:car;cursor:pointer}.dash .clim{grid-area:clim}
-.map svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.turn{position:absolute;left:10px;top:10px;max-width:calc(100% - 20px);background:#11603fe8;color:#fff;border-radius:14px;padding:9px 14px;display:flex;gap:12px;align-items:center}
-.turn>span{display:flex;margin-right:6px}.turn svg.i{width:34px;height:34px;stroke-width:2.6}
-.turn strong{display:block;font-size:22px;line-height:1.1}.turn span{font-size:15px;opacity:.9}
-.eta{position:absolute;right:10px;bottom:10px;flex-direction:column;gap:0;background:var(--c1);border-radius:14px;padding:8px 14px;display:flex;gap:8px;align-items:baseline;box-shadow:0 2px 10px #0003}
-.eta b{font-size:18px}.eta span{color:var(--d);font-size:14px}
-.music{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;padding:12px;align-items:center}
-.sart{height:100%;max-height:130px;min-height:64px;aspect-ratio:1;border-radius:10px;background:radial-gradient(circle at 30% 25%,#ffb36b,transparent 55%),radial-gradient(circle at 75% 70%,#3ddc97,transparent 55%),linear-gradient(135deg,#1b3b4f,#3a1f4f);cursor:pointer}
-.mt{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ma{color:var(--d);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sprog{height:4px;border-radius:9px;background:var(--c2);margin:10px 0 6px;overflow:hidden}.sprog i{display:block;height:100%;background:var(--k);width:0}
-.sctl{display:flex;gap:6px;align-items:center}.sctl button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--k)}.sctl svg.i{width:26px;height:26px}
-.carc{display:flex;align-items:center;gap:16px;padding:12px 16px}
-.ring{height:100%;max-height:130px;min-height:70px;aspect-ratio:1;position:relative;flex:none}
-.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
-.ring .rv{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-weight:600;font-size:clamp(16px,3.6vh,22px)}
-.ring .rv small{display:block;color:var(--d);font-size:12px;font-weight:500}
-.cspd{font-size:clamp(30px,7vh,46px);font-weight:600;letter-spacing:-.03em;line-height:1}
-.cspd small{font-size:15px;color:var(--d);font-weight:500;letter-spacing:0;margin-left:4px}
-.cmeta{color:var(--d);font-size:15px;margin-top:6px}.cmeta b{color:var(--g);font-weight:600}
-.clim{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 12px;flex-wrap:wrap}
-.xb{width:44px;height:44px;border-radius:50%;background:var(--c2);display:grid;place-items:center;color:var(--k);flex:none}
-.xb.on{background:var(--g);color:#000}
-.xt{display:flex;align-items:center;gap:2px}.xt b{min-width:54px;text-align:center;font-size:22px;font-weight:600}
-.xc{height:44px;border-radius:22px;background:var(--c2);padding:0 14px;display:flex;align-items:center;gap:6px;font-size:15px;font-weight:500;color:var(--d)}
-.xc.on{color:var(--a);background:color-mix(in srgb,var(--a) 20%,transparent)}
-.xf{display:flex;align-items:center;gap:6px;font-size:20px;font-weight:600}
-@media (max-width:900px){.xc .lbl{display:none}}
-.icons{display:flex;flex-direction:column}
-.pages{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.pages::-webkit-scrollbar{display:none}
-.page{flex:0 0 100%;scroll-snap-align:start;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:1fr;align-items:center;justify-items:center;padding:2% 1%}
-.page button{display:grid;justify-items:center;gap:7px;font-size:14px;font-weight:500;color:#fff;text-shadow:0 1px 3px #0006;max-width:100%}
-#shell.light .page button{color:#000;text-shadow:none}
-.page .ico{width:clamp(52px,15vh,86px);font-size:clamp(26px,7vh,40px);border-radius:23%;box-shadow:0 4px 14px #0003}
-.page span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pdots{display:flex;gap:7px;justify-content:center;padding:6px}.pdots i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--k) 35%,transparent)}.pdots i.on{background:var(--k)}
-.widgets{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;align-items:stretch;scrollbar-width:none}
-.w{flex:0 0 clamp(210px,31%,330px);scroll-snap-align:start;border-radius:24px;background:color-mix(in srgb,var(--c1) 72%,transparent);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);padding:18px;display:flex;flex-direction:column;gap:8px}
-.w h4{margin:0;font-size:14px;font-weight:600;color:var(--d);display:flex;gap:6px;align-items:center}
-.w .big{font-size:clamp(40px,11vh,72px);font-weight:300;letter-spacing:-.03em;line-height:1}
-.w .ring{max-height:none;height:auto;width:min(60%,150px);align-self:center;margin:auto 0}
-.w .sart{height:auto;width:100%;max-height:none;max-width:150px;align-self:center}
-.w .xt b{font-size:30px}
-.carv{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"spd en" "clim clim"}
-.carv .bigc{grid-area:spd;display:grid;place-items:center;padding:10px}.carv .en{grid-area:en;padding:16px;display:flex;flex-direction:column;justify-content:space-evenly;gap:10px}.carv .clim{grid-area:clim}
-.bigc .ring{height:auto;width:min(100%,62vh,280px);max-height:none}
-.bigc .rv{font-size:clamp(40px,10vh,72px);font-weight:300}
-.en .row2{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;color:var(--d)}.en .row2 b{color:var(--k);font-size:20px}
-.en .bar{background:var(--c2)}
-@media (max-aspect-ratio:1/1){
-  #shell{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
-  .side{grid-row:2;width:auto;flex-direction:row;padding:8px calc(12px + var(--sr)) calc(8px + var(--sb)) calc(12px + var(--sl));border-right:0;border-top:1px solid color-mix(in srgb,var(--k) 8%,transparent)}
-  .srec{flex-direction:row}.ssig{display:none}
-  .srec .ico,.shome{width:48px;font-size:24px}
-  .dash{grid-template-columns:minmax(0,1fr);grid-template-rows:300px auto auto auto;grid-template-areas:"map" "music" "car" "clim";height:auto}
-  .music{min-height:120px}.carc{min-height:120px}
-  .carv{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;grid-template-areas:"spd" "en" "clim";height:auto}
-  .w{flex-basis:78%}
-}
-.atgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;max-width:1100px}
-.atc{display:grid;gap:8px;text-align:center;font-weight:500;font-size:15px;padding:6px;border-radius:18px}
-.atc.sel .mini{outline:3px solid var(--acc);outline-offset:3px}.atc.sel{color:var(--acc)}
-.mini{aspect-ratio:16/9;border-radius:14px;overflow:hidden;display:grid;grid-template-columns:13% 1fr;border:1px solid #8884}
-.mini .ms{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7%}.mini .ms i{width:58%;aspect-ratio:1;border-radius:25%}
-.mini .mb{padding:5%;display:grid;gap:5%}
-.mini .mb i{border-radius:8px;display:block}
-
-/* Apple-style details */
-#shell{-webkit-font-smoothing:antialiased}
-.stime,.cspd,.eta b,.ring .rv,.w .big,.xt b{font-variant-numeric:tabular-nums}
-.srec .ico,.shome,.page .ico{border-radius:22.5%}
-.turn{background:rgba(28,28,30,.94)!important;padding:12px 16px!important;border-radius:16px!important;box-shadow:0 6px 24px #0005}
-.turn strong{font-size:26px!important;font-weight:700}
-.turn span{font-weight:600}
-.eta{left:10px!important;right:10px!important;bottom:10px;flex-direction:row!important;align-items:center!important;gap:0!important;padding:8px 8px 8px 16px!important;border-radius:16px!important;max-width:460px}
-.eta>div{display:grid;flex:none;margin-right:24px;line-height:1.15}.eta>div b{font-size:19px;font-weight:600}.eta>div span{font-size:12px;color:var(--d)}
-.eta .end{margin-left:auto;background:#ff3b30;color:#fff;font-weight:600;font-size:15px;border-radius:12px;padding:10px 18px;flex:none}
-.map.nonav .turn,.map.nonav .eta{display:none}
-.sctl .s-play svg.i{width:32px;height:32px}
-.music .mt{font-size:18px}.sart{box-shadow:0 6px 18px #0005}
-
-/* Liquid Glass */
-#shell.glass{--c1:rgba(255,255,255,.10);--c2:rgba(255,255,255,.16);background:radial-gradient(55% 60% at 8% 0%,#2f5bff,transparent 70%),radial-gradient(45% 55% at 100% 10%,#c03cff,transparent 70%),radial-gradient(60% 60% at 80% 110%,#ff7a3d,transparent 70%),radial-gradient(60% 70% at 20% 100%,#00b3a4,transparent 70%),#05060c}
-#shell.glass.light{--c1:rgba(255,255,255,.52);--c2:rgba(255,255,255,.62);background:radial-gradient(55% 60% at 8% 0%,#8fb6ff,transparent 70%),radial-gradient(45% 55% at 100% 10%,#f2b8ff,transparent 70%),radial-gradient(60% 60% at 80% 110%,#ffc79e,transparent 70%),radial-gradient(60% 70% at 20% 100%,#9eeadf,transparent 70%),#eef1f7}
-#shell.glass .side{background:rgba(0,0,0,.18);-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8);border-right:1px solid rgba(255,255,255,.12)}
-#shell.glass.light .side{background:rgba(255,255,255,.35)}
-#shell.glass .sbody{background:none!important}
-#shell.glass .card,#shell.glass .w,#shell.glass .eta,#shell.glass .turn{-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.06),0 10px 30px rgba(0,0,0,.22)}
-#shell.glass .card::before,#shell.glass .w::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,0) 38%,rgba(255,255,255,0) 70%,rgba(255,255,255,.08))}
-#shell.glass .w{position:relative;background:var(--c1)}
-#shell.glass .turn{background:rgba(20,20,24,.55)!important}
-#shell.glass.light .turn{background:rgba(255,255,255,.6)!important;color:#000}
-#shell.glass .eta{background:rgba(20,20,24,.55)}
-#shell.glass.light .eta{background:rgba(255,255,255,.65)}
-#shell.glass .map{border-radius:24px}
-#shell.glass .card{border-radius:24px}
-#shell.glass .xb,#shell.glass .xc,#shell.glass .shome{background:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
-#shell.glass.light .xb,#shell.glass.light .xc,#shell.glass.light .shome{background:rgba(255,255,255,.7)}
-#shell.glass .xb.on{background:var(--g)}
-#shell.glass .xc.on{background:color-mix(in srgb,var(--a) 35%,transparent)}
-#shell.glass .page button{text-shadow:0 1px 4px #0007}
-#shell.glass.light .page button{text-shadow:none}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ---------- overlays ---------- */
+#banner{position:absolute;top:18px;left:50%;width:min(660px,72%);transform:translate(-50%,-160%);transition:transform .35s cubic-bezier(.2,.9,.3,1.2);z-index:20;padding:16px;cursor:pointer}
+#banner.show{transform:translate(-50%,0)}
+#appview{position:absolute;inset:0;z-index:30;display:none;color:#fff;font-family:-apple-system,system-ui,sans-serif}
+#appview.show{display:block}
+#appview .bar{height:72px;display:flex;align-items:center;padding:0 24px;font-size:22px;font-weight:600;gap:14px}
+#appview .body{position:absolute;inset:72px 0 0 0;display:grid;place-items:center;font-size:20px;opacity:.75;text-align:center;padding:40px 160px;line-height:1.4}
+#fab{position:absolute;left:30px;top:300px;width:68px;height:68px;border-radius:50%;background:linear-gradient(#2c2c34,#101016);box-shadow:0 8px 24px rgba(0,0,0,.5),inset 0 0 0 1.5px rgba(255,255,255,.55);display:grid;place-items:center;color:#fff;touch-action:none;cursor:grab}
+#fab svg{width:30px;height:30px}
+#toast{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);background:rgba(20,20,24,.92);color:#fff;padding:12px 22px;border-radius:99px;font-size:16px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:40;font-family:-apple-system,system-ui,sans-serif}
+#toast.show{opacity:1}
+#rot{position:fixed;right:calc(8px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));opacity:.8;z-index:50;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:8px 14px;font-size:13px;font-family:-apple-system,system-ui,sans-serif;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 </style>
 </head>
 <body>
-
-<main id="home" class="view">
-  <div class="status">
-    <div class="clock" id="clock">--:--</div>
-    <div class="date" id="date"></div>
-    <div class="chip temp" id="outside"></div>
-    <div class="chip demo" id="src"></div>
-    <button class="round" id="themeBtn" aria-label="Themes"></button>
-    <button class="round appstop" id="appsTop" aria-label="All apps"></button>
-    <button class="round" id="openSettings" aria-label="Settings"></button>
+<div id="fit"><div id="stage">
+  <canvas id="wall"></canvas>
+  <div id="ui">
+    <nav id="dock" class="panel"></nav>
+    <main id="content">
+      <section class="page" id="p-dash"></section>
+      <section class="page" id="p-menu"></section>
+      <section class="page" id="p-car"></section>
+      <section class="page" id="p-climate"></section>
+      <section class="page" id="p-phone"></section>
+      <section class="page" id="p-settings"></section>
+      <section class="page" id="p-themes"></section>
+    </main>
   </div>
-
-  <section class="panel drive">
-    <div class="gauge">
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--cool)"/></linearGradient></defs>
-        <g transform="rotate(135 50 50)">
-        <circle cx="50" cy="50" r="45" style="stroke:var(--line)" stroke-dasharray="212 283"/>
-        <circle id="arc" cx="50" cy="50" r="45" stroke="url(#g)" stroke-dasharray="0 283"/>
-        </g>
-      </svg>
-      <div class="read"><div class="speed" id="speed">--</div><div class="unit" data-t="kmh"></div><div class="gears" id="gears"></div></div>
-    </div>
-  </section>
-
-  <section class="panel energy">
-    <div><div class="erow"><span data-i="battery"></span><span data-t="battery"></span><span class="pct" id="bat"></span><span class="km" id="batkm"></span></div>
-      <div class="bar"><i id="batbar" style="background:linear-gradient(90deg,var(--cool),var(--acc))"></i></div></div>
-    <div><div class="erow"><span data-i="fuel"></span><span data-t="fuel"></span><span class="pct" id="fuel"></span><span class="km" id="fuelkm"></span></div>
-      <div class="bar"><i id="fuelbar" style="background:linear-gradient(90deg,var(--warm),var(--fuel))"></i></div></div>
-    <div class="stats"><div><small data-t="total"></small><b id="total"></b></div><div style="text-align:right"><small data-t="odo"></small><b id="odo"></b></div></div>
-  </section>
-
-  <section class="panel media">
-    <div class="art"></div>
-    <div class="mtext">
-      <div class="mtitle" id="mtitle"></div>
-      <div class="martist" id="martist"></div>
-      <div class="prog"><i id="mprog"></i></div>
-      <div class="mctl">
-        <button class="round" id="prev" aria-label="Previous"></button>
-        <button class="round big play" id="playBtn" aria-label="Play or pause"></button>
-        <button class="round" id="next" aria-label="Next"></button>
-      </div>
-    </div>
-  </section>
-
-  <section class="panel apps" id="pinned"></section>
-
-  <section class="panel climate" id="climate">
-    <button class="round big power" id="power" aria-label="Climate power"></button>
-    <div class="temp drv"><button class="round minus" data-temp="d,-1" aria-label="Driver colder"></button><div class="tv"><b id="tD"></b><small data-t="driver"></small></div><button class="round plus" data-temp="d,1" aria-label="Driver warmer"></button></div>
-    <div class="fan"><button class="round" data-fan="-1" aria-label="Fan lower"></button><div class="fanv"><b><span data-i="air"></span><span id="fanN"></span></b><div class="dots" id="dots"></div></div><button class="round" data-fan="1" aria-label="Fan higher"></button></div>
-    <button class="chipbtn ac" id="ac"><span data-i="snow"></span><span class="lbl">A/C</span></button>
-    <button class="chipbtn rc" id="rc"><span data-i="recirc"></span><span class="lbl" data-t="recirc"></span></button>
-    <div class="temp pas"><button class="round minus" data-temp="p,-1" aria-label="Passenger colder"></button><div class="tv"><b id="tP"></b><small data-t="passenger"></small></div><button class="round plus" data-temp="p,1" aria-label="Passenger warmer"></button></div>
-    <button class="round big appsbtn" id="appsBtn" aria-label="All apps" style="background:var(--hi)"></button>
-  </section>
-</main>
-
-
-<main id="shell" class="hide" data-v="dash">
-  <nav class="side">
-    <div class="stime" data-b="time"></div>
-    <div class="ssig"><i></i><i></i><i></i><i></i><span>5G</span></div>
-    <div class="srec" id="srec"></div>
-    <button class="shome" id="shome" aria-label="Home"></button>
-  </nav>
-  <div class="sbody">
-    <section class="sview dash" id="vDash">
-      <div class="card map" id="mapCard">
-        <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <rect width="400" height="300" style="fill:var(--mb)"/>
-          <g id="mapMove"></g>
-          <path d="M210 -10V310" style="stroke:var(--mc)" stroke-width="20" fill="none"/><path d="M210 -10V310" style="stroke:var(--mm)" stroke-width="15" fill="none"/>
-          <path d="M210 190V-10" stroke="#0060df" stroke-width="12" fill="none" stroke-linecap="round"/>
-          <path d="M210 190V-10" stroke="#1a8cff" stroke-width="8" fill="none" stroke-linecap="round"/>
-          <circle cx="210" cy="190" r="28" fill="#0a84ff" opacity=".18"/><circle cx="210" cy="190" r="12" fill="#fff"/><circle cx="210" cy="190" r="8.5" fill="#0a84ff"/>
-        </svg>
-        <div class="turn"><span data-i="up"></span><div><strong data-b="dist">1.2 km</strong><span data-t="street"></span></div></div>
-        <div class="eta"><div><b data-b="eta"></b><span data-t="arrL"></span></div><div><b>18</b><span data-t="minL"></span></div><div><b>12</b><span data-t="km"></span></div><button class="end" id="endNav" data-t="end"></button></div>
-      </div>
-      <div class="card music">
-        <div class="sart s-art"></div>
-        <div><div class="mt" data-b="mt"></div><div class="ma" data-b="ma"></div><div class="sprog"><i class="s-prog"></i></div>
-          <div class="sctl"><button class="s-prev" aria-label="Previous"><span data-i="rew"></span></button><button class="s-play" aria-label="Play or pause"></button><button class="s-next" aria-label="Next"><span data-i="ffw"></span></button></div></div>
-      </div>
-      <div class="card carc" id="carCard">
-        <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" style="stroke:var(--c2)"/><circle class="s-batring" cx="50" cy="50" r="42" style="stroke:var(--g)" stroke-dasharray="0 264"/></svg><div class="rv"><span data-b="bat"></span><small data-t="battery"></small></div></div>
-        <div><div class="cspd"><span data-b="speed"></span><small data-t="kmh"></small></div>
-          <div class="cmeta"><b data-b="gear"></b> · <span data-b="total"></span> <span data-t="range"></span></div></div>
-      </div>
-      <div class="card clim">
-      <button class="xb s-power" aria-label="Climate power"><span data-i="power"></span></button>
-      <div class="xt"><button class="xb" data-xt="d,-1" aria-label="Driver colder"><span data-i="minus"></span></button><b data-b="tD"></b><button class="xb" data-xt="d,1" aria-label="Driver warmer"><span data-i="plus"></span></button></div>
-      <div class="xf"><button class="xb" data-xf="-1" aria-label="Fan lower"><span data-i="minus"></span></button><span data-i="air"></span><span data-b="fan"></span><button class="xb" data-xf="1" aria-label="Fan higher"><span data-i="plus"></span></button></div>
-      <button class="xc s-ac"><span data-i="snow"></span><span class="lbl">A/C</span></button>
-      <button class="xc s-rc"><span data-i="recirc"></span><span class="lbl" data-t="recirc"></span></button>
-      <div class="xt"><button class="xb" data-xt="p,-1" aria-label="Passenger colder"><span data-i="minus"></span></button><b data-b="tP"></b><button class="xb" data-xt="p,1" aria-label="Passenger warmer"><span data-i="plus"></span></button></div>
-    </div>
-    </section>
-    <section class="sview icons hide" id="vIcons"><div class="pages" id="pages"></div><div class="pdots" id="pdots"></div></section>
-    <section class="sview widgets hide" id="vWidgets">
-      <div class="w"><h4 data-b="wdate"></h4><div class="big" data-b="time"></div><h4 style="margin-top:auto"><span data-i="sun"></span><span data-b="out"></span></h4></div>
-      <div class="w" id="wCar"><h4><span data-i="car"></span><span data-t="car"></span></h4><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" style="stroke:var(--c2)"/><circle class="s-batring" cx="50" cy="50" r="42" style="stroke:var(--g)" stroke-dasharray="0 264"/></svg><div class="rv"><span data-b="bat"></span><small data-t="battery"></small></div></div><div class="cmeta"><span data-b="total"></span> <span data-t="range"></span></div></div>
-      <div class="w"><h4><span data-i="music"></span><span data-t="nowPlaying"></span></h4><div class="sart s-art"></div><div class="mt" data-b="mt"></div><div class="ma" data-b="ma"></div>
-        <div class="sctl" style="justify-content:center"><button class="s-prev" aria-label="Previous"><span data-i="rew"></span></button><button class="s-play" aria-label="Play or pause"></button><button class="s-next" aria-label="Next"><span data-i="ffw"></span></button></div></div>
-      <div class="w"><h4><span data-i="snow"></span><span data-t="climate"></span></h4>
-        <div class="xt" style="justify-content:center;margin:auto 0"><button class="xb" data-xt="d,-1" aria-label="Colder"><span data-i="minus"></span></button><b data-b="tD"></b><button class="xb" data-xt="d,1" aria-label="Warmer"><span data-i="plus"></span></button></div>
-        <div style="display:flex;gap:8px;justify-content:center"><button class="xb s-power" aria-label="Climate power"><span data-i="power"></span></button><button class="xc s-ac"><span data-i="snow"></span></button><button class="xc s-rc"><span data-i="recirc"></span></button></div></div>
-    </section>
-    <section class="sview carv hide" id="vCar">
-      <div class="card bigc"><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" style="stroke:var(--c2)"/><circle class="s-spdring" cx="50" cy="50" r="42" style="stroke:var(--g)" stroke-dasharray="0 264"/></svg><div class="rv"><span data-b="speed"></span><small data-t="kmh"></small></div></div></div>
-      <div class="card en">
-        <div><div class="row2"><span data-t="battery"></span><b><span data-b="bat"></span> · <span data-b="evkm"></span></b></div><div class="bar"><i class="s-batbar" style="background:var(--g)"></i></div></div>
-        <div><div class="row2"><span data-t="fuel"></span><b><span data-b="fuel"></span> · <span data-b="fuelkm"></span></b></div><div class="bar"><i class="s-fuelbar" style="background:#ff9f0a"></i></div></div>
-        <div class="row2"><span data-t="total"></span><b data-b="total"></b></div>
-        <div class="row2"><span data-t="odo"></span><b data-b="odo"></b></div>
-        <div class="row2"><span data-t="gear"></span><b data-b="gear"></b></div>
-      </div>
-      <div class="card clim">
-      <button class="xb s-power" aria-label="Climate power"><span data-i="power"></span></button>
-      <div class="xt"><button class="xb" data-xt="d,-1" aria-label="Driver colder"><span data-i="minus"></span></button><b data-b="tD"></b><button class="xb" data-xt="d,1" aria-label="Driver warmer"><span data-i="plus"></span></button></div>
-      <div class="xf"><button class="xb" data-xf="-1" aria-label="Fan lower"><span data-i="minus"></span></button><span data-i="air"></span><span data-b="fan"></span><button class="xb" data-xf="1" aria-label="Fan higher"><span data-i="plus"></span></button></div>
-      <button class="xc s-ac"><span data-i="snow"></span><span class="lbl">A/C</span></button>
-      <button class="xc s-rc"><span data-i="recirc"></span><span class="lbl" data-t="recirc"></span></button>
-      <div class="xt"><button class="xb" data-xt="p,-1" aria-label="Passenger colder"><span data-i="minus"></span></button><b data-b="tP"></b><button class="xb" data-xt="p,1" aria-label="Passenger warmer"><span data-i="plus"></span></button></div>
-    </div>
-    </section>
-  </div>
-</main>
-
-<section id="drawer" class="view hide">
-  <div class="head"><button class="round back" aria-label="Back"></button><h1 data-t="allApps"></h1></div>
-  <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
-    <label class="search"><span data-i="search"></span><input id="q" type="search" autocomplete="off"></label>
-    <span class="hint" data-t="pinHint"></span>
-  </div>
-  <div class="grid" id="all"></div>
-</section>
-
-<section id="settings" class="view hide">
-  <div class="head"><button class="round back" aria-label="Back"></button><h1 data-t="settings"></h1></div>
-  <div class="list" id="setlist"></div>
-  <p class="note" data-t="webNote"></p>
-</section>
-
-<section id="themes" class="view hide">
-  <div class="head"><button class="round back" aria-label="Back"></button><h1 data-t="theme"></h1></div>
-  <p class="note" data-t="themeD" style="margin:0 0 16px"></p>
-  <div class="atgrid" id="atGrid"></div>
-</section>
-
-<section id="diag" class="view hide">
-  <div class="head"><button class="round" id="diagBack" aria-label="Back"></button><h1 data-t="diag"></h1></div>
-  <div class="list" id="devs"></div>
-  <p class="note" data-t="diagNote"></p>
-</section>
-
-<section id="appview" class="view hide">
-  <div class="ico" id="avIco"></div>
-  <h2 id="avName" style="margin:0"></h2>
-  <p id="avText"></p>
-  <button class="tonal" id="avStock"></button>
-</section>
-
-<button class="fab hide" id="fab" aria-label="Back to OpenDrive"></button>
-<div class="toast" id="toast"></div>
-
+  <div id="banner" class="panel"></div>
+  <div id="appview"><div class="bar" id="appName"></div><div class="body" id="appBody"></div><div id="fab" aria-label="Home"></div></div>
+  <div id="toast"></div>
+</div></div>
+<button id="rot">⟲ Portrait</button>
 <script>
-{
-const I = {
-  power:'<path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/>',
-  plus:'<path d="M12 5v14M5 12h14"/>', minus:'<path d="M5 12h14"/>',
-  snow:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9 4l3 2 3-2M9 20l3-2 3 2"/>',
-  recirc:'<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/>',
-  air:'<path d="M3 8h10a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h6"/>',
-  grid:'<g fill="currentColor" stroke="none"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></g>',
-  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
-  thermo:'<path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/>',
-  car:'<path d="M5 17H3v-5l2.5-5h13l2.5 5v5h-2"/><path d="M3 12h18"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/>',
-  battery:'<rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2M6 10v4M10 10v4"/>',
-  fuel:'<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 9h2a2 2 0 0 1 2 2v5a2 2 0 0 0 4 0V8l-3-3"/>',
-  play:'<path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z" fill="currentColor" stroke="none"/>', pause:'<rect x="6" y="4.5" width="4.2" height="15" rx="1.3" fill="currentColor" stroke="none"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3" fill="currentColor" stroke="none"/>',
-  rew:'<path d="M11.5 6.6v10.8a.8.8 0 0 1-1.25.66L2.6 12.66a.8.8 0 0 1 0-1.32l7.65-5.4a.8.8 0 0 1 1.25.66zM21.5 6.6v10.8a.8.8 0 0 1-1.25.66l-7.65-5.4a.8.8 0 0 1 0-1.32l7.65-5.4a.8.8 0 0 1 1.25.66z" fill="currentColor" stroke="none"/>',
-  ffw:'<path d="M2.5 6.6v10.8a.8.8 0 0 0 1.25.66l7.65-5.4a.8.8 0 0 0 0-1.32l-7.65-5.4a.8.8 0 0 0-1.25.66zM12.5 6.6v10.8a.8.8 0 0 0 1.25.66l7.65-5.4a.8.8 0 0 0 0-1.32l-7.65-5.4a.8.8 0 0 0-1.25.66z" fill="currentColor" stroke="none"/>',
-  next:'<path d="M5 4l10 8-10 8z" fill="currentColor"/><path d="M19 5v14"/>', prev:'<path d="M19 4L9 12l10 8z" fill="currentColor"/><path d="M5 5v14"/>',
-  back:'<path d="M19 12H5M12 19l-7-7 7-7"/>', search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
-  palette:'<circle cx="13.5" cy="6.5" r="1.2" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.2" fill="currentColor"/><circle cx="8.5" cy="7.5" r="1.2" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1.2" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A5.6 5.6 0 0 0 22 9.8C22 5.5 17.5 2 12 2z"/>',
-  up:'<path d="M12 20V5M6 11l6-6 6 6"/>',
-  dash:'<rect x="3" y="3" width="10" height="18" rx="2.5"/><rect x="15" y="3" width="6" height="8" rx="2"/><rect x="15" y="13" width="6" height="8" rx="2"/>',
-  apps4:'<rect x="3" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.2"/>',
-  pin:'<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
-  music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
-  video:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>',
-  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
-  phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
-  cal:'<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>',
-  cam:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
-  chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
-  folder:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
-  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
-  radio:'<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/>',
-  mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>',
-  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-  book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
-  bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
-  dial:'<path d="M5 17a8.5 8.5 0 1 1 14 0" style="stroke:var(--acc)" stroke-width="2.6"/><path d="M12 14l4-5" stroke="#fff" stroke-width="2.6"/><circle cx="12" cy="14" r="1.6" fill="#fff" stroke="none"/>'
-};
-const svg = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const SKINS = [{"id":"glass-dark","name":"Liquid Glass Dark","apple":1,"light":0,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#0b1a3a","#3a1c71","#0f5c63","#6b2f8f"],"bg":"#05070d","panel":"#1c1c2459","line":"#ffffff38","ink":"#ffffff","dim":"#ebebf599","acc":"#0a84ff","on":"#ffffff","warm":"#ff453a","cool":"#64d2ff","ok":"#30d158"},{"id":"glass-light","name":"Liquid Glass Light","apple":1,"light":1,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#a8c8ff","#ffc8e4","#c9f2e1","#fff0b3"],"bg":"#eef1f8","panel":"#ffffff70","line":"#ffffffb0","ink":"#1c1c1e","dim":"#3c3c43a0","acc":"#007aff","on":"#ffffff","warm":"#ff3b30","cool":"#32ade6","ok":"#34c759"},{"id":"clear","name":"Clear Glass","apple":1,"light":0,"style":"clear","corner":30,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":2,"border":1,"wall":"mesh","wc":["#ff6b3d","#ff2e93","#6a3dff","#00c2ff"],"bg":"#1a0a2e","panel":"#ffffff12","line":"#ffffff66","ink":"#ffffff","dim":"#ffffffc0","acc":"#ffffff","on":"#111111","warm":"#ff453a","cool":"#64d2ff","ok":"#30d158"},{"id":"tinted","name":"Tinted Glass","apple":1,"light":0,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#0d2b45","#1f6f8b","#0b3d2e","#2c1a4d"],"bg":"#06121c","panel":"#0a84ff30","line":"#8fc7ff52","ink":"#ffffff","dim":"#d6e6ffa6","acc":"#64d2ff","on":"#00182a","warm":"#ff453a","cool":"#64d2ff","ok":"#30d158"},{"id":"sunset-glass","name":"Sunset Glass","apple":1,"light":0,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#ff7e3d","#c2185b","#4a148c","#ffb74d"],"bg":"#1a0710","panel":"#2a0f1a4a","line":"#ffd2b852","ink":"#ffffff","dim":"#ffe6dcb8","acc":"#ff9f0a","on":"#1a0a00","warm":"#ff453a","cool":"#64d2ff","ok":"#30d158"},{"id":"ocean-glass","name":"Ocean Glass","apple":1,"light":0,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#003b5c","#00838f","#1a237e","#26c6da"],"bg":"#02141c","panel":"#00222e4a","line":"#b2ebf252","ink":"#ffffff","dim":"#d8f6ffb3","acc":"#5ac8fa","on":"#00202c","warm":"#ff453a","cool":"#5ac8fa","ok":"#30d158"},{"id":"graphite-glass","name":"Graphite Glass","apple":1,"light":0,"style":"glass","corner":26,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#2b2b30","#55555f","#17171a","#7a7a86"],"bg":"#0e0e10","panel":"#1c1c1e66","line":"#ffffff2e","ink":"#f5f5f7","dim":"#ebebf599","acc":"#ff9f0a","on":"#000000","warm":"#ff453a","cool":"#64d2ff","ok":"#30d158"},{"id":"starlight-glass","name":"Starlight Glass","apple":1,"light":1,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#f7e7ce","#e3cba8","#fff6e9","#d4b996"],"bg":"#f4ede2","panel":"#fffaf27a","line":"#ffffffb8","ink":"#2b2620","dim":"#2b2620a0","acc":"#b07d3a","on":"#ffffff","warm":"#c8553d","cool":"#3d84a8","ok":"#3a9a4a"},{"id":"lavender-glass","name":"Lavender Glass","apple":1,"light":1,"style":"glass","corner":30,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#c7b8ff","#ffc6e8","#b8e1ff","#e8d9ff"],"bg":"#f1eefc","panel":"#ffffff66","line":"#ffffffaa","ink":"#241a3d","dim":"#241a3da0","acc":"#7c5cff","on":"#ffffff","warm":"#ec5b7a","cool":"#3fa7e0","ok":"#34c759"},{"id":"midnight-glass","name":"Midnight Glass","apple":1,"light":0,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#050b24","#1b2a6b","#0b1440","#3a2a7a"],"bg":"#03061a","panel":"#0b10264a","line":"#aab8ff38","ink":"#ffffff","dim":"#d0d8ffa6","acc":"#6ea8ff","on":"#06101f","warm":"#ff6b6b","cool":"#6ea8ff","ok":"#4cd98a"},{"id":"synthwave","name":"Synthwave","apple":0,"light":0,"style":"outline","corner":6,"cut":0,"font":"sans","gauge":"segment","caps":1,"glow":1,"border":1.5,"wall":"synth","wc":["#140024","#2b0a4a","#ff2bd6","#00e5ff"],"bg":"#0d0019","panel":"#1a0633b8","line":"#ff2bd6","ink":"#fdf0ff","dim":"#c99be0","acc":"#00e5ff","on":"#001018","warm":"#ff2bd6","cool":"#00e5ff","ok":"#7dff7a"},{"id":"carbon","name":"Carbon Racing","apple":0,"light":0,"style":"solid","corner":12,"cut":1,"font":"sans","gauge":"needle","caps":1,"glow":0,"border":1,"wall":"carbon","wc":["#0b0b0b","#1c1c1c"],"bg":"#0b0b0b","panel":"#141414eb","line":"#ff2d2d66","ink":"#ffffff","dim":"#9c9c9c","acc":"#ff2d2d","on":"#ffffff","warm":"#ff2d2d","cool":"#4fc3f7","ok":"#2ee66b"},{"id":"luxe","name":"Grand Tourer","apple":0,"light":0,"style":"solid","corner":18,"cut":0,"font":"serif","gauge":"needle","caps":0,"glow":0,"border":1,"wall":"vignette","wc":["#1a2238","#0a0f1c"],"bg":"#0a0f1c","panel":"#141b2ee8","line":"#c9a96e66","ink":"#f4ecdf","dim":"#b3a68c","acc":"#c9a96e","on":"#1a1206","warm":"#e07a5f","cool":"#8fb8de","ok":"#9cc59a"},{"id":"terminal","name":"Terminal","apple":0,"light":0,"style":"outline","corner":0,"cut":0,"font":"mono","gauge":"digital","caps":1,"glow":1,"border":1,"wall":"scan","wc":["#020802","#041204"],"bg":"#020802","panel":"#03100580","line":"#33ff6680","ink":"#7dff9a","dim":"#3fa858","acc":"#33ff66","on":"#001a06","warm":"#ffb000","cool":"#33ffcc","ok":"#33ff66"},{"id":"paper","name":"Paper","apple":0,"light":1,"style":"outline","corner":4,"cut":0,"font":"serif","gauge":"digital","caps":0,"glow":0,"border":2,"wall":"paper","wc":["#f3efe6","#e6dfcf"],"bg":"#f3efe6","panel":"#fbf8f1","line":"#1a1a1a","ink":"#111111","dim":"#5c5850","acc":"#111111","on":"#f3efe6","warm":"#b3261e","cool":"#1d4e89","ok":"#2e6b30"},{"id":"aurora","name":"Aurora","apple":0,"light":0,"style":"solid","corner":36,"cut":0,"font":"sans","gauge":"ring","caps":0,"glow":0,"border":1,"wall":"aurora","wc":["#04060f","#00ffa3","#7b2ff7","#00b3ff"],"bg":"#04060f","panel":"#0b0f1fb0","line":"#ffffff1c","ink":"#eefcff","dim":"#9fb7c9","acc":"#00ffa3","on":"#00140c","warm":"#ff6ec7","cool":"#00b3ff","ok":"#00ffa3"},{"id":"lcd","name":"Retro LCD","apple":0,"light":0,"style":"solid","corner":8,"cut":0,"font":"mono","gauge":"segment","caps":1,"glow":1,"border":1,"wall":"dots","wc":["#120b02","#221705"],"bg":"#120b02","panel":"#1a1205e8","line":"#ffb00047","ink":"#ffb000","dim":"#a06e00","acc":"#ffb000","on":"#1a1000","warm":"#ff5a1f","cool":"#ffd36b","ok":"#ffb000"},{"id":"hud","name":"Cyber HUD","apple":0,"light":0,"style":"hud","corner":16,"cut":1,"font":"mono","gauge":"digital","caps":1,"glow":1,"border":1,"wall":"hex","wc":["#03141a","#06262e"],"bg":"#03141a","panel":"#0421299c","line":"#00e5ff7a","ink":"#d9fbff","dim":"#5fb3c4","acc":"#00e5ff","on":"#00161c","warm":"#ff3d6e","cool":"#00e5ff","ok":"#3dffb5"},{"id":"pop","name":"Candy Pop","apple":0,"light":1,"style":"brutal","corner":18,"cut":0,"font":"sans","gauge":"ring","caps":0,"glow":0,"border":3,"wall":"confetti","wc":["#fff3b0","#ff7ac6","#5ad1ff","#7dff9a"],"bg":"#fff3b0","panel":"#ffffff","line":"#111111","ink":"#111111","dim":"#4a4a4a","acc":"#ff3ea5","on":"#ffffff","warm":"#ff4d4d","cool":"#2f9bff","ok":"#1fbf5b"},{"id":"evergreen","name":"Evergreen","apple":0,"light":0,"style":"solid","corner":28,"cut":0,"font":"serif","gauge":"ring","caps":0,"glow":0,"border":1,"wall":"topo","wc":["#0b1a12","#13301f","#2e5e3e"],"bg":"#0b1a12","panel":"#10241ad9","line":"#a8d5a038","ink":"#eef7ea","dim":"#9fbca3","acc":"#9be07a","on":"#0b1a0f","warm":"#f2a65a","cool":"#7cc8d8","ok":"#9be07a"}];
 
-const T = {
-  en:{kmh:'km/h',km:'km',battery:'Battery',fuel:'Fuel',total:'Total range',odo:'Odometer',outside:'Outside',demo:'Demo data',driver:'Driver',passenger:'Passenger',recirc:'Recirc',allApps:'All apps',search:'Search apps',pinHint:'Long-press an app to pin or unpin it',settings:'Settings',pinned:'pinned to home',unpinned:'removed from home',
-    dataSource:'Car data source',dataSourceD:'In the car, Auto reads the BYD vehicle API. This browser preview always uses demo data.',auto:'Auto',byd:'BYD only',demoM:'Demo',
-    floating:'Floating home button',floatingD:'A small button over every app that brings you back here, so you rarely see the stock home screen. Turn it on, then open any app to try it.',
-    autostart:'Open on start-up',autostartD:'Launch OpenDrive automatically when the car starts.',home:'Set as home app',homeD:'Make the Home button open OpenDrive (if your firmware allows it).',
-    lang:'Language',langD:'The Android app follows the car’s system language.',diag:'Vehicle diagnostics',diagD:'See which BYD vehicle interfaces this car exposes and their raw values.',open:'Open',about:'About',aboutD:'Open-source launcher (MIT). Not affiliated with BYD.',
-    webNote:'This is a web preview of the Android app for trying it on a phone. It runs on simulated data and cannot read a real car.',
-    na:'Not available in the browser',diagNote:'In the car, interfaces that the firmware exposes turn green here and list their live values.',
-    avText:'In the car, {app} would open here. With the floating home button turned on, tap the round button to come back to OpenDrive.',stock:'Go to the stock home screen',
-    stockToast:'Without the floating button you would land on BYD’s stock home screen',homeToast:'In the car this opens Android’s “Default home app” screen',
-    theme:'App theme',themeD:'Whole-screen styles: a dashboard with map, music and car cards, a home screen of big app icons, or widgets. Tap one to switch.',street:'Sukhumvit Rd',arrL:'arrival',minL:'min',end:'End',nowPlaying:'Now playing',car:'Car',climate:'Climate',range:'range',gear:'Gear',themesApp:'Themes',finishes:'Finishes',bold:'Bold',songs:[['Midnight Highway','The Coastline'],['Neon Rain','Lumen Park'],['Open Road','Saltwater Sun']]},
-  th:{kmh:'กม./ชม.',km:'กม.',battery:'แบตเตอรี่',fuel:'น้ำมัน',total:'ระยะทางรวม',odo:'เลขไมล์',outside:'ภายนอก',demo:'ข้อมูลตัวอย่าง',driver:'คนขับ',passenger:'ผู้โดยสาร',recirc:'หมุนเวียน',allApps:'แอปทั้งหมด',search:'ค้นหาแอป',pinHint:'กดค้างที่แอปเพื่อปักหมุดหรือเอาออก',settings:'ตั้งค่า',pinned:'ปักหมุดแล้ว',unpinned:'นำออกจากหน้าหลักแล้ว',
-    dataSource:'แหล่งข้อมูลรถ',dataSourceD:'ในรถ โหมดอัตโนมัติจะอ่าน API ของรถ BYD ส่วนตัวอย่างบนเบราว์เซอร์นี้ใช้ข้อมูลตัวอย่างเสมอ',auto:'อัตโนมัติ',byd:'BYD เท่านั้น',demoM:'ตัวอย่าง',
-    floating:'ปุ่มโฮมลอย',floatingD:'ปุ่มเล็กๆ ลอยอยู่เหนือทุกแอป แตะเพื่อกลับมาที่นี่ เปิดใช้แล้วลองเปิดแอปใดก็ได้',
-    autostart:'เปิดอัตโนมัติเมื่อสตาร์ทรถ',autostartD:'เปิด OpenDrive ทันทีเมื่อรถสตาร์ท',home:'ตั้งเป็นแอปหน้าหลัก',homeD:'ให้ปุ่มโฮมเปิด OpenDrive (ถ้าเฟิร์มแวร์อนุญาต)',
-    lang:'ภาษา',langD:'แอป Android จะใช้ภาษาตามระบบของรถ',diag:'ตรวจสอบข้อมูลรถ',diagD:'ดูว่ารถคันนี้เปิดให้ใช้อินเทอร์เฟซ BYD อะไรบ้าง พร้อมค่าดิบ',open:'เปิด',about:'เกี่ยวกับ',aboutD:'ลันเชอร์โอเพนซอร์ส (MIT) ไม่มีส่วนเกี่ยวข้องกับ BYD',
-    webNote:'นี่คือตัวอย่างบนเว็บของแอป Android สำหรับลองบนโทรศัพท์ ใช้ข้อมูลจำลองและอ่านข้อมูลรถจริงไม่ได้',
-    na:'ใช้ไม่ได้บนเบราว์เซอร์',diagNote:'ในรถ อินเทอร์เฟซที่เฟิร์มแวร์เปิดให้ใช้จะเป็นสีเขียวและแสดงค่าสด',
-    avText:'ในรถ {app} จะเปิดขึ้นที่นี่ ถ้าเปิดปุ่มโฮมลอยไว้ แตะปุ่มกลมเพื่อกลับมาที่ OpenDrive',stock:'ไปหน้าโฮมเดิมของรถ',
-    stockToast:'ถ้าไม่มีปุ่มลอย คุณจะไปที่หน้าโฮมเดิมของ BYD',homeToast:'ในรถ ปุ่มนี้จะเปิดหน้า “แอปหน้าหลักเริ่มต้น” ของ Android',
-    theme:'ธีมแอป',themeD:'รูปแบบทั้งหน้าจอ: แดชบอร์ดที่มีแผนที่ เพลง และข้อมูลรถ หน้าโฮมไอคอนแอปขนาดใหญ่ หรือวิดเจ็ต แตะเพื่อเปลี่ยน',street:'ถ.สุขุมวิท',arrL:'ถึง',minL:'นาที',end:'สิ้นสุด',nowPlaying:'กำลังเล่น',car:'รถ',climate:'แอร์',range:'วิ่งได้',gear:'เกียร์',themesApp:'ธีม',finishes:'สีแบบวัสดุพรีเมียม',bold:'สีสันจัดจ้าน',songs:[['ทางหลวงยามดึก','The Coastline'],['ฝนนีออน','Lumen Park'],['ถนนเปิดโล่ง','Saltwater Sun']]}
-};
+/* ================================================================ text (EN / TH) */
+const T={en:{},th:{}};
+[["dash","Dashboard","แดชบอร์ด"],["car","Car","รถ"],["climate","Climate","แอร์"],["phone","Phone","โทรศัพท์"],["settings","Settings","ตั้งค่า"],
+["themes","Themes","ธีม"],["home","Home","หน้าหลัก"],["menu","Main menu","เมนูหลัก"],["search","Search apps","ค้นหาแอป"],["allApps","All apps · long-press to add to the dock","แอปทั้งหมด · กดค้างเพื่อเพิ่มที่แถบด้านข้าง"],
+["live","Demo data","ข้อมูลตัวอย่าง"],["outside","outside","ภายนอก"],["kmh","km/h","กม./ชม."],["battery","Battery","แบตเตอรี่"],["fuel","Fuel","น้ำมัน"],["km","km","กม."],
+["nowPlaying","Now playing","กำลังเล่น"],["noMsg","No new messages","ไม่มีข้อความใหม่"],["power","Power","เปิด/ปิด"],["fan","Fan","พัดลม"],["ac","A/C","A/C"],["recirc","Recirc","หมุนเวียนอากาศ"],
+["locked","Locked","ล็อกอยู่"],["unlocked","Unlocked","ปลดล็อกแล้ว"],["closeWin","Close windows","ปิดกระจก"],["ventWin","Vent windows","แง้มกระจก"],["trunk","Boot","ฝาท้าย"],["mirrors","Mirrors","กระจกข้าง"],
+["defrost","Defrost","ไล่ฝ้า"],["more","More","เพิ่มเติม"],["windows","Windows","กระจก"],["fl","Front left","หน้าซ้าย"],["fr","Front right","หน้าขวา"],["rl","Rear left","หลังซ้าย"],["rr","Rear right","หลังขวา"],
+["closed","Closed","ปิด"],["open","Open","เปิด"],["closeAll","Close all","ปิดทั้งหมด"],["vent","Vent","แง้ม"],["openAll","Open all","เปิดทั้งหมด"],["sunroof","Sunroof","ซันรูฟ"],
+["doors","Doors and locks","ประตูและล็อก"],["allClosed","All closed","ปิดครบ"],["folded","Folded","พับอยู่"],["out","Out","กางอยู่"],["comfort","Comfort","ความสบาย"],
+["shD","Heated seat · driver","อุ่นเบาะ · คนขับ"],["shP","Heated seat · passenger","อุ่นเบาะ · ผู้โดยสาร"],["svD","Cooled seat · driver","เบาะเย็น · คนขับ"],["svP","Cooled seat · passenger","เบาะเย็น · ผู้โดยสาร"],
+["wheel","Heated wheel","อุ่นพวงมาลัย"],["dfF","Front defrost","ไล่ฝ้าหน้า"],["dfR","Rear defrost","ไล่ฝ้าหลัง"],["driving","Driving","การขับขี่"],["source","Power source","แหล่งพลังงาน"],
+["mode","Drive mode","โหมดการขับ"],["eco","Eco","ประหยัด"],["normal","Normal","ปกติ"],["sport","Sport","สปอร์ต"],["regen","Regenerative braking","การชาร์จคืนขณะเบรก"],["std","Standard","มาตรฐาน"],["high","High","สูง"],
+["status","Status","สถานะ"],["odo","Odometer","ระยะทางสะสม"],["range","Total range","ระยะทางรวม"],["inside","Inside","ภายในรถ"],["v12","12 V battery","แบตเตอรี่ 12V"],["cons","Consumption","อัตราสิ้นเปลือง"],
+["tyres","Tyres","ยาง"],["driver","Driver","คนขับ"],["passenger","Passenger","ผู้โดยสาร"],["auto","Auto","อัตโนมัติ"],["carBt","Car Bluetooth","บลูทูธของรถ"],["calls","Calls","โทร"],["messages","Messages","ข้อความ"],
+["link","iPhone link","เชื่อมต่อ iPhone"],["linkOn","Connected to iPhone","เชื่อมต่อกับ iPhone แล้ว"],["linkOff","Off","ปิดอยู่"],["on","On","เปิด"],["off","Off","ปิด"],
+["msgs","Messages and alerts","ข้อความและการแจ้งเตือน"],["clear","Clear all","ล้างทั้งหมด"],["simCall","Simulate a call","จำลองสายเรียกเข้า"],["answer","Answer","รับสาย"],["decline","Decline","ปฏิเสธ"],
+["setup","Setup","การตั้งค่าเริ่มต้น"],["behaviour","Behaviour","การทำงาน"],["theme","Theme","ธีม"],["lang","Language","ภาษา"],
+["s1","Home button over apps","ปุ่มโฮมลอยเหนือแอป"],["s1d","A round Home button on top of every app opens the main menu","ปุ่มโฮมกลมๆ เหนือทุกแอป แตะเพื่อเปิดเมนูหลัก"],
+["s2","Hide the stock home screen","ซ่อนหน้าจอหลักเดิมของรถ"],["s2d","OpenDrive opens whenever BYD's home screen appears","OpenDrive เปิดขึ้นทุกครั้งที่หน้าจอหลักเดิมของ BYD ขึ้นมา"],
+["s3","Open when the car starts","เปิดเองเมื่อสตาร์ทรถ"],["s3d","At start-up and when the screen wakes","ตอนเปิดเครื่องและเมื่อหน้าจอตื่น"],
+["s4","iPhone link","เชื่อมต่อ iPhone"],["s4d","iPhone messages and calls over Bluetooth","ข้อความและสายเรียกเข้าจาก iPhone ผ่านบลูทูธ"],
+["apple","Liquid Glass · Apple style","ลิควิดกลาส · สไตล์ Apple"],["unique","Unique","ธีมพิเศษ"],["notDriving","Not while driving","ใช้ไม่ได้ขณะขับรถ"],
+["back","Back","กลับ"],["warmer","Warmer","อุ่นขึ้น"],["cooler","Cooler","เย็นลง"],["linkSteps","On your iPhone: Settings → Bluetooth → tap “OpenDrive” under Other Devices → Pair → Allow notifications.","บน iPhone: การตั้งค่า → บลูทูธ → แตะ “OpenDrive” ใต้อุปกรณ์อื่น → จับคู่ → อนุญาตการแจ้งเตือน"],
+["demoApp","This is where the app would open. The round Home button floats over every app: tap it to come back to the main menu, or drag it anywhere.","ตรงนี้คือแอปที่เปิดอยู่ ปุ่มโฮมกลมๆ ลอยอยู่เหนือทุกแอป แตะเพื่อกลับไปเมนูหลัก หรือลากไปวางที่ไหนก็ได้"],
+["finish","Finish setup","ตั้งค่าให้เสร็จ"],["left","left","ขั้นที่เหลือ"],["fix","Fix","ตั้งค่า"],
+["fixToast","In the car this opens the Android setting","ในรถจะเปิดหน้าตั้งค่าของ Android ให้"],["about","OpenDrive is open source (MIT). Not affiliated with BYD or Apple. This page is a preview with simulated car data.","OpenDrive เป็นโอเพนซอร์ส (MIT) ไม่เกี่ยวข้องกับ BYD หรือ Apple หน้านี้เป็นตัวอย่างที่ใช้ข้อมูลรถจำลอง"],
+["st1d","Allow “Display over other apps”","อนุญาต “แสดงทับแอปอื่น”"],["st2","Replace the stock home screen","แทนที่หน้าจอหลักเดิม"],["st2d","Turn on OpenDrive under Accessibility","เปิด OpenDrive ในเมนูการช่วยเหลือพิเศษ"],
+["st3","Messages, calls and music","ข้อความ สายเรียกเข้า และเพลง"],["st3d","Allow notification access","อนุญาตการเข้าถึงการแจ้งเตือน"],["pinned","added to the dock","เพิ่มที่แถบด้านข้างแล้ว"],["unpinned","removed from the dock","นำออกจากแถบด้านข้างแล้ว"],
+].forEach(([k,e,th])=>{T.en[k]=e;T.th[k]=th});
+const LS={get:(k,d)=>{try{const v=localStorage.getItem("od2."+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem("od2."+k,JSON.stringify(v))}catch(e){}}};
+let lang=LS.get("lang","en");
+const t=k=>T[lang][k]||T.en[k]||k;
 
-const APPS = [
-  ['maps','Maps','pin','#34a853','#1a73e8'],['music','Music','music','#ff5f6d','#c2185b'],['video','Video','video','#ff4b4b','#b71c1c'],
-  ['browser','Browser','globe','#4fc3f7','#1565c0'],['phone','Phone','phone','#3ddc97','#0f8a5f'],['settings','Settings','gear','#90a4ae','#455a64'],
-  ['calendar','Calendar','cal','#64b5f6','#3949ab'],['camera','Camera','cam','#b0bec5','#37474f'],['messages','Messages','chat','#7cb3ff','#3f51b5'],
-  ['files','Files','folder','#ffd54f','#f57c00'],['clock','Clock','clock','#80deea','#00838f'],['radio','Radio','radio','#ce93d8','#6a1b9a'],
-  ['voice','Voice','mic','#ef9a9a','#c62828'],['weather','Weather','sun','#ffcc80','#ef6c00'],['manual','Car manual','book','#a5d6a7','#2e7d32'],['charge','Charging','bolt','#3ddc97','#00796b']
-];
-const appIco = (a) => `<div class="ico" style="background:linear-gradient(145deg,${a[3]},${a[4]})">${svg(a[2])}</div>`;
+/* ================================================================ icons */
+const P={home:"M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",dash:"M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z",
+car:"M4 17v-5l2.2-5.2A2 2 0 0 1 8 5.5h8a2 2 0 0 1 1.8 1.3L20 12v5zM4 12h16M7.5 14.5h1M15.5 14.5h1M6 17v2M18 17v2",ac:"M12 2v20M3.5 7l17 10M3.5 17l17-10M9 3.5l3 2 3-2M9 20.5l3-2 3 2",
+phone:"M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18.5h2",gear:"M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1",
+palette:"M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.6 0-1.3-1-1.4-1-2.4 0-.9.7-1.5 1.6-1.5H16a5 5 0 0 0 5-5c0-4-4-7.5-9-7.5zM7.5 11h.01M10 7.5h.01M14.5 7.5h.01",
+music:"M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",lock:"M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4",unlock:"M6 11h12v10H6zM8 11V7a4 4 0 0 1 7.6-1.8",
+window:"M4 20V9.5L9.5 4H20v16zM4 13h16",up:"M6 15l6-6 6 6",down:"M6 9l6 6 6-6",trunk:"M6 8h12v12H6zM9 8V5h6v3M9.5 12v4M14.5 12v4",mirror:"M12 3v18M8 6l-5 6 5 6zM16 6l5 6-5 6z",
+heat:"M8 21c-2-3 0-5 0-8s-2-5 0-8M12 21c-2-3 0-5 0-8s-2-5 0-8M16 21c-2-3 0-5 0-8s-2-5 0-8",fan:"M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8",
+wheel:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM3.5 11h6.5M14 11h6.5M12 14v7",defrost:"M4 19c3-2 13-2 16 0M5 15c3-2 11-2 14 0M8 4v6M12 3v6M16 4v6",
+recirc:"M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4",power:"M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0",plus:"M12 5v14M5 12h14",minus:"M5 12h14",
+bolt:"M13 2 4 14h7l-1 8 9-12h-7z",fuel:"M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 8l3 3v6a1.5 1.5 0 0 0 3 0V9l-3-3",msg:"M4 5h16v11H9l-5 4z",
+call:"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2",bell:"M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",bt:"M7 7l10 10-5 4V3l5 4L7 17",
+search:"M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3",close:"M6 6l12 12M18 6 6 18",chev:"M9 6l6 6-6 6",back:"M15 6l-6 6 6 6",
+check:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6",warn:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5v5.5M12 16.5v.01",
+clear:"M4 6h16M4 12h12M4 18h8",thermo:"M10 14V4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0z",map:"M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14",
+video:"M3 6h12v12H3zM15 10l6-3v10l-6-3",globe:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",cam:"M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z",
+radio:"M4 9h16v11H4zM7 9l10-5M8 14.5h.01M14 13h3M14 16h3"};
+const F={play:"M7 4.6v14.8a1.1 1.1 0 0 0 1.7.9l11.6-7.4a1.1 1.1 0 0 0 0-1.8L8.7 3.7A1.1 1.1 0 0 0 7 4.6z",pause:"M6 4.5A1.5 1.5 0 0 1 7.5 3h2A1.5 1.5 0 0 1 11 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-2A1.5 1.5 0 0 1 6 19.5zM13 4.5A1.5 1.5 0 0 1 14.5 3h2A1.5 1.5 0 0 1 18 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-2a1.5 1.5 0 0 1-1.5-1.5z",
+next:"M3 6.2v11.6a1 1 0 0 0 1.6.8L12 13v4.8a1 1 0 0 0 1.6.8l7.6-5.8a1 1 0 0 0 0-1.6l-7.6-5.8A1 1 0 0 0 12 6.2V11L4.6 5.4A1 1 0 0 0 3 6.2z",
+prev:"M21 6.2v11.6a1 1 0 0 1-1.6.8L12 13v4.8a1 1 0 0 1-1.6.8l-7.6-5.8a1 1 0 0 1 0-1.6l7.6-5.8A1 1 0 0 1 12 6.2V11l7.4-5.6a1 1 0 0 1 1.6.8z"};
+const I=n=>F[n]?`<svg class="i f" viewBox="0 0 24 24"><path d="${F[n]}"/></svg>`:`<svg class="i" viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`;
 
-const store = { get(k, d){ try { const v = localStorage.getItem('od.'+k); return v == null ? d : JSON.parse(v) } catch(e){ return d } },
-                set(k, v){ try { localStorage.setItem('od.'+k, JSON.stringify(v)) } catch(e){} } };
+/* ================================================================ simulated car */
+const car={speed:0,gear:"D",battery:78,ev:98,fuel:64,fuelRange:610,odo:12480,out:33,tyres:[250,252,248,251],
+  clim:{on:true,drv:22,pas:22,fan:3,comp:true,rec:false},
+  v:{WINDOW_FL:0,WINDOW_FR:0,WINDOW_RL:0,WINDOW_RR:0,SUNROOF:0,LOCK:1,TRUNK:0,MIRROR_FOLD:0,
+     SEAT_HEAT_DRIVER:0,SEAT_HEAT_PASS:0,SEAT_VENT_DRIVER:2,SEAT_VENT_PASS:0,WHEEL_HEAT:0,DEFROST_FRONT:0,DEFROST_REAR:0,AC_AUTO:1,
+     ENERGY_MODE:0,DRIVE_MODE:1,REGEN:0,INSIDE_TEMP:24,VOLTAGE_12V:14,CONSUMPTION:138}};
+const WIN=["WINDOW_FL","WINDOW_FR","WINDOW_RL","WINDOW_RR"];
+const PARKED_ONLY=["TRUNK","MIRROR_FOLD"];
+const t0=Date.now();
+function simTick(){const s=(Date.now()-t0)/1000;car.speed=Math.max(0,55+40*Math.sin(s/9)+12*Math.sin(s/2.3));car.gear=car.speed<1?"P":"D";car.battery=Math.max(5,car.battery-car.speed/2e6);car.ev=Math.round(car.battery*1.25)}
+function setV(k,v){if(PARKED_ONLY.includes(k)&&car.speed>=1){toast(t("notDriving"));return}car.v[k]=v;refresh()}
+let media={title:"Midnight City",artist:"M83",playing:true};
+let notices=[];
+const nowTime=()=>new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+function postNotice(n,banner=true){n.id=Math.random().toString(36).slice(2);n.time=nowTime();notices.unshift(n);renderNoticeLists();renderDock();if(page==="phone")refresh();if(banner)showBanner(n)}
 
-let lang = store.get('lang', (navigator.language || '').toLowerCase().startsWith('th') ? 'th' : 'en');
-let pinned = store.get('pinned', ['maps','music','video','browser','phone','settings','calendar','camera']);
-let floating = store.get('floating', false), autostart = store.get('autostart', true);
-const car = { speed:0, bat:78, fuel:64, odo:12480, out:33 };
-const cl = { on:true, d:22, p:22, fan:3, ac:true, rc:false };
-const media = { i:0, playing:true, pos:0.18 };
-const t = (k) => T[lang][k];
-const $ = (id) => document.getElementById(id);
-
-function toast(msg){ const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('show'), 2200) }
-
-function applyLang(){
-  document.documentElement.lang = lang;
-  document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
-  $('q').placeholder = t('search');
-  $('src').innerHTML = svg('car') + '<span>' + t('demo') + '</span>';
-  renderPinned(); renderAll(); renderSettings(); renderDiag(); renderMedia(); tickClock(); renderCar();
-}
-
-document.querySelectorAll('[data-i]').forEach(e => e.innerHTML = svg(e.dataset.i));
-$('openSettings').innerHTML = svg('gear'); $('themeBtn').innerHTML = svg('palette'); $('appsTop').innerHTML = svg('grid'); $('appsBtn').innerHTML = svg('grid');
-$('power').innerHTML = svg('power'); $('prev').innerHTML = svg('prev'); $('next').innerHTML = svg('next');
-document.querySelectorAll('[data-temp^="d,-"],[data-temp^="p,-"],[data-fan="-1"]').forEach(b => b.innerHTML = svg('minus'));
-document.querySelectorAll('[data-temp="d,1"],[data-temp="p,1"],[data-fan="1"]').forEach(b => b.innerHTML = svg('plus'));
-document.querySelectorAll('.back,#diagBack').forEach(b => b.innerHTML = svg('back'));
-$('fab').innerHTML = `<svg viewBox="0 0 24 24" fill="none">${I.dial}</svg>`;
-
-// ---------- views
-function show(id){ if (id === 'home' && layout !== 'classic') id = 'shell'; ['home','shell','drawer','settings','diag','appview','themes'].forEach(v => $(v).classList.toggle('hide', v !== id)); $('fab').classList.toggle('hide', !(id === 'appview' && floating)); window.scrollTo(0,0) }
-document.querySelectorAll('.back').forEach(b => b.onclick = () => show('home'));
-$('diagBack').onclick = () => show('settings');
-$('openSettings').onclick = () => show('settings');
-$('themeBtn').onclick = () => { renderThemes(); show('themes') };
-$('appsBtn').onclick = $('appsTop').onclick = () => { $('q').value = ''; renderAll(); show('drawer') };
-
-// ---------- clock
-function tickClock(){
-  if (typeof syncShell === 'function') syncShell();
-  const now = new Date(), loc = lang === 'th' ? 'th-TH' : undefined;
-  $('clock').textContent = now.toLocaleTimeString(loc, { hour:'numeric', minute:'2-digit' });
-  $('date').textContent = now.toLocaleDateString(loc, { weekday:'long', day:'numeric', month:'long', year:'numeric' });
-}
-
-// ---------- car
-const start = performance.now();
-function sim(){
-  const s = (performance.now() - start) / 1000;
-  car.speed = Math.max(0, 55 + 40 * Math.sin(s / 9) + 12 * Math.sin(s / 2.3));
-  car.bat = Math.max(5, car.bat - car.speed / 900000 * 500 * 0.5);
-  car.odo = 12480 + Math.floor(s / 30);
-}
-function renderCar(){
-  const km = t('km'), f = Math.min(1, car.speed / 180);
-  $('speed').textContent = Math.round(car.speed);
-  $('arc').setAttribute('stroke-dasharray', (212 * f).toFixed(1) + ' 283');
-  const g = car.speed < 1 ? 'P' : 'D';
-  $('gears').innerHTML = ['P','R','N','D'].map(x => x === g ? `<b>${x}</b>` : `<span>${x}</span>`).join('');
-  const evkm = Math.round(car.bat * 1.25), fkm = 610;
-  $('bat').textContent = Math.round(car.bat) + '%'; $('batkm').textContent = '· ' + evkm + ' ' + km; $('batbar').style.width = car.bat + '%';
-  $('fuel').textContent = car.fuel + '%'; $('fuelkm').textContent = '· ' + fkm + ' ' + km; $('fuelbar').style.width = car.fuel + '%';
-  $('total').textContent = (evkm + fkm) + ' ' + km; $('odo').textContent = car.odo.toLocaleString() + ' ' + km;
-  $('outside').innerHTML = svg('thermo') + '<span>' + t('outside') + '</span> ' + car.out + '°';
-  syncShell();
-}
-
-// ---------- climate
-function renderClimate(){
-  $('climate').classList.toggle('off', !cl.on);
-  $('power').classList.toggle('on', cl.on);
-  $('tD').textContent = cl.d + '°'; $('tP').textContent = cl.p + '°'; $('fanN').textContent = cl.fan;
-  $('dots').innerHTML = Array.from({ length:7 }, (_, i) => `<i class="${i < cl.fan ? 'on' : ''}"></i>`).join('');
-  $('ac').classList.toggle('on', cl.ac); $('rc').classList.toggle('on', cl.rc);
-  syncShell();
-}
-$('power').onclick = () => { cl.on = !cl.on; renderClimate() };
-$('ac').onclick = () => { cl.ac = !cl.ac; renderClimate() };
-$('rc').onclick = () => { cl.rc = !cl.rc; renderClimate() };
-document.querySelectorAll('[data-temp]').forEach(b => b.onclick = () => { const [w, d] = b.dataset.temp.split(','); cl[w] = Math.min(32, Math.max(17, cl[w] + +d)); renderClimate() });
-document.querySelectorAll('[data-fan]').forEach(b => b.onclick = () => { cl.fan = Math.min(7, Math.max(0, cl.fan + +b.dataset.fan)); renderClimate() });
-
-// ---------- media
-function renderMedia(){
-  const s = t('songs')[media.i];
-  $('mtitle').textContent = s[0]; $('martist').textContent = s[1];
-  $('playBtn').innerHTML = svg(media.playing ? 'pause' : 'play');
-  $('mprog').style.width = (media.pos * 100) + '%';
-  syncShell();
-}
-$('playBtn').onclick = () => { media.playing = !media.playing; renderMedia() };
-$('next').onclick = () => { media.i = (media.i + 1) % 3; media.pos = 0; renderMedia() };
-$('prev').onclick = () => { media.i = (media.i + 2) % 3; media.pos = 0; renderMedia() };
-
-// ---------- apps (tap = open, long-press = pin)
-function bindTile(el, a){
-  let timer = null, long = false;
-  const down = () => { long = false; timer = setTimeout(() => { long = true; togglePin(a) }, 550) };
-  const up = () => clearTimeout(timer);
-  el.addEventListener('pointerdown', down); el.addEventListener('pointerup', up); el.addEventListener('pointerleave', up); el.addEventListener('pointercancel', up);
-  el.addEventListener('contextmenu', e => e.preventDefault());
-  el.addEventListener('click', () => { if (!long) openApp(a) });
-}
-function tileHTML(a){ return `${appIco(a)}<span>${a[1]}</span>` }
-function renderPinned(){
-  const box = $('pinned'); box.innerHTML = '';
-  pinned.slice(0, 8).map(k => APPS.find(a => a[0] === k)).filter(Boolean).forEach(a => {
-    const b = document.createElement('button'); b.className = 'tile'; b.innerHTML = tileHTML(a); bindTile(b, a); box.appendChild(b);
-  });
-}
-function renderAll(){
-  const q = $('q').value.trim().toLowerCase(), box = $('all'); box.innerHTML = '';
-  APPS.filter(a => !q || a[1].toLowerCase().includes(q)).sort((x, y) => x[1].localeCompare(y[1])).forEach(a => {
-    const b = document.createElement('button'); b.className = 'tile';
-    b.innerHTML = tileHTML(a) + (pinned.includes(a[0]) ? '<i class="pin"></i>' : ''); bindTile(b, a); box.appendChild(b);
-  });
-}
-$('q').addEventListener('input', renderAll);
-function togglePin(a){
-  const on = !pinned.includes(a[0]);
-  pinned = on ? [...pinned, a[0]] : pinned.filter(k => k !== a[0]);
-  store.set('pinned', pinned); renderPinned(); renderAll();
-  if (navigator.vibrate) navigator.vibrate(20);
-  toast(a[1] + ' ' + t(on ? 'pinned' : 'unpinned'));
-}
-function openApp(a){
-  $('avIco').outerHTML = `<div class="ico" id="avIco" style="background:linear-gradient(145deg,${a[3]},${a[4]})">${svg(a[2])}</div>`;
-  $('avName').textContent = a[1];
-  $('avText').textContent = t('avText').replace('{app}', a[1]);
-  $('avStock').textContent = t('stock');
-  recent = [a[0], ...recent.filter(x => x !== a[0])].slice(0, 3); store.set('recent', recent); renderRecents();
-  show('appview');
-}
-$('avStock').onclick = () => { show('home'); toast(t('stockToast')) };
-
-// ---------- floating button (draggable)
-{
-  const fab = $('fab'); let p = store.get('fabpos', { x:24, y:220 }), sx, sy, ox, oy, moved;
-  const place = () => { fab.style.left = p.x + 'px'; fab.style.top = p.y + 'px' };
-  place();
-  fab.addEventListener('pointerdown', e => { fab.setPointerCapture(e.pointerId); sx = e.clientX; sy = e.clientY; ox = p.x; oy = p.y; moved = false; fab.style.opacity = 1 });
-  fab.addEventListener('pointermove', e => {
-    if (sx == null) return;
-    const dx = e.clientX - sx, dy = e.clientY - sy;
-    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) moved = true;
-    if (moved) { p = { x:Math.max(0, Math.min(innerWidth - 62, ox + dx)), y:Math.max(0, Math.min(innerHeight - 62, oy + dy)) }; place() }
-  });
-  fab.addEventListener('pointerup', () => { sx = null; fab.style.opacity = ''; if (moved) store.set('fabpos', p); else show('home') });
-}
-
-// ---------- settings
-function renderSettings(){
-  const sw = (id, on) => `<button class="sw ${on ? 'on' : ''}" id="${id}" role="switch" aria-checked="${on}"></button>`;
-  const rows = [
-    ['dataSource', 'dataSourceD', `<div class="seg"><button disabled>${t('auto')}</button><button disabled>${t('byd')}</button><button class="sel">${t('demoM')}</button></div>`],
-    ['theme', 'themeD', `<button class="tonal" id="btnTheme">${curLayout()[lang]}</button>`],
-    ['floating', 'floatingD', sw('swFloat', floating)],
-    ['autostart', 'autostartD', sw('swAuto', autostart)],
-    ['lang', 'langD', `<div class="seg"><button data-lang="en" class="${lang === 'en' ? 'sel' : ''}">English</button><button data-lang="th" class="${lang === 'th' ? 'sel' : ''}">ไทย</button></div>`],
-    ['home', 'homeD', `<button class="tonal" id="btnHome">${t('open')}</button>`],
-    ['diag', 'diagD', `<button class="tonal" id="btnDiag">${t('open')}</button>`],
-    ['about', 'aboutD', '']
-  ];
-  $('setlist').innerHTML = rows.map(r => `<div class="panel row"><div><h3>${t(r[0])}</h3><p>${t(r[1])}</p></div>${r[2]}</div>`).join('');
-  $('swFloat').onclick = () => { floating = !floating; store.set('floating', floating); renderSettings() };
-  $('swAuto').onclick = () => { autostart = !autostart; store.set('autostart', autostart); renderSettings() };
-  $('btnHome').onclick = () => toast(t('homeToast'));
-  $('btnTheme').onclick = () => { renderThemes(); show('themes') };
-  $('btnDiag').onclick = () => show('diag');
-  document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; store.set('lang', lang); applyLang() });
-}
-function renderDiag(){
-  const devs = ['speed.BYDAutoSpeedDevice','statistic.BYDAutoStatisticDevice','ac.BYDAutoAcDevice','gearbox.BYDAutoGearboxDevice','tyre.BYDAutoTyreDevice','sensor.BYDAutoSensorDevice','energy.BYDAutoEnergyDevice','bodywork.BYDAutoBodyworkDevice','charging.BYDAutoChargingDevice','instrument.BYDAutoInstrumentDevice'];
-  $('devs').innerHTML = devs.map(d => `<div class="panel dev"><h3 style="margin:0"><i class="dot"></i>${d}</h3><div style="color:var(--dim);margin-top:4px">${t('na')}</div></div>`).join('');
-}
-
-// ---------- themes
-const THEMES = [{"id":"opendrive","name":"OpenDrive","finish":false,"light":false,"r":28,"glass":false,"wall":[],"bg":"#07090d","top":"#0e1420","card":"#10151d","hi":"#161d28","line":"#1f2733","ink":"#f2f5f8","dim":"#8a96a8","faint":"#4a5566","acc":"#3ddc97","on":"#000000","cool":"#4fc3f7","warm":"#ff7a59","fuel":"#ffc857"},{"id":"glass-light","name":"Glass Light","finish":true,"light":true,"r":26,"glass":true,"wall":["#a8c8ff","#ffd1e8","#c9f2e1"],"bg":"#f2f2f7","top":"#dfe6f5","card":"rgba(255,255,255,0.65)","hi":"rgba(255,255,255,0.85)","line":"rgba(0,0,0,0.06)","ink":"#1c1c1e","dim":"#6e6e73","faint":"#aeaeb2","acc":"#007aff","on":"#ffffff","cool":"#32ade6","warm":"#ff3b30","fuel":"#ff9500"},{"id":"glass-dark","name":"Glass Dark","finish":true,"light":false,"r":26,"glass":true,"wall":["#1d3b8a","#5b1d6e","#0d5c4f"],"bg":"#000000","top":"#0b0b10","card":"rgba(28,28,30,0.75)","hi":"rgba(44,44,46,0.75)","line":"rgba(255,255,255,0.08)","ink":"#ffffff","dim":"#98989f","faint":"#545458","acc":"#0a84ff","on":"#ffffff","cool":"#64d2ff","warm":"#ff453a","fuel":"#ff9f0a"},{"id":"titanium","name":"Titanium","finish":true,"light":false,"r":24,"glass":false,"wall":[],"bg":"#1b1a19","top":"#2a2826","card":"#262422","hi":"#32302d","line":"#3d3a36","ink":"#f3efe9","dim":"#a8a097","faint":"#6b655e","acc":"#c9b49a","on":"#1b1a19","cool":"#9fb4c2","warm":"#d98b6a","fuel":"#d9b56a"},{"id":"graphite","name":"Graphite","finish":true,"light":false,"r":22,"glass":false,"wall":[],"bg":"#121214","top":"#1c1c1f","card":"#1d1d20","hi":"#26262a","line":"#333338","ink":"#f5f5f7","dim":"#9a9aa1","faint":"#5a5a60","acc":"#ff9f0a","on":"#000000","cool":"#64d2ff","warm":"#ff453a","fuel":"#ffd60a"},{"id":"silver","name":"Silver","finish":true,"light":true,"r":22,"glass":false,"wall":[],"bg":"#e8e8ed","top":"#f5f5f7","card":"#ffffff","hi":"#fbfbfd","line":"#d2d2d7","ink":"#1d1d1f","dim":"#6e6e73","faint":"#a1a1a6","acc":"#0071e3","on":"#ffffff","cool":"#0077ed","warm":"#e3442f","fuel":"#f5a623"},{"id":"midnight","name":"Midnight","finish":true,"light":false,"r":26,"glass":false,"wall":[],"bg":"#0b1220","top":"#16213a","card":"#131c2e","hi":"#1a2540","line":"#25314d","ink":"#eef2fb","dim":"#8d9ab8","faint":"#4c5875","acc":"#6ea8ff","on":"#06101f","cool":"#7fd3ff","warm":"#ff8a7a","fuel":"#ffd27a"},{"id":"starlight","name":"Starlight","finish":true,"light":true,"r":26,"glass":false,"wall":[],"bg":"#f4efe6","top":"#fbf8f2","card":"#fffdf9","hi":"#ffffff","line":"#e4dccd","ink":"#2b2620","dim":"#7d7366","faint":"#b3a896","acc":"#a2804f","on":"#ffffff","cool":"#5b8fa8","warm":"#c8553d","fuel":"#d49a2a"},{"id":"sierra","name":"Sierra","finish":true,"light":true,"r":24,"glass":false,"wall":[],"bg":"#e6eef6","top":"#f3f7fb","card":"#ffffff","hi":"#f8fbfe","line":"#cfdbe8","ink":"#13263a","dim":"#5c7187","faint":"#9db0c4","acc":"#4f86b8","on":"#ffffff","cool":"#3aa0d8","warm":"#e0664f","fuel":"#e3a33b"},{"id":"rose-gold","name":"Rose Gold","finish":true,"light":true,"r":26,"glass":false,"wall":[],"bg":"#f8ece7","top":"#fdf5f2","card":"#fffaf8","hi":"#ffffff","line":"#ecd6cd","ink":"#3a2420","dim":"#8a6b63","faint":"#c0a39a","acc":"#c97b6d","on":"#ffffff","cool":"#6aa6c4","warm":"#d0503f","fuel":"#d99a4a"},{"id":"space-black","name":"Space Black","finish":true,"light":false,"r":20,"glass":false,"wall":[],"bg":"#000000","top":"#000000","card":"#0d0d0d","hi":"#151515","line":"#262626","ink":"#ffffff","dim":"#8e8e8e","faint":"#4d4d4d","acc":"#ffffff","on":"#000000","cool":"#bfbfbf","warm":"#ff453a","fuel":"#e5e5e5"},{"id":"aurora","name":"Aurora","finish":false,"light":false,"r":28,"glass":true,"wall":["#3b1d8a","#0d6b6b","#1a0f3d"],"bg":"#0a0718","top":"#1a1035","card":"rgba(20,15,42,0.75)","hi":"rgba(29,22,64,0.75)","line":"#2c2352","ink":"#f1edff","dim":"#9f95c9","faint":"#574d80","acc":"#b388ff","on":"#14072b","cool":"#4de8d0","warm":"#ff7ab6","fuel":"#ffd36e"},{"id":"sunset","name":"Sunset","finish":false,"light":false,"r":28,"glass":false,"wall":[],"bg":"#140a0a","top":"#2a1210","card":"#1f1110","hi":"#2a1715","line":"#3a211d","ink":"#fff1ea","dim":"#c39a8c","faint":"#6e4c43","acc":"#ff7a3d","on":"#1a0700","cool":"#ffb36b","warm":"#ff4d6d","fuel":"#ffd166"},{"id":"ocean","name":"Ocean","finish":false,"light":false,"r":28,"glass":false,"wall":[],"bg":"#04141a","top":"#07262f","card":"#0a1f27","hi":"#0e2a34","line":"#163844","ink":"#e8fbff","dim":"#86b4c0","faint":"#3f6672","acc":"#2ec4f1","on":"#00141c","cool":"#5ee0d1","warm":"#ff8a65","fuel":"#ffd166"},{"id":"forest","name":"Forest","finish":false,"light":false,"r":26,"glass":false,"wall":[],"bg":"#0a120c","top":"#132218","card":"#111c14","hi":"#18271c","line":"#233528","ink":"#eef7ef","dim":"#93ad97","faint":"#4c6352","acc":"#7bd88f","on":"#06140a","cool":"#7cc8d8","warm":"#f2a65a","fuel":"#e9d26b"},{"id":"racing-red","name":"Racing Red","finish":false,"light":false,"r":14,"glass":false,"wall":[],"bg":"#0b0b0b","top":"#1a0b0b","card":"#141414","hi":"#1c1c1c","line":"#2a2a2a","ink":"#ffffff","dim":"#9c9c9c","faint":"#555555","acc":"#ff2d2d","on":"#ffffff","cool":"#4fc3f7","warm":"#ff2d2d","fuel":"#ffcc00"},{"id":"neon","name":"Neon","finish":false,"light":false,"r":10,"glass":false,"wall":[],"bg":"#050505","top":"#0d0d12","card":"#0f0f14","hi":"#16161d","line":"#25252f","ink":"#f4f4f4","dim":"#8f8fa3","faint":"#4a4a5a","acc":"#e6ff00","on":"#000000","cool":"#00e5ff","warm":"#ff2bd6","fuel":"#e6ff00"},{"id":"sand","name":"Sand","finish":false,"light":true,"r":24,"glass":false,"wall":[],"bg":"#efe6d8","top":"#f7f0e4","card":"#faf5ec","hi":"#fffbf4","line":"#ddd0bc","ink":"#2f2418","dim":"#7a6a55","faint":"#b0a08a","acc":"#b5651d","on":"#ffffff","cool":"#3f8f9e","warm":"#c2412d","fuel":"#d8962b"},{"id":"lavender","name":"Lavender","finish":false,"light":true,"r":28,"glass":false,"wall":[],"bg":"#f1eefc","top":"#f8f6ff","card":"#ffffff","hi":"#fdfcff","line":"#ddd6f5","ink":"#221a3d","dim":"#6f6690","faint":"#aaa2c8","acc":"#7c5cff","on":"#ffffff","cool":"#3fa7e0","warm":"#ec5b7a","fuel":"#e6a23c"},{"id":"night-drive","name":"Night Drive","finish":false,"light":false,"r":26,"glass":false,"wall":[],"bg":"#080202","top":"#120404","card":"#110505","hi":"#180707","line":"#2a0d0d","ink":"#ffb3a8","dim":"#a8574d","faint":"#5a2620","acc":"#ff453a","on":"#1a0000","cool":"#ff7a6b","warm":"#ff453a","fuel":"#ff9f6b"}];
-let themeId = store.get('theme', 'opendrive');
-const curTheme = () => THEMES.find(x => x.id === themeId) || THEMES[0];
-function applyTheme(){
-  const th = curTheme(), r = document.documentElement.style;
-  ['bg','top','card','hi','line','ink','dim','faint','acc','on','cool','warm','fuel'].forEach(k => r.setProperty('--' + k, th[k]));
-  r.setProperty('--r', th.r + 'px');
-  r.setProperty('color-scheme', th.light ? 'light' : 'dark');
-  const w = th.wall;
-  r.setProperty('--wallbg', w.length ? `radial-gradient(60% 50% at 15% 10%,${w[0]},transparent 70%),radial-gradient(55% 55% at 90% 30%,${w[1]},transparent 70%),radial-gradient(70% 60% at 50% 100%,${w[2] || w[0]},transparent 70%),${th.bg}` : `linear-gradient(${th.top},${th.bg} 600px)`);
-  document.body.classList.toggle('glass', th.glass);
-  document.body.classList.toggle('light', th.light);
-  document.querySelector('meta[name=theme-color]').content = th.bg;
-}
-// ---------- app themes (whole-screen layouts)
-const LAYOUTS = [
-  { id:'glass-dark', view:'dash', light:false, glass:true, en:'Liquid Glass · Dark', th:'กระจกใส · มืด' },
-  { id:'glass-light', view:'dash', light:true, glass:true, en:'Liquid Glass · Light', th:'กระจกใส · สว่าง' },
-  { id:'dash-dark', view:'dash', light:false, en:'Dashboard · Dark', th:'แดชบอร์ด · มืด' },
-  { id:'dash-light', view:'dash', light:true, en:'Dashboard · Light', th:'แดชบอร์ด · สว่าง' },
-  { id:'icons-dark', view:'icons', light:false, en:'App icons · Dark', th:'ไอคอนแอป · มืด' },
-  { id:'icons-light', view:'icons', light:true, en:'App icons · Light', th:'ไอคอนแอป · สว่าง' },
-  { id:'widgets', view:'widgets', light:false, en:'Widgets', th:'วิดเจ็ต' },
-  { id:'classic', view:null, light:false, en:'OpenDrive Classic', th:'OpenDrive คลาสสิก' }
-];
-let layout = store.get('layout', 'glass-dark');
-if (!LAYOUTS.some(L => L.id === layout)) layout = 'glass-dark';
-const curLayout = () => LAYOUTS.find(L => L.id === layout);
-let sview = 'dash', recent = store.get('recent', ['maps','music','phone']);
-
-function mini(L){
-  const dark = !L.light, bg = L.id === 'classic' ? '#0e1420' : dark ? '#000' : '#f2f2f7', side = L.id === 'classic' ? '#0e1420' : dark ? '#111' : '#fff';
-  const c1 = L.id === 'classic' ? '#161d28' : dark ? '#1f1f22' : '#fff';
-  const wall = dark ? 'radial-gradient(70% 90% at 10% 0%,#2a4dff,transparent 70%),radial-gradient(60% 80% at 100% 30%,#b13cff,transparent 70%),#0b0d14' : 'radial-gradient(70% 90% at 10% 0%,#9ec5ff,transparent 70%),radial-gradient(60% 80% at 100% 30%,#f3c4ff,transparent 70%),#eef1f7';
-  const dots = ['#34a853','#ff5f6d','#4fc3f7'].map(c => `<i style="background:${c}"></i>`).join('');
-  let body;
-  if (L.glass) body = `<div class="mb" style="grid-template-columns:1.45fr 1fr;grid-template-rows:1fr 1fr .45fr;background:${dark ? 'radial-gradient(70% 90% at 0% 0%,#2f5bff,transparent 70%),radial-gradient(60% 80% at 100% 10%,#c03cff,transparent 70%),radial-gradient(70% 70% at 80% 110%,#ff7a3d,transparent 70%),#05060c' : 'radial-gradient(70% 90% at 0% 0%,#8fb6ff,transparent 70%),radial-gradient(60% 80% at 100% 10%,#f2b8ff,transparent 70%),radial-gradient(70% 70% at 80% 110%,#ffc79e,transparent 70%),#eef1f7'}"><i style="grid-row:span 2;background:${dark ? '#232a33' : '#f3f0ea'};background-image:linear-gradient(90deg,transparent 47%,#1a8cff 47%,#1a8cff 53%,transparent 53%);border:1px solid #fff5"></i><i style="background:#ffffff${dark ? '22' : '88'};border:1px solid #fff6"></i><i style="background:#ffffff${dark ? '22' : '88'};border:1px solid #fff6"></i><i style="grid-column:span 2;background:#ffffff${dark ? '22' : '88'};border:1px solid #fff6"></i></div>`;
-  else if (L.view === 'dash') body = `<div class="mb" style="grid-template-columns:1.45fr 1fr;grid-template-rows:1fr 1fr .45fr;background:${bg}"><i style="grid-row:span 2;background:${dark ? '#2b363a' : '#e3e8df'};background-image:linear-gradient(90deg,transparent 47%,#0a84ff 47%,#0a84ff 53%,transparent 53%)"></i><i style="background:${c1}"></i><i style="background:${c1};box-shadow:inset 10px 0 0 -4px #30d158"></i><i style="grid-column:span 2;background:${c1}"></i></div>`;
-  else if (L.view === 'icons') body = `<div class="mb" style="grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr;background:${wall};padding:8% 7%;gap:12% 14%">${['#34a853','#ff5f6d','#ff4b4b','#4fc3f7','#3ddc97','#90a4ae','#64b5f6','#ffd54f'].map(c => `<i style="background:${c};border-radius:25%"></i>`).join('')}</div>`;
-  else if (L.view === 'widgets') body = `<div class="mb" style="grid-template-columns:repeat(3,1fr);background:${wall};padding:7%"><i style="background:#ffffff26"></i><i style="background:#ffffff26"></i><i style="background:#ffffff26"></i></div>`;
-  else body = `<div class="mb" style="grid-template-columns:1fr 1.35fr;grid-template-rows:1fr .8fr .4fr;background:${bg}"><i style="background:${c1};background-image:radial-gradient(circle,transparent 38%,#3ddc97 39%,#3ddc97 45%,transparent 46%)"></i><i style="background:${c1}"></i><i style="background:${c1}"></i><i style="background:${c1}"></i><i style="grid-column:span 2;background:${c1}"></i></div>`;
-  return `<span class="mini"><span class="ms" style="background:${side}">${dots}</span>${body}</span>`;
-}
-function renderThemes(){
-  $('atGrid').innerHTML = LAYOUTS.map(L => `<button class="atc ${L.id === layout ? 'sel' : ''}" data-lay="${L.id}">${mini(L)}<span>${L[lang]}</span></button>`).join('');
-  document.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => { layout = b.dataset.lay; store.set('layout', layout); applyLayout(); renderSettings(); show('home') });
-}
-function applyLayout(){
-  themeId = 'opendrive'; applyTheme();
-  const L = curLayout();
-  if (L.view) { $('shell').classList.toggle('light', L.light); $('shell').classList.toggle('glass', !!L.glass); setView(L.view); document.querySelector('meta[name=theme-color]').content = L.light ? '#f2f2f7' : '#000000' }
-}
-function setView(v){
-  sview = v; $('shell').dataset.v = v;
-  [['dash','vDash'],['icons','vIcons'],['widgets','vWidgets'],['car','vCar']].forEach(([k, id]) => $(id).classList.toggle('hide', k !== v));
-  const home = curLayout().view || 'dash';
-  $('shome').innerHTML = svg(v === 'icons' ? (home === 'icons' ? 'dash' : home === 'widgets' ? 'dash' : 'dash') : 'apps4');
-  if (v === 'icons') renderIcons();
-  $('shell').querySelector('.sbody').scrollTo(0, 0);
-}
-$('shome').onclick = () => { const home = curLayout().view; setView(sview === 'icons' ? (home === 'icons' ? 'dash' : home) : 'icons') };
-
-const SPECIAL = [
-  ['x-car','car','car','#5ac8fa','#007aff'], ['x-climate','climate','snow','#64d2ff','#0a7cff'],
-  ['x-themes','themesApp','palette','#ffb340','#ff375f'], ['x-settings','settings','gear','#636366','#2c2c2e']
-];
-function shellApps(){ return [...SPECIAL.map(a => [a[0], t(a[1]), a[2], a[3], a[4]]), ...APPS] }
-function openShellApp(a){
-  if (a[0] === 'x-car' || a[0] === 'x-climate') setView('car');
-  else if (a[0] === 'x-themes') { renderThemes(); show('themes') }
-  else if (a[0] === 'x-settings') show('settings');
-  else openApp(a);
-}
-function renderIcons(){
-  const land = innerWidth > innerHeight, cols = land ? (innerWidth > 1100 ? 5 : 4) : 3, rows = land ? 2 : 4, per = cols * rows;
-  const list = shellApps(), pages = [];
-  for (let i = 0; i < list.length; i += per) pages.push(list.slice(i, i + per));
-  const box = $('pages'); box.innerHTML = ''; box.style.setProperty('--cols', cols);
-  pages.forEach(pg => {
-    const d = document.createElement('div'); d.className = 'page'; d.style.setProperty('--cols', cols); d.style.gridTemplateRows = `repeat(${rows},1fr)`;
-    pg.forEach(a => { const b = document.createElement('button'); b.innerHTML = `${appIco(a)}<span>${a[1]}</span>`; b.onclick = () => openShellApp(a); d.appendChild(b) });
-    box.appendChild(d);
-  });
-  const dots = () => { const i = Math.round(box.scrollLeft / Math.max(1, box.clientWidth)); $('pdots').innerHTML = pages.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('') };
-  box.onscroll = dots; dots();
-}
-addEventListener('resize', () => { if (sview === 'icons') renderIcons() });
-function renderRecents(){
-  const box = $('srec'); box.innerHTML = '';
-  recent.map(k => APPS.find(a => a[0] === k)).filter(Boolean).forEach(a => { const b = document.createElement('button'); b.setAttribute('aria-label', a[1]); b.innerHTML = appIco(a); b.onclick = () => openApp(a); box.appendChild(b) });
-}
-$('mapCard').onclick = () => { if ($('mapCard').classList.contains('nonav')) $('mapCard').classList.remove('nonav'); else openApp(APPS[0]) };
-$('endNav').onclick = e => { e.stopPropagation(); $('mapCard').classList.add('nonav') };
-$('carCard').onclick = $('wCar').onclick = () => setView('car');
-document.querySelectorAll('.s-art').forEach(e => e.onclick = () => openApp(APPS[1]));
-document.querySelectorAll('.s-power').forEach(b => b.onclick = () => { cl.on = !cl.on; renderClimate() });
-document.querySelectorAll('.s-ac').forEach(b => b.onclick = () => { cl.ac = !cl.ac; renderClimate() });
-document.querySelectorAll('.s-rc').forEach(b => b.onclick = () => { cl.rc = !cl.rc; renderClimate() });
-document.querySelectorAll('[data-xt]').forEach(b => b.onclick = () => { const [w, d] = b.dataset.xt.split(','); cl[w] = Math.min(32, Math.max(17, cl[w] + +d)); renderClimate() });
-document.querySelectorAll('[data-xf]').forEach(b => b.onclick = () => { cl.fan = Math.min(7, Math.max(0, cl.fan + +b.dataset.xf)); renderClimate() });
-document.querySelectorAll('.s-play').forEach(b => b.onclick = () => { media.playing = !media.playing; renderMedia() });
-document.querySelectorAll('.s-next').forEach(b => b.onclick = () => { media.i = (media.i + 1) % 3; media.pos = 0; renderMedia() });
-document.querySelectorAll('.s-prev').forEach(b => b.onclick = () => { media.i = (media.i + 2) % 3; media.pos = 0; renderMedia() });
-
-// map: a street grid that scrolls with the car's speed
-{
-  let streets = '';
-  for (let k = 0; k < 2; k++) {
-    const o = k * 300;
-    streets += `<rect x="20" y="${o + 30}" width="120" height="90" rx="10" style="fill:var(--mp)"/><path d="M260 ${o + 150}c40 20 90 10 160 40v120H260z" style="fill:var(--mw)"/>`;
-    for (let y = 0; y < 300; y += 60) for (const [x0, x1] of [[66, 124], [136, 200], [222, 284], [296, 344]]) if ((x0 + y + k) % 3) streets += `<rect x="${x0 + 4}" y="${o + y + 8}" width="${x1 - x0 - 8}" height="40" rx="4" style="fill:var(--mbl)"/>`;
-    for (let y = 0; y < 300; y += 60) streets += `<path d="M-10 ${o + y}H410" style="stroke:var(--mr)" stroke-width="7"/>`;
-    for (const x of [60, 130, 290, 350]) streets += `<path d="M${x} ${o}V${o + 300}" style="stroke:var(--mr)" stroke-width="6"/>`;
+/* ================================================================ wallpapers (the same painters as the Android app) */
+function hexA(h){h=h.replace("#","");const a=h.length===8?parseInt(h.slice(6),16)/255:1;return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16),a]}
+const rgba=(h,a)=>{const c=hexA(h);return`rgba(${c[0]},${c[1]},${c[2]},${a===undefined?c[3]:a})`};
+function rng(seed){let s=seed;return()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0)>>>0)/4294967296}
+function rrect(x,a,b,w,h,r){x.beginPath();if(x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h)}
+function paint(ctx,s,W,H,d){
+  const c=s.wc,M=Math.max(W,H);ctx.fillStyle=s.bg;ctx.fillRect(0,0,W,H);
+  const radial=(x,y,r,stops)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r);stops.forEach(([o,col])=>g.addColorStop(o,col));return g};
+  switch(s.wall){
+  case"mesh":[[.12,.18],[.88,.12],[.28,.92],[.82,.82]].forEach(([x,y],i)=>{ctx.fillStyle=radial(x*W,y*H,M*.62,[[0,c[i%c.length]],[1,rgba(c[i%c.length],0)]]);ctx.fillRect(0,0,W,H)});
+    {const g=ctx.createLinearGradient(0,0,W*.6,H);g.addColorStop(0,`rgba(255,255,255,${s.light?.25:.05})`);g.addColorStop(1,"rgba(255,255,255,0)");ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}break;
+  case"synth":{const hz=H*.56;let g=ctx.createLinearGradient(0,0,0,hz);g.addColorStop(0,c[0]);g.addColorStop(.6,c[1]);g.addColorStop(1,"#4a0e5c");ctx.fillStyle=g;ctx.fillRect(0,0,W,hz);
+    const r=Math.min(W,H)*.26,sx=W*.62,sy=hz-r*.25;g=ctx.createLinearGradient(0,sy-r,0,sy+r);g.addColorStop(0,"#ffe259");g.addColorStop(.5,"#ff7a3d");g.addColorStop(1,c[2]);ctx.fillStyle=g;ctx.beginPath();ctx.arc(sx,sy,r,0,7);ctx.fill();
+    let y=sy+r*.05,gap=2*d;ctx.fillStyle=c[1];while(y<sy+r){ctx.fillRect(sx-r,y,r*2,gap);y+=gap*4;gap*=1.25}
+    ctx.fillStyle=c[0];ctx.fillRect(0,hz,W,H-hz);ctx.strokeStyle=rgba(c[2],.75);ctx.lineWidth=1.2*d;
+    for(let i=0;i<=14;i++){const tt=i/14,yy=hz+(H-hz)*tt*tt;ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(W,yy);ctx.stroke()}
+    for(let i=-12;i<=12;i++){ctx.beginPath();ctx.moveTo(W/2+i*W*.035,hz);ctx.lineTo(W/2+i*W*.22,H);ctx.stroke()}
+    g=ctx.createLinearGradient(0,hz-40*d,0,hz+40*d);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(.5,rgba(c[3],.22));g.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=g;ctx.fillRect(0,hz-40*d,W,80*d);break}
+  case"carbon":{const cell=7*d;for(let y=0,r=0;y<H;y+=cell,r++)for(let x=0,k=0;x<W;x+=cell,k++){const f=(r+k)%2==0;const g=ctx.createLinearGradient(x,y,x+cell,y+cell);g.addColorStop(0,f?"#262626":"#121212");g.addColorStop(1,f?"#121212":"#242424");ctx.fillStyle=g;ctx.fillRect(x,y,cell,cell)}
+    ctx.fillStyle=radial(W/2,H/2,M*.75,[[0,"rgba(0,0,0,0)"],[1,"rgba(0,0,0,.7)"]]);ctx.fillRect(0,0,W,H);
+    const g=ctx.createLinearGradient(W*.3,0,W*.7,H);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(.5,rgba(s.acc,.16));g.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);break}
+  case"vignette":ctx.fillStyle=radial(W*.5,H*.35,M*.8,[[0,c[0]],[1,c[1]]]);ctx.fillRect(0,0,W,H);ctx.strokeStyle=rgba(s.acc,.10);ctx.lineWidth=.8*d;
+    for(let i=0;i<3;i++){const yy=H*(.86+i*.012);ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(W,yy);ctx.stroke()}break;
+  case"scan":ctx.fillStyle=radial(W/2,H/2,M*.7,[[0,"#0b2a10"],[1,c[0]]]);ctx.fillRect(0,0,W,H);ctx.fillStyle="rgba(0,0,0,.35)";for(let y=0;y<H;y+=3*d)ctx.fillRect(0,y,W,d);break;
+  case"paper":{const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);const r=rng(7);ctx.fillStyle="rgba(0,0,0,.06)";const n=28000*(W*H)/(1280*720);for(let i=0;i<n;i++)ctx.fillRect(r()*W,r()*H,d,d);break}
+  case"aurora":{const r=rng(3);ctx.fillStyle="rgba(255,255,255,.5)";for(let i=0;i<260;i++){ctx.beginPath();ctx.arc(r()*W,r()*H*.7,.8*d,0,7);ctx.fill()}
+    [[c[1],.30],[c[2],.45],[c[3],.58]].forEach(([col,b],k)=>{const amp=H*.08;ctx.beginPath();ctx.moveTo(0,H*b);for(let x=0;x<=W;x+=W/60)ctx.lineTo(x,H*b+amp*Math.sin(x/W*2*Math.PI*(1.3+k*.4)+k));
+      for(let x=W;x>=0;x-=W/60)ctx.lineTo(x,H*b+H*.32+amp*Math.sin(x/W*2*Math.PI*(1.1+k*.3)+k*2));ctx.closePath();
+      const g=ctx.createLinearGradient(0,H*b-amp,0,H*b+H*.32+amp);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(.5,rgba(col,.55));g.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=g;ctx.fill()});break}
+  case"dots":{ctx.fillStyle=radial(W/2,H*.4,M*.7,[[0,c[1]],[1,c[0]]]);ctx.fillRect(0,0,W,H);ctx.fillStyle=rgba(s.acc,.07);const st=6*d;for(let y=st/2;y<H;y+=st)for(let x=st/2;x<W;x+=st)ctx.fillRect(x-d,y-d,2.2*d,2.2*d);break}
+  case"hex":{ctx.fillStyle=radial(W*.5,H*.45,M*.7,[[0,c[1]],[1,c[0]]]);ctx.fillRect(0,0,W,H);const r=26*d,hw=Math.sqrt(3)*r;ctx.strokeStyle=rgba(s.acc,.09);ctx.lineWidth=d;
+    for(let y=0,row=0;y<H+r;y+=r*1.5,row++)for(let x=row%2?hw/2:0;x<W+hw;x+=hw){ctx.beginPath();for(let k=0;k<6;k++){const a=Math.PI/3*k+Math.PI/6;ctx.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))}ctx.closePath();ctx.stroke()}break}
+  case"confetti":{const r=rng(11);ctx.lineWidth=2.5*d;ctx.strokeStyle="#111";for(let i=0;i<26;i++){const col=c[1+i%3],x=r()*W,y=r()*H,sz=(18+r()*46)*d;ctx.fillStyle=col;
+    if(i%3==0){ctx.beginPath();ctx.arc(x,y,sz/2,0,7);ctx.fill();ctx.stroke()}
+    else if(i%3==1){ctx.save();ctx.translate(x,y);ctx.rotate(r()*Math.PI/2);ctx.fillRect(-sz/2,-sz/2,sz,sz);ctx.strokeRect(-sz/2,-sz/2,sz,sz);ctx.restore()}
+    else{ctx.save();ctx.strokeStyle=col;ctx.lineWidth=7*d;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x-sz,y);for(let k=1;k<=4;k++)ctx.quadraticCurveTo(x-sz+(k-.5)*sz/2,y+(k%2?1:-1)*sz/3,x-sz+k*sz/2,y);ctx.stroke();ctx.restore()}}break}
+  case"topo":{const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.strokeStyle=rgba(c[2],.45);ctx.lineWidth=d;
+    [[W*.25,H*.35],[W*.8,H*.7]].forEach(([cx,cy])=>{for(let k=1;k<=16;k++){ctx.beginPath();const b=k*22*d;for(let j=0;j<=72;j++){const a=j/72*2*Math.PI,rr=b*(1+.12*Math.sin(a*3+k*.5)+.06*Math.cos(a*5));ctx.lineTo(cx+rr*Math.cos(a),cy+rr*.7*Math.sin(a))}ctx.closePath();ctx.stroke()}});break}
   }
-  $('mapMove').innerHTML = streets;
 }
-let mapOff = 0;
-function moveMap(){ mapOff = (mapOff + car.speed * 0.04) % 300; $('mapMove').setAttribute('transform', `translate(0 ${(mapOff - 300).toFixed(1)})`) }
 
-function syncShell(){
-  const km = t('km'), evkm = Math.round(car.bat * 1.25), fkm = 610, now = new Date(), loc = lang === 'th' ? 'th-TH' : undefined;
-  const v = {
-    time: now.toLocaleTimeString(loc, { hour:'numeric', minute:'2-digit' }).replace(/\s?[AP]M$/i, ''),
-    wdate: now.toLocaleDateString(loc, { weekday:'long', day:'numeric', month:'long' }),
-    eta: new Date(now.getTime() + 18 * 60000).toLocaleTimeString(loc, { hour:'numeric', minute:'2-digit' }),
-    speed: Math.round(car.speed), gear: car.speed < 1 ? 'P' : 'D', bat: Math.round(car.bat) + '%', evkm: evkm + ' ' + km,
-    fuel: car.fuel + '%', fuelkm: fkm + ' ' + km, total: (evkm + fkm) + ' ' + km, odo: car.odo.toLocaleString() + ' ' + km,
-    tD: cl.d + '°', tP: cl.p + '°', fan: cl.fan, mt: t('songs')[media.i][0], ma: t('songs')[media.i][1],
-    out: t('outside') + ' ' + car.out + '°', dist: (1.2 - (mapOff / 300) * 0.1).toFixed(1) + ' ' + km
-  };
-  document.querySelectorAll('[data-b]').forEach(e => { const x = v[e.dataset.b]; if (x !== undefined && e.textContent !== String(x)) e.textContent = x });
-  document.querySelectorAll('.s-power').forEach(e => e.classList.toggle('on', cl.on));
-  document.querySelectorAll('.s-ac').forEach(e => e.classList.toggle('on', cl.ac));
-  document.querySelectorAll('.s-rc').forEach(e => e.classList.toggle('on', cl.rc));
-  const pi = svg(media.playing ? 'pause' : 'play');
-  document.querySelectorAll('.s-play').forEach(e => { if (e.dataset.st !== String(media.playing)) { e.innerHTML = pi; e.dataset.st = media.playing } });
-  document.querySelectorAll('.s-prog').forEach(e => e.style.width = (media.pos * 100) + '%');
-  document.querySelectorAll('.s-batring').forEach(e => e.setAttribute('stroke-dasharray', (264 * car.bat / 100).toFixed(1) + ' 264'));
-  document.querySelectorAll('.s-spdring').forEach(e => e.setAttribute('stroke-dasharray', (264 * Math.min(1, car.speed / 180)).toFixed(1) + ' 264'));
-  document.querySelectorAll('.s-batbar').forEach(e => e.style.width = car.bat + '%');
-  document.querySelectorAll('.s-fuelbar').forEach(e => e.style.width = car.fuel + '%');
-}
-renderRecents(); applyLayout();
+/* ================================================================ Liquid Glass: blurred backdrop + per-pixel refraction (same maths as the Android shader) */
+let blurData=null,blurW=0,blurH=0;const blurScale=6;
+function buildBlur(src,s){
+  blurW=Math.max(1,Math.round(src.width/blurScale));blurH=Math.max(1,Math.round(src.height/blurScale));
+  const cv=document.createElement("canvas");cv.width=blurW;cv.height=blurH;const x=cv.getContext("2d");x.drawImage(src,0,0,blurW,blurH);
+  const p=x.getImageData(0,0,blurW,blurH).data,tmp=new Float32Array(p.length),buf=new Float32Array(p.length),r=s.style==="clear"?1:5,w=blurW,h=blurH,div=2*r+1;
+  for(let i=0;i<p.length;i++)buf[i]=p[i];
+  const H=(a,b)=>{for(let y=0;y<h;y++){let s0=0,s1=0,s2=0;for(let i=-r;i<=r;i++){const q=(y*w+Math.min(w-1,Math.max(0,i)))*4;s0+=a[q];s1+=a[q+1];s2+=a[q+2]}
+      for(let X=0;X<w;X++){const o=(y*w+X)*4;b[o]=s0/div;b[o+1]=s1/div;b[o+2]=s2/div;const qo=(y*w+Math.max(0,X-r))*4,qi=(y*w+Math.min(w-1,X+r+1))*4;s0+=a[qi]-a[qo];s1+=a[qi+1]-a[qo+1];s2+=a[qi+2]-a[qo+2]}}};
+  const V=(a,b)=>{for(let X=0;X<w;X++){let s0=0,s1=0,s2=0;for(let i=-r;i<=r;i++){const q=(Math.min(h-1,Math.max(0,i))*w+X)*4;s0+=a[q];s1+=a[q+1];s2+=a[q+2]}
+      for(let y=0;y<h;y++){const o=(y*w+X)*4;b[o]=s0/div;b[o+1]=s1/div;b[o+2]=s2/div;const qo=(Math.max(0,y-r)*w+X)*4,qi=(Math.min(h-1,y+r+1)*w+X)*4;s0+=a[qi]-a[qo];s1+=a[qi+1]-a[qo+1];s2+=a[qi+2]-a[qo+2]}}};
+  for(let k=0;k<3;k++){H(buf,tmp);V(tmp,buf)}
+  const sat=s.style==="clear"?1.15:1.6;for(let i=0;i<buf.length;i+=4){const l=.299*buf[i]+.587*buf[i+1]+.114*buf[i+2];buf[i]=l+(buf[i]-l)*sat;buf[i+1]=l+(buf[i+1]-l)*sat;buf[i+2]=l+(buf[i+2]-l)*sat}
+  blurData=buf}
+function sample(x,y,ch){
+  x=x/blurScale-.5;y=y/blurScale-.5;if(x<0)x=0;if(y<0)y=0;if(x>blurW-1.001)x=blurW-1.001;if(y>blurH-1.001)y=blurH-1.001;
+  const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,i=(y0*blurW+x0)*4+ch,j=i+blurW*4;
+  return(blurData[i]*(1-fx)+blurData[i+4]*fx)*(1-fy)+(blurData[j]*(1-fx)+blurData[j+4]*fx)*fy}
+function sdf(px,py,w,h,r){const qx=Math.abs(px-w/2)-(w/2-r),qy=Math.abs(py-h/2)-(h/2-r);return Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-r}
+function offsetIn(el){let x=0,y=0,e=el;while(e&&e!==stage){x+=e.offsetLeft;y+=e.offsetTop;const p=e.offsetParent;let s=e.parentElement;while(s&&s!==p){x-=s.scrollLeft;y-=s.scrollTop;s=s.parentElement}if(p)x-=0;e=p}return[x,y]}
+function glassPanel(el){
+  if(!blurData)return;
+  const w=el.offsetWidth,h=el.offsetHeight;if(w<4||h<4)return;
+  let cv=el.querySelector(":scope>canvas.lg");if(!cv){cv=document.createElement("canvas");cv.className="lg";el.prepend(cv)}
+  const sr=stage.getBoundingClientRect(),rc=el.getBoundingClientRect(),X=(rc.left-sr.left)/scale,Y=(rc.top-sr.top)/scale;
+  const key=[X|0,Y|0,w,h,cur.id].join();if(cv.dataset.k===key)return;cv.dataset.k=key;
+  const q=.5,cw=Math.max(2,Math.round(w*q)),ch=Math.max(2,Math.round(h*q));
+  if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
+  const ctx=cv.getContext("2d"),img=ctx.createImageData(cw,ch),d=img.data;
+  const r=Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius)||0,Math.min(w,h)/2);
+  const band=Math.min(28,Math.min(w,h)/3),strength=cur.style==="clear"?16:22;
+  for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){
+    const px=(i+.5)/q,py=(j+.5)/q,dd=sdf(px,py,w,h,r),o=(j*cw+i)*4;
+    if(dd>0){d[o+3]=0;continue}
+    const inside=Math.min(-dd,band);let ox=0,oy=0,rim=0;
+    if(inside<band){const nx=sdf(px+1,py,w,h,r)-sdf(px-1,py,w,h,r),ny=sdf(px,py+1,w,h,r)-sdf(px,py-1,w,h,r),nl=Math.hypot(nx,ny)||1;
+      const tt=1-inside/band,bend=strength*tt*tt*tt;ox=-nx/nl*bend;oy=-ny/nl*bend;rim=Math.max(0,1-inside/2.5)*(.55+.45*((-.51*nx-.86*ny)/nl))*.35*255}
+    d[o]=sample(X+px+ox*1.18,Y+py+oy*1.18,0)+rim;d[o+1]=sample(X+px+ox,Y+py+oy,1)+rim;d[o+2]=sample(X+px+ox*.82,Y+py+oy*.82,2)+rim;d[o+3]=255}
+  ctx.putImageData(img,0,0)}
+let glassQueued=false;
+function glassAll(){if(glassQueued)return;glassQueued=true;requestAnimationFrame(()=>{glassQueued=false;if(!cur||!cur.isGlass)return;
+  document.querySelectorAll("#stage .panel").forEach(p=>{if(p.offsetParent!==null)glassPanel(p)})})}
 
-// ---------- loop
-renderClimate(); applyLang(); show('home');
-setInterval(() => { sim(); moveMap(); renderCar(); if (media.playing) { media.pos += 0.002; if (media.pos >= 1) { media.pos = 0; media.i = (media.i + 1) % 3 } renderMedia() } }, 500);
-setInterval(tickClock, 10000);
-}
+/* ================================================================ theme */
+let cur=null;
+const stage=document.getElementById("stage"),wall=document.getElementById("wall");
+function applySkin(id){
+  const s=SKINS.find(x=>x.id===id)||SKINS[0];cur=s;s.isGlass=s.style==="glass"||s.style==="clear";LS.set("skin",s.id);
+  const set=(k,v)=>stage.style.setProperty(k,v);
+  ["bg","panel","line","ink","dim","acc","on","warm","cool","ok"].forEach(k=>set("--"+k,rgba(s[k])));
+  set("--r",s.corner+"px");set("--bw",s.border+"px");set("--c",Math.round(s.corner*.6)+"px");set("--track",rgba(s.ink,.12));
+  set("--font",s.font==="serif"?'"New York","Iowan Old Style",Georgia,serif':s.font==="mono"?'ui-monospace,"SF Mono",Menlo,Consolas,monospace':'-apple-system,system-ui,"Segoe UI",Roboto,sans-serif');
+  set("--btn",s.style==="brutal"?"#fff":(s.style==="outline"||s.style==="hud")?rgba(s.acc,.10):rgba(s.ink,s.light?.08:.12));
+  set("--sheen",s.light?.30:.10);
+  const sharp=["hud","terminal","carbon","synthwave","lcd"].includes(s.id);
+  stage.className=(stage.classList.contains("portrait")?"portrait ":"")+`st-${s.style} ${s.font} ${s.caps?"caps":""} ${s.glow===1?"glow":""} ${s.glow===2?"shadow":""} ${s.cut?"cut":""} ${sharp?"sharp":""} ${s.corner<=8?"sq":""} ${(s.gauge==="segment"||s.gauge==="digital")?"segm":""}`;
+  document.querySelector("meta[name=theme-color]").content=s.bg.slice(0,7);
+  drawWall();renderAll()}
+function drawWall(){
+  const W=stage.offsetWidth,H=stage.offsetHeight;wall.width=W;wall.height=H;paint(wall.getContext("2d"),cur,W,H,1);
+  blurData=null;if(cur.isGlass)buildBlur(wall,cur);
+  document.querySelectorAll("canvas.lg").forEach(c=>c.remove());glassAll()}
+
+/* ================================================================ speedometer, drawn per theme */
+let gk={};
+function buildGauge(){
+  const s=cur,host=document.getElementById("gaugeHost");if(!host)return;
+  const ink=rgba(s.ink),track=rgba(s.ink,.10);let h="";
+  if(s.gauge==="arc"||s.gauge==="ring"){
+    const full=s.gauge==="ring",R=90,w=full?14:11,C=2*Math.PI*R,len=full?C:C*.75,rot=full?-90:135;
+    let ticks="";if(!full)for(let i=0;i<=27;i++){const a=(135+270*i/27)*Math.PI/180,r1=R-w*1.9,r2=r1-6;ticks+=`<line x1="${100+r1*Math.cos(a)}" y1="${100+r1*Math.sin(a)}" x2="${100+r2*Math.cos(a)}" y2="${100+r2*Math.sin(a)}" stroke="${rgba(s.ink,i%3?.14:.35)}" stroke-width="${i%3?1:2}" stroke-linecap="round"/>`}
+    h=`<svg viewBox="0 0 200 200"><defs><linearGradient id="gg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="${rgba(s.cool)}"/><stop offset=".6" stop-color="${rgba(s.acc)}"/><stop offset="1" stop-color="${rgba(full?s.cool:s.warm)}"/></linearGradient></defs>
+      <circle cx="100" cy="100" r="${R}" fill="none" stroke="${track}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${len} ${C}" transform="rotate(${rot} 100 100)"/>
+      ${full?`<circle cx="100" cy="100" r="${R-w*2.2}" fill="none" stroke="${rgba(s.ink,.06)}" stroke-width="1"/>`:""}${ticks}
+      ${s.glow===1?`<circle id="gGlow" cx="100" cy="100" r="${R}" fill="none" stroke="${rgba(s.acc,.25)}" stroke-width="${w*2.2}" stroke-linecap="round" stroke-dasharray="0 ${C}" transform="rotate(${rot} 100 100)"/>`:""}
+      <circle id="gArc" cx="100" cy="100" r="${R}" fill="none" stroke="url(#gg)" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="0 ${C}" transform="rotate(${rot} 100 100)"/></svg>
+      <div class="gnum"><span class="big" id="gSpeed" style="font-size:96px">0</span><span class="lbl" data-t="kmh"></span></div>`;
+    gk={kind:"arc",len,C};
+  }else if(s.gauge==="needle"){
+    let ticks="";const R=94;for(let i=0;i<=36;i++){const a=(150+240*i/36)*Math.PI/180,maj=i%4==0,r1=R*.95,r2=R*(maj?.82:.89);
+      ticks+=`<line x1="${100+r1*Math.cos(a)}" y1="${100+r1*Math.sin(a)}" x2="${100+r2*Math.cos(a)}" y2="${100+r2*Math.sin(a)}" stroke="${maj?ink:rgba(s.ink,.45)}" stroke-width="${maj?2.5:1.2}"/>`;
+      if(maj)ticks+=`<text x="${100+R*.68*Math.cos(a)}" y="${100+R*.68*Math.sin(a)+3.5}" fill="${rgba(s.dim)}" font-size="10.5" text-anchor="middle" font-family="inherit">${Math.round(180*i/36)}</text>`}
+    const ra=R*.86,a1=(150+240*.8)*Math.PI/180,a2=(150+240)*Math.PI/180;
+    h=`<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="${R}" fill="${rgba(s.ink,.05)}" stroke="${rgba(s.acc,.55)}" stroke-width="2"/>
+      <path d="M${100+ra*Math.cos(a1)} ${100+ra*Math.sin(a1)}A${ra} ${ra} 0 0 1 ${100+ra*Math.cos(a2)} ${100+ra*Math.sin(a2)}" fill="none" stroke="${rgba(s.warm,.8)}" stroke-width="6"/>${ticks}
+      <g id="gNeedle"><line x1="100" y1="113" x2="100" y2="15" stroke="${rgba(s.warm,.35)}" stroke-width="9" stroke-linecap="round"/><line x1="100" y1="113" x2="100" y2="15" stroke="${rgba(s.warm)}" stroke-width="3.5" stroke-linecap="round"/></g>
+      <circle cx="100" cy="100" r="9" fill="${ink}"/><circle cx="100" cy="100" r="4" fill="${rgba(s.bg)}"/></svg>
+      <div class="gnum" style="top:64%"><span class="big" id="gSpeed" style="font-size:46px">0</span><span class="lbl" data-t="kmh"></span></div>`;
+    gk={kind:"needle"};
+  }else{
+    h=`<div class="gnum" style="position:static"><span class="big" id="gSpeed" style="font-size:150px;${s.gauge==="segment"?"font-weight:700":""}">0</span><span class="lbl" data-t="kmh"></span>
+      <svg viewBox="0 0 330 30" style="width:330px;height:30px;margin-top:14px" id="gBar"></svg></div>`;
+    gk={kind:s.gauge};
+  }
+  host.innerHTML=h;texts(host)}
+function updateGauge(){
+  const s=cur,f=Math.min(1,car.speed/180),el=document.getElementById("gSpeed");if(!el)return;el.textContent=Math.round(car.speed);
+  if(gk.kind==="arc"){const v=`${gk.len*f} ${gk.C}`;document.getElementById("gArc").setAttribute("stroke-dasharray",v);const g=document.getElementById("gGlow");if(g)g.setAttribute("stroke-dasharray",v)}
+  else if(gk.kind==="needle")document.getElementById("gNeedle").setAttribute("transform",`rotate(${240*f-120} 100 100)`);
+  else{let h="";
+    if(gk.kind==="segment"){const n=30,gap=3,w=(330-gap*(n-1))/n;for(let i=0;i<n;i++){const tt=(i+.5)/n,col=tt>.85?s.warm:tt>.65?s.cool:s.acc,hh=30*(.45+.55*tt);h+=`<rect x="${i*(w+gap)}" y="${30-hh}" width="${w}" height="${hh}" fill="${tt<=f?rgba(col):rgba(s.ink,.10)}"/>`}}
+    else{h=`<line x1="0" y1="10" x2="330" y2="10" stroke="${rgba(s.ink,.4)}"/>`;for(let i=0;i<=36;i++){const x=330*i/36,m=i%6==0;h+=`<line x1="${x}" y1="10" x2="${x}" y2="${m?22:16}" stroke="${rgba(s.ink,m?.8:.35)}"/>`}
+      h+=`<rect x="0" y="6" width="${330*f}" height="4" fill="${rgba(s.acc,.18)}"/><line x1="${330*f}" y1="0" x2="${330*f}" y2="30" stroke="${rgba(s.acc)}" stroke-width="3"/>`}
+    document.getElementById("gBar").innerHTML=h}}
+
+/* ================================================================ pages */
+const APPS=[["Maps","map","#34c759","#0a84ff"],["Waze","map","#33ccff","#0a7cff"],["Music","music","#ff375f","#d70a53"],["Spotify","music","#1ed760","#128c3f"],["YouTube","video","#ff3b30","#b3001b"],
+["LINE","msg","#06c755","#04a043"],["Chrome","globe","#fbbc04","#ea4335"],["Radio","radio","#ff9500","#ff5e3a"],["360° Camera","cam","#5e5ce6","#3634a3"],["Energy","bolt","#30d158","#0a8a3a"],
+["Car settings","gear","#8e8e93","#48484a"],["Video","video","#bf5af2","#8944ab"],["Joox","music","#00b26b","#007a4a"],["Grab","car","#00b14f","#008a3d"],["Weather","thermo","#64d2ff","#0a84ff"],["Calendar","bell","#ff453a","#ff9f0a"]];
+let dock=LS.get("dock",["Maps","Music","LINE"]);
+let page="dash";
+const qs=s=>document.querySelector(s),qsa=s=>[...document.querySelectorAll(s)];
+const appIco=(a,size)=>`<div class="ico" style="width:${size}px;height:${size}px;background:linear-gradient(135deg,${a[2]},${a[3]})">${I(a[1])}</div>`;
+function texts(root=document){root.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t))}
+function btn(icon,act,cls="",label=""){return`<button class="btn ${cls}" data-a="${act}" aria-label="${label||act}">${I(icon)}</button>`}
+function tile(icon,label,act,on,sub=""){return`<button class="tile ${on?"on":""}" data-a="${act}" aria-label="${label}">${I(icon)}<span><b>${label}</b>${sub?`<small>${sub}</small>`:""}</span></button>`}
+function level(icon,label,key){const v=car.v[key]||0;return`<button class="tile ${v?"on":""}" data-a="lvl:${key}" aria-label="${label}"><span class="row" style="width:100%">${I(icon)}<span class="dots">${[0,1,2].map(i=>`<i class="${i<v?"l":""}"></i>`).join("")}</span></span><b>${label}</b></button>`}
+function seg(opts,sel,act){return`<div class="seg">${opts.map((o,i)=>`<b class="${i===sel?"on":""}" data-a="${act}:${i}">${o}</b>`).join("")}</div>`}
+function meter(f,col){f=Math.max(0,Math.min(1,f));if(cur.gauge==="segment"||cur.gauge==="digital"){let h="";for(let i=0;i<20;i++)h+=`<i style="${(i+.5)/20<=f?`background:${col}`:""}"></i>`;return`<div class="meter">${h}</div>`}
+  return`<div class="meter"><i style="width:${f*100}%;background:${col}"></i></div>`}
+
+function renderDock(){
+  const unread=notices.length;
+  qs("#dock").innerHTML=`<div class="time" id="clock"></div>
+    ${btn("home","go:menu","on",t("home"))}
+    ${btn("dash","go:dash",page==="dash"?"on":"",t("dash"))}${btn("car","go:car",page==="car"?"on":"",t("car"))}${btn("ac","go:climate",page==="climate"?"on":"",t("climate"))}
+    <button class="btn ${page==="phone"?"on":""}" data-a="go:phone" aria-label="${t("phone")}">${I("phone")}${unread?`<span class="badge">${unread>9?"9+":unread}</span>`:""}</button>
+    ${dock.map(n=>{const a=APPS.find(x=>x[0]===n);return a?`<button class="app" data-a="app:${n}" aria-label="${n}">${appIco(a,52)}</button>`:""}).join("")}
+    <div class="sp"></div>${btn("gear","go:settings",["settings","themes"].includes(page)?"on":"",t("settings"))}`;
+  tickClock()}
+function tickClock(){const c=qs("#clock");if(c)c.textContent=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",hour12:false})}
+function setupLeft(){return["s_overlay","s_guard","s_notif"].filter(k=>!LS.get(k,false)).length}
+
+function renderDash(){
+  const v=car.v,locked=v.LOCK===1,anyOpen=WIN.some(k=>v[k]>0),c=car.clim,left=setupLeft();
+  qs("#p-dash").innerHTML=`${left?`<span class="pill on" id="setupPill" data-a="go:settings">${t("finish")} · ${left} ${t("left")}</span>`:""}
+  <div class="grid">
+    <div class="panel drive"><div class="row"><span class="pill" data-t="live"></span><span class="grow"></span><span class="lbl">${car.out}° ${t("outside")}</span>
+      <span class="row" id="gears" style="gap:6px;font-size:18px;margin-left:8px">${["P","R","N","D"].map(g=>`<b data-g="${g}">${g}</b>`).join("")}</span></div>
+      <div class="gauge" id="gaugeHost"></div>
+      <div class="energy"><div class="col grow"><div class="row" style="gap:6px"><span style="color:var(--ok)">${I("bolt")}</span><span class="lbl grow" data-t="battery"></span><b id="bPct"></b></div><div id="bMeter" style="margin:6px 0 4px"></div><span class="lbl" id="bRange"></span></div>
+        <div class="col grow"><div class="row" style="gap:6px"><span style="color:var(--warm)">${I("fuel")}</span><span class="lbl grow" data-t="fuel"></span><b>${car.fuel}%</b></div><div style="margin:6px 0 4px">${meter(car.fuel/100,"var(--warm)")}</div><span class="lbl">${car.fuelRange} ${t("km")}</span></div></div>
+    </div>
+    <div class="panel media"><div class="row" style="height:100%;gap:16px"><div class="art" style="width:38%;aspect-ratio:1">${I("music")}</div>
+      <div class="col grow"><span class="lbl" data-t="nowPlaying"></span><h3 id="mTitle"></h3><span class="lbl" id="mArtist" style="font-size:16px"></span>
+      <div class="row" style="margin-top:10px">${btn("prev","prev","sm","Previous")}<button class="btn sm on" data-a="play" id="playBtn" aria-label="Play or pause"></button>${btn("next","next","sm","Next")}</div></div></div></div>
+    <div class="panel" style="display:flex;flex-direction:column;gap:10px;min-height:0"><div class="row" data-a="go:climate"><span class="lbl grow" data-t="climate"></span>${btn("power","clim:on",c.on?"on sm":"sm",t("power"))}</div>
+      <div class="row grow" style="justify-content:space-between">${btn("minus","clim:drv-","sm",t("cooler"))}<span class="big" style="font-size:52px" data-b="drv"></span>${btn("plus","clim:drv+","sm",t("warmer"))}</div>
+      <div class="row">${btn("fan","clim:fan+","sm",t("fan"))}<span class="lbl" data-b="fan" style="width:18px"></span><span class="grow"></span><span class="pill ${c.comp?"on":""}" data-a="clim:comp" data-t="ac"></span><span class="pill ${c.rec?"on":""}" data-a="clim:rec" data-t="recirc"></span></div></div>
+    <div class="panel" data-a="go:phone" style="display:flex;flex-direction:column;min-height:0;overflow:hidden"><div class="row"><span style="color:var(--acc)">${I("phone")}</span><b class="grow" style="font-size:18px;font-weight:500">iPhone</b><span class="lbl">82%</span></div>
+      <div class="nlist grow" id="dashNotices" style="margin-top:10px"></div></div>
+    <div class="panel" style="display:flex;flex-direction:column;padding:16px;min-height:0"><div class="row" data-a="go:car" style="cursor:pointer"><span class="lbl grow" data-t="car"></span><span style="color:var(--dim)">${I("chev")}</span></div>
+      <div class="tiles qtiles" style="margin-top:10px">
+        ${tile(locked?"lock":"unlock",t(locked?"locked":"unlocked"),"tog:LOCK",locked)}
+        ${tile("window",t(anyOpen?"closeWin":"ventWin"),"winq",anyOpen)}
+        ${tile("trunk",t("trunk"),"tog:TRUNK",v.TRUNK===1)}
+        ${tile("mirror",t("mirrors"),"tog:MIRROR_FOLD",v.MIRROR_FOLD===1)}
+        ${tile("defrost",t("defrost"),"tog:DEFROST_FRONT",v.DEFROST_FRONT===1)}
+        ${tile("car",t("more"),"go:car",false)}</div></div>
+  </div>`;
+  buildGauge();renderNoticeLists()}
+
+function renderMenu(){
+  const q=(window._q||"").toLowerCase();
+  const own=[["dash","dash"],["car","car"],["ac","climate"],["phone","phone"],["palette","themes"],["gear","settings"]];
+  qs("#p-menu").innerHTML=`<div class="panel" style="flex:1;display:flex;flex-direction:column;padding:18px">
+    <div class="row"><h1 data-t="menu"></h1><label class="search">${I("search")}<input id="q" placeholder="${t("search")}" value="${window._q||""}"></label></div>
+    <div class="scroll"><div class="apps">${q?"":own.map(([ic,p])=>`<div class="app-i" data-a="go:${p}" aria-label="${t(p)}"><div class="ico" style="width:76px;height:76px;background:linear-gradient(135deg,var(--acc),var(--cool));color:var(--on)">${I(ic)}</div><span>${t(p)}</span></div>`).join("")}
+    ${q?"":`<span class="lbl" style="grid-column:1/-1;padding-top:6px" data-t="allApps"></span>`}
+    ${APPS.filter(a=>a[0].toLowerCase().includes(q)).map(a=>`<div class="app-i" data-a="app:${a[0]}" data-long="pin:${a[0]}" aria-label="${a[0]}">${appIco(a,76)}<span>${a[0]}${dock.includes(a[0])?" ★":""}</span></div>`).join("")}</div></div></div>`;
+  const inp=qs("#q");inp.oninput=()=>{window._q=inp.value;const pos=inp.selectionStart;renderPage("menu");const n=qs("#q");n.focus();n.setSelectionRange(pos,pos)}}
+function carTop(){const v=car.v;const w=(k,x,y)=>`<rect x="${x}" y="${y}" width="7" height="38" rx="3" fill="${v[k]>0?"var(--acc)":rgba(cur.ink,.3)}" opacity="${.4+.6*(v[k]/100)}"/>`;
+  return`<svg viewBox="0 0 120 250" style="width:110px;height:230px;flex:none"><path d="M60 4C100 4 112 18 112 52v158c0 30-16 36-52 36S8 240 8 210V52C8 18 20 4 60 4z" fill="${rgba(cur.ink,.08)}" stroke="${rgba(cur.ink,.45)}" stroke-width="2"/>
+  <rect x="24" y="78" width="72" height="98" rx="12" fill="${rgba(cur.ink,.12)}"/><rect x="22" y="52" width="76" height="20" rx="7" fill="${rgba(cur.cool,.25)}"/><rect x="26" y="192" width="68" height="13" rx="6" fill="${rgba(cur.cool,.18)}"/>
+  ${w("WINDOW_FL",3,84)}${w("WINDOW_FR",110,84)}${w("WINDOW_RL",3,132)}${w("WINDOW_RR",110,132)}${v.TRUNK?`<rect x="34" y="238" width="52" height="7" rx="3" fill="var(--warm)"/>`:""}</svg>`}
+function renderCar(){
+  const v=car.v,locked=v.LOCK===1,names=["fl","fr","rl","rr"];
+  const allSel=WIN.every(k=>v[k]===0)?0:WIN.every(k=>v[k]>0&&v[k]<=30)?1:WIN.every(k=>v[k]===100)?2:-1;
+  qs("#p-car").innerHTML=`<div class="scroll"><div class="hdr"><h1 data-t="car"></h1><span class="pill" data-t="live"></span></div><div class="cols">
+   <div class="col"><div class="panel"><div class="sec" data-t="windows"></div><div class="row" style="gap:14px">${carTop()}<div class="wins">
+     ${WIN.map((k,i)=>`<div class="row"><div class="col grow"><b>${t(names[i])}</b><span class="lbl">${v[k]===0?t("closed"):v[k]+"%"}</span></div>${btn("up","win:"+k+":0","sm",t("closed"))}${btn("down","win:"+k+":100","sm",t("open"))}</div>`).join("")}</div></div>
+     <div style="margin-top:14px">${seg([t("closeAll"),t("vent"),t("openAll")],allSel,"wall")}</div>
+     <div class="row" style="margin-top:14px"><b style="width:100px;font-weight:500" data-t="sunroof"></b><div class="grow">${seg([t("closed"),"50%",t("open")],v.SUNROOF===0?0:v.SUNROOF===100?2:1,"sun")}</div></div></div>
+     <div class="panel"><div class="sec" data-t="driving"></div><div class="col" style="gap:12px"><span class="lbl" data-t="source"></span>${seg(["EV","HEV"],v.ENERGY_MODE,"set:ENERGY_MODE")}
+       <span class="lbl" data-t="mode"></span>${seg([t("eco"),t("normal"),t("sport")],v.DRIVE_MODE,"set:DRIVE_MODE")}<span class="lbl" data-t="regen"></span>${seg([t("std"),t("high")],v.REGEN,"set:REGEN")}</div></div></div>
+   <div class="col"><div class="panel"><div class="row"><div class="sec grow" data-t="doors"></div><span class="lbl" style="margin-bottom:12px" data-t="allClosed"></span></div><div class="tiles">
+     ${tile(locked?"lock":"unlock",t(locked?"locked":"unlocked"),"tog:LOCK",locked)}${tile("trunk",t("trunk"),"tog:TRUNK",v.TRUNK===1,t(v.TRUNK?"open":"closed"))}${tile("mirror",t("mirrors"),"tog:MIRROR_FOLD",v.MIRROR_FOLD===1,t(v.MIRROR_FOLD?"folded":"out"))}</div></div>
+     <div class="panel"><div class="sec" data-t="comfort"></div><div class="tiles" style="grid-template-columns:1fr 1fr">${level("heat",t("shD"),"SEAT_HEAT_DRIVER")}${level("heat",t("shP"),"SEAT_HEAT_PASS")}${level("fan",t("svD"),"SEAT_VENT_DRIVER")}${level("fan",t("svP"),"SEAT_VENT_PASS")}</div>
+       <div class="tiles" style="margin-top:10px">${tile("wheel",t("wheel"),"tog:WHEEL_HEAT",v.WHEEL_HEAT===1)}${tile("defrost",t("dfF"),"tog:DEFROST_FRONT",v.DEFROST_FRONT===1)}${tile("defrost",t("dfR"),"tog:DEFROST_REAR",v.DEFROST_REAR===1)}</div></div>
+     <div class="panel"><div class="sec" data-t="status"></div><div class="kv"><div><span class="lbl" data-t="odo"></span><b>${car.odo.toLocaleString()} km</b></div><div><span class="lbl" data-t="range"></span><b data-b="range"></b></div>
+       <div><span class="lbl" data-t="inside"></span><b>${v.INSIDE_TEMP}°</b></div><div><span class="lbl">${t("outside")}</span><b>${car.out}°</b></div><div><span class="lbl" data-t="v12"></span><b>${v.VOLTAGE_12V} V</b></div><div><span class="lbl" data-t="cons"></span><b>${(v.CONSUMPTION/10).toFixed(1)} kWh/100km</b></div></div>
+       <span class="lbl" style="display:block;margin:12px 0 6px">${t("tyres")} (kPa)</span><div class="tiles" style="grid-template-columns:repeat(4,minmax(0,1fr))">${car.tyres.map((p,i)=>`<div class="chip" style="padding:10px"><span class="lbl" style="display:block">${t(names[i])}</span><b style="display:block;font-size:18px">${p}</b></div>`).join("")}</div></div></div>
+  </div><div style="height:20px"></div></div>`}
+function renderClimate(){
+  const c=car.clim,v=car.v;
+  const temp=(k,lab)=>`<div class="temp grow"><span class="lbl" data-t="${lab}"></span>${btn("up","clim:"+k+"+","",t("warmer"))}<span class="big" style="font-size:64px" data-b="${k}"></span>${btn("down","clim:"+k+"-","",t("cooler"))}</div>`;
+  qs("#p-climate").innerHTML=`<div class="scroll"><div class="hdr"><h1 data-t="climate"></h1>${btn("power","clim:on",c.on?"on":"",t("power"))}</div>
+   <div class="panel"><div class="row">${temp("drv","driver")}<div class="temp grow"><span class="lbl" data-t="fan"></span><div class="row" style="gap:12px">${btn("minus","clim:fan-")}<span class="big" style="font-size:56px" data-b="fan"></span>${btn("plus","clim:fan+")}</div><div style="width:200px">${meter(c.fan/7,"var(--cool)")}</div></div>${temp("pas","passenger")}</div></div>
+   <div class="panel" style="margin-top:14px"><div class="tiles" style="grid-template-columns:repeat(5,minmax(0,1fr))">${tile("ac",t("ac"),"clim:comp",c.comp)}${tile("recirc",t("recirc"),"clim:rec",c.rec)}${tile("thermo",t("auto"),"tog:AC_AUTO",v.AC_AUTO===1)}${tile("defrost",t("dfF"),"tog:DEFROST_FRONT",v.DEFROST_FRONT===1)}${tile("defrost",t("dfR"),"tog:DEFROST_REAR",v.DEFROST_REAR===1)}</div>
+   <div class="tiles" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px">${level("heat",t("shD"),"SEAT_HEAT_DRIVER")}${level("fan",t("svD"),"SEAT_VENT_DRIVER")}${level("fan",t("svP"),"SEAT_VENT_PASS")}${level("heat",t("shP"),"SEAT_HEAT_PASS")}</div></div></div>`}
+function renderPhone(){
+  const linkOn=LS.get("link",true);
+  qs("#p-phone").innerHTML=`<div class="${stage.classList.contains("portrait")?"col":"row"}" style="flex:1;align-items:stretch;gap:14px;min-height:0">
+   <div class="col" style="flex:.9;gap:14px;min-height:0"><div class="hdr" style="margin:0"><h1 data-t="phone"></h1></div>
+    <div class="panel"><div class="col" style="gap:14px"><div class="row"><span style="color:var(--acc)">${I("bt")}</span><div class="col grow"><span class="lbl" data-t="carBt"></span><b style="font-size:18px;font-weight:500">iPhone</b></div><span class="pill">82%</span></div>
+     <div class="tiles" style="grid-template-columns:1fr 1fr">${tile("call",t("calls"),"noop")}${tile("msg",t("messages"),"go:phone")}</div>
+     <div class="row"><span style="color:${linkOn?"var(--ok)":"var(--dim)"}">${I("phone")}</span><div class="col grow"><span class="lbl" data-t="link"></span><b style="font-size:18px;font-weight:500">${t(linkOn?"linkOn":"linkOff")}</b></div></div>
+     ${linkOn?"":`<span class="lbl" style="white-space:normal" data-t="linkSteps"></span>`}
+     ${seg([t("off"),t("on")],linkOn?1:0,"link")}
+     <button class="tile" data-a="simcall" style="min-height:0;flex-direction:row;gap:10px;align-items:center;justify-content:flex-start">${I("call")}<b data-t="simCall"></b></button></div></div></div>
+   <div class="panel" style="flex:1.3;display:flex;flex-direction:column;min-height:0;padding:18px"><div class="row"><div class="sec grow" data-t="msgs"></div>${notices.length?btn("clear","clearall","sm",t("clear")):""}</div>
+    <div class="scroll"><div class="nlist" id="phoneNotices"></div></div></div></div>`;
+  renderNoticeLists()}
+function renderSettings(){
+  const sw=(k,d)=>`<span class="switch ${LS.get(k,d)?"on":""}"></span>`;
+  const step=(k,title,desc)=>{const done=LS.get(k,false);return`<div class="set" data-a="fix:${k}"><span style="color:${done?"var(--ok)":"var(--warm)"}">${I(done?"check":"warn")}</span><div class="grow"><b>${title}</b><span>${desc}</span></div>${done?"":`<span class="pill on">${t("fix")}</span>`}</div>`};
+  qs("#p-settings").innerHTML=`<div class="scroll"><div class="hdr"><h1 data-t="settings"></h1></div><div class="cols">
+   <div class="col"><div class="panel"><div class="sec" data-t="setup"></div>${step("s_overlay",t("s1"),t("st1d"))}${step("s_guard",t("st2"),t("st2d"))}${step("s_notif",t("st3"),t("st3d"))}</div>
+    <div class="panel" data-a="go:themes" style="cursor:pointer" aria-label="${t("themes")}"><div class="row">${I("palette")}<div class="col grow"><span class="lbl" data-t="theme"></span><b style="font-size:18px;font-weight:500">${cur.name}</b></div><span style="color:var(--dim)">${I("chev")}</span></div></div>
+    <div class="panel"><div class="sec" data-t="lang"></div>${seg(["English","ไทย"],lang==="th"?1:0,"lang")}</div></div>
+   <div class="col"><div class="panel"><div class="sec" data-t="behaviour"></div>
+     <div class="set" data-a="pref:p_float"><div class="grow"><b data-t="s1"></b><span data-t="s1d"></span></div>${sw("p_float",true)}</div>
+     <div class="set" data-a="pref:p_guard"><div class="grow"><b data-t="s2"></b><span data-t="s2d"></span></div>${sw("p_guard",true)}</div>
+     <div class="set" data-a="pref:p_auto"><div class="grow"><b data-t="s3"></b><span data-t="s3d"></span></div>${sw("p_auto",true)}</div>
+     <div class="set" data-a="pref:link"><div class="grow"><b data-t="s4"></b><span data-t="s4d"></span></div>${sw("link",true)}</div></div>
+    <div class="panel"><span class="lbl">OpenDrive 0.2</span><span style="display:block;color:var(--dim);margin-top:4px" data-t="about"></span></div></div>
+  </div><div style="height:20px"></div></div>`}
+function renderThemes(){
+  const card=s=>`<div class="th ${s.id===cur.id?"on":""}" data-a="skin:${s.id}" aria-label="${s.name}"><canvas data-prev="${s.id}" width="300" height="169"></canvas><b style="font-family:${s.font==="serif"?"Georgia,serif":s.font==="mono"?"ui-monospace,Menlo,monospace":"inherit"}">${s.name}</b></div>`;
+  qs("#p-themes").innerHTML=`<div class="hdr">${btn("back","go:settings","sm",t("back"))}<h1 data-t="themes"></h1></div><div class="scroll">
+    <div class="sec" data-t="apple"></div><div class="themes">${SKINS.filter(s=>s.apple).map(card).join("")}</div>
+    <div class="sec" style="margin-top:22px" data-t="unique"></div><div class="themes">${SKINS.filter(s=>!s.apple).map(card).join("")}</div><div style="height:20px"></div></div>`;
+  qsa("canvas[data-prev]").forEach(cv=>{const s=SKINS.find(x=>x.id===cv.dataset.prev),x=cv.getContext("2d");paint(x,s,300,169,.5);miniLayout(x,s,300,169)})}
+function miniLayout(x,s,W,H){
+  const p=W*.03,r=(s.corner/28)*W*.035,rr=s.cut?r*.3:r,glass=s.style==="glass"||s.style==="clear";
+  const P=[[p,p,W*.09,H-2*p],[p*2+W*.09,p,W*.42,H-2*p],[p*3+W*.51,p,W-(p*4+W*.51),(H-3*p)/2],[p*3+W*.51,p*2+(H-3*p)/2,W-(p*4+W*.51),(H-3*p)/2]];
+  P.forEach(([a,b,w,h])=>{if(s.style==="brutal"){x.fillStyle="#111";rrect(x,a+3,b+3,w,h,rr);x.fill()}
+    x.fillStyle=glass?rgba(s.panel,Math.min(1,hexA(s.panel)[3]+.12)):rgba(s.panel);rrect(x,a,b,w,h,rr);x.fill();
+    x.strokeStyle=glass?"rgba(255,255,255,.55)":rgba(s.line);x.lineWidth=s.style==="brutal"?2.5:1.2;x.stroke()});
+  const cx=P[1][0]+P[1][2]/2,cy=P[1][1]+P[1][3]*.45,rad=P[1][3]*.28,sw=rad*.16;
+  if(s.gauge==="segment"||s.gauge==="digital"){const n=12,bw=rad*2/n;for(let i=0;i<n;i++){x.fillStyle=i<7?rgba(s.acc):rgba(s.ink,.15);x.fillRect(cx-rad+i*bw,cy+rad*.55,bw*.7,rad*.25)}x.fillStyle=rgba(s.ink,.85);x.fillRect(cx-rad*.45,cy-rad*.45,rad*.9,rad*.55)}
+  else{x.lineWidth=sw;x.lineCap="round";x.strokeStyle=rgba(s.ink,.15);x.beginPath();x.arc(cx,cy,rad,.75*Math.PI,2.25*Math.PI);x.stroke();
+    if(s.gauge==="needle"){x.strokeStyle=rgba(s.warm);x.lineWidth=sw*.6;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+rad*.7,cy-rad*.4);x.stroke()}
+    else{x.strokeStyle=rgba(s.acc);x.beginPath();x.arc(cx,cy,rad,.75*Math.PI,1.7*Math.PI);x.stroke()}}
+  for(let i=0;i<4;i++){x.fillStyle=i?rgba(s.ink,.25):rgba(s.acc);x.beginPath();x.arc(p+W*.045,p+H*(.16+i*.17),W*.025,0,7);x.fill()}
+  P.slice(2).forEach(([a,b,w,h],k)=>{x.fillStyle=rgba(s.ink,.7);rrect(x,a+w*.12,b+h*.3,w*.5,h*.12,3);x.fill();x.fillStyle=rgba(k?s.ok:s.acc);rrect(x,a+w*.12,b+h*.6,w*.7,h*.1,3);x.fill()})}
+
+function renderNoticeLists(){
+  const icon=(n,sz)=>`<div class="ico" style="width:${sz}px;height:${sz}px;border-radius:${sz*.3}px;background:${n.call?"var(--ok)":"var(--acc)"};color:var(--on)">${I(n.call?"call":"msg")}</div>`;
+  const d=qs("#dashNotices");if(d)d.innerHTML=notices.length?notices.slice(0,3).map(n=>`<div class="notice">${icon(n,34)}<div class="grow" style="min-width:0"><b>${n.title}</b><span>${n.text}</span></div></div>`).join(""):`<div style="display:grid;place-items:center;color:var(--dim);height:100%">${t("noMsg")}</div>`;
+  const p=qs("#phoneNotices");if(p)p.innerHTML=notices.length?notices.map(n=>`<div class="ncard"><div class="row">${icon(n,30)}<span class="lbl grow">${n.app} · iPhone</span><span class="lbl">${n.time}</span><span data-a="dismiss:${n.id}" style="color:var(--dim);cursor:pointer;display:flex">${I("close")}</span></div>
+    <b style="display:block;font-size:18px;margin-top:6px">${n.title}</b><p>${n.text}</p>${n.call?`<span class="act yes" data-a="dismiss:${n.id}">${t("answer")}</span><span class="act no" data-a="dismiss:${n.id}">${t("decline")}</span>`:""}</div>`).join(""):`<div style="display:grid;place-items:center;color:var(--dim);padding:60px 0;gap:10px">${I("msg")}<span>${t("noMsg")}</span></div>`}
+let bannerTimer=0;
+function showBanner(n){const b=qs("#banner");
+  b.innerHTML=`<div class="row" style="gap:14px"><div class="ico" style="width:48px;height:48px;border-radius:13px;background:${n.call?"var(--ok)":"var(--acc)"};color:#fff">${I(n.call?"call":"msg")}</div>
+   <div class="col grow"><span class="lbl">${n.app} · iPhone</span><b style="font-size:18px">${n.title}</b><span style="color:var(--dim);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n.text}</span></div>
+   ${n.call?`<span class="act yes" style="margin:0" data-a="dismiss:${n.id}">${t("answer")}</span><span class="act no" style="margin:0" data-a="dismiss:${n.id}">${t("decline")}</span>`:""}${btn("close","hidebanner","sm","Close")}</div>`;
+  b.dataset.a=n.call?"noop":"open-phone";b.classList.add("show");setTimeout(glassAll,60);setTimeout(glassAll,420);clearTimeout(bannerTimer);if(!n.call)bannerTimer=setTimeout(()=>b.classList.remove("show"),7000)}
+
+/* ================================================================ live values */
+const B={drv:()=>car.clim.drv.toFixed(1)+"°",pas:()=>car.clim.pas.toFixed(1)+"°",fan:()=>car.clim.fan,range:()=>car.ev+car.fuelRange+" km"};
+function refresh(){renderPage(page)}
+function liveTick(){
+  simTick();updateGauge();
+  qsa("[data-b]").forEach(e=>e.textContent=B[e.dataset.b]());
+  const b=qs("#bPct");if(b){b.textContent=Math.round(car.battery)+"%";qs("#bMeter").innerHTML=meter(car.battery/100,"var(--ok)");qs("#bRange").textContent=car.ev+" "+t("km")}
+  qsa("#gears b").forEach(e=>{const on=e.dataset.g===car.gear;e.style.color=on?"var(--acc)":"var(--dim)";e.style.opacity=on?1:.6});
+  const mt=qs("#mTitle");if(mt){mt.textContent=media.title;qs("#mArtist").textContent=media.artist;qs("#playBtn").innerHTML=I(media.playing?"pause":"play")}}
+function renderPage(p){
+  ({dash:renderDash,menu:renderMenu,car:renderCar,climate:renderClimate,phone:renderPhone,settings:renderSettings,themes:renderThemes})[p]();
+  texts(qs("#p-"+p));liveTick();glassAll()}
+function go(p){page=p;qsa(".page").forEach(e=>e.classList.toggle("show",e.id==="p-"+p));renderDock();renderPage(p)}
+function renderAll(){go(page)}
+
+/* ================================================================ actions */
+let toastT=0;function toast(m){const e=qs("#toast");e.textContent=m;e.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("show"),1800)}
+function act(a){
+  const [k,x,y]=a.split(":"),c=car.clim;
+  switch(k){
+  case"go":if(x==="menu"&&page==="menu")go("dash");else go(x);break;
+  case"open-phone":qs("#banner").classList.remove("show");go("phone");break;
+  case"app":openApp(x);break;
+  case"pin":dock=dock.includes(x)?dock.filter(d=>d!==x):[...dock,x].slice(-4);LS.set("dock",dock);toast(x+": "+t(dock.includes(x)?"pinned":"unpinned"));renderDock();if(page==="menu")refresh();break;
+  case"play":media.playing=!media.playing;liveTick();break;
+  case"next":media={title:"Wait",artist:"M83",playing:true};liveTick();break;
+  case"prev":media={title:"Midnight City",artist:"M83",playing:true};liveTick();break;
+  case"clim":
+    if(x==="on")c.on=!c.on;else if(x==="comp")c.comp=!c.comp;else if(x==="rec")c.rec=!c.rec;
+    else if(x==="fan+")c.fan=Math.min(7,c.fan+1);else if(x==="fan-")c.fan=Math.max(0,c.fan-1);
+    else{const key=x.slice(0,3),dl=x.endsWith("+")?.5:-.5;c[key]=Math.max(17,Math.min(32,c[key]+dl))}
+    if(/^(drv|pas)/.test(x)||(x.startsWith("fan")&&page==="dash"))liveTick();else refresh();break;
+  case"tog":setV(x,car.v[x]?0:1);break;
+  case"lvl":setV(x,((car.v[x]||0)+1)%4);break;
+  case"set":setV(x,+y);break;
+  case"win":setV(x,+y);break;
+  case"wall":WIN.forEach(w=>car.v[w]=[0,20,100][+x]);refresh();break;
+  case"winq":{const open=WIN.some(w=>car.v[w]>0);WIN.forEach(w=>car.v[w]=open?0:20);refresh();break}
+  case"sun":setV("SUNROOF",[0,50,100][+x]);break;
+  case"skin":applySkin(x);break;
+  case"lang":lang=+x?"th":"en";LS.set("lang",lang);renderAll();break;
+  case"pref":LS.set(x,!LS.get(x,true));refresh();break;
+  case"fix":LS.set(x,true);toast(t("fixToast"));refresh();break;
+  case"link":LS.set("link",!!+x);refresh();break;
+  case"simcall":postNotice({app:"Phone",title:"Mom",text:lang==="th"?"สายเรียกเข้า…":"Incoming call…",call:true});break;
+  case"dismiss":notices=notices.filter(n=>n.id!==x);qs("#banner").classList.remove("show");renderNoticeLists();renderDock();if(page==="phone")refresh();break;
+  case"clearall":notices=[];renderDock();refresh();break;
+  case"hidebanner":qs("#banner").classList.remove("show");break;
+  }}
+let longT=0,longFired=false;
+stage.addEventListener("pointerdown",e=>{const el=e.target.closest("[data-long]");longFired=false;clearTimeout(longT);if(el)longT=setTimeout(()=>{longFired=true;act(el.dataset.long)},550)});
+["pointerup","pointercancel","pointerleave"].forEach(ev=>stage.addEventListener(ev,()=>clearTimeout(longT)));
+stage.addEventListener("contextmenu",e=>e.preventDefault());
+stage.addEventListener("click",e=>{if(longFired){longFired=false;return}if(e.target.closest("input"))return;const el=e.target.closest("[data-a]");if(!el||el.id==="fab")return;e.stopPropagation();act(el.dataset.a)});
+
+/* ---------- another app in front, with the floating Home button ---------- */
+function openApp(n){const a=APPS.find(x=>x[0]===n);qs("#appName").innerHTML=`${appIco(a,40)}<span>${n}</span>`;qs("#appview").style.background=`linear-gradient(160deg,${a[3]},#0b0b0f 70%)`;
+  qs("#appBody").textContent=t("demoApp");qs("#appview").classList.add("show");qs("#fab").style.display=LS.get("p_float",true)?"grid":"none"}
+const fab=qs("#fab");fab.innerHTML=`<svg viewBox="0 0 24 24"><path fill="#fff" d="M10.6 3.2a2.2 2.2 0 0 1 2.8 0l6.8 5.6c.5.4.8 1 .8 1.7V19a2 2 0 0 1-2 2h-3.6a1 1 0 0 1-1-1v-4.6a1 1 0 0 0-1-1h-2.8a1 1 0 0 0-1 1V20a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2v-8.5c0-.7.3-1.3.8-1.7z"/></svg>`;
+{let sx,sy,ox,oy,moved=false,down=false;const pos=LS.get("fab",[30,300]);fab.style.left=pos[0]+"px";fab.style.top=pos[1]+"px";
+fab.addEventListener("pointerdown",e=>{down=true;moved=false;sx=e.clientX;sy=e.clientY;ox=fab.offsetLeft;oy=fab.offsetTop;try{fab.setPointerCapture(e.pointerId)}catch(_){}fab.style.transform="scale(.9)"});
+fab.addEventListener("pointermove",e=>{if(!down)return;const dx=(e.clientX-sx)/scale,dy=(e.clientY-sy)/scale;if(Math.abs(dx)+Math.abs(dy)>8)moved=true;if(moved){fab.style.left=Math.max(0,Math.min(stage.offsetWidth-68,ox+dx))+"px";fab.style.top=Math.max(0,Math.min(stage.offsetHeight-68,oy+dy))+"px"}});
+fab.addEventListener("pointerup",()=>{if(!down)return;down=false;fab.style.transform="";if(moved)LS.set("fab",[fab.offsetLeft,fab.offsetTop]);else{qs("#appview").classList.remove("show");go("menu")}});}
+
+/* ================================================================ fit the car screen to this device */
+let scale=1;
+function fit(){
+  const vw=innerWidth,vh=innerHeight,portrait=stage.classList.contains("portrait"),W=portrait?720:1280,H=portrait?1280:720;
+  scale=Math.min(vw/W,vh/H);stage.style.transform=`translate(${(vw-W*scale)/2}px,${(vh-H*scale)/2}px) scale(${scale})`}
+qs("#rot").onclick=()=>{const p=stage.classList.toggle("portrait");qs("#rot").textContent=p?"⟲ Landscape":"⟲ Portrait";LS.set("portrait",p);fit();drawWall();renderAll()};
+addEventListener("resize",()=>{fit();glassAll()});
+document.addEventListener("scroll",()=>glassAll(),true);
+new ResizeObserver(()=>glassAll()).observe(document.getElementById("content"));
+
+/* ================================================================ start */
+if(LS.get("portrait",innerHeight>innerWidth)){stage.classList.add("portrait");qs("#rot").textContent="⟲ Landscape"}
+fit();
+applySkin(LS.get("skin","glass-dark"));
+setInterval(liveTick,500);setInterval(tickClock,5000);
+setTimeout(()=>postNotice({app:"LINE",title:"Nok",text:lang==="th"?"เจอกันที่ร้านกาแฟนะ ☕️":"See you at the café ☕️"},false),300);
+setTimeout(()=>postNotice({app:"Messages",title:"Mom",text:lang==="th"?"ถึงไหนแล้ว? กินข้าวเย็นหนึ่งทุ่มนะ":"Are you on the way? Dinner is at 7"}),3500);
 </script>
 </body>
 </html>
