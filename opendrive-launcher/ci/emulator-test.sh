@@ -99,6 +99,7 @@ tapScroll() { # tap a label, scrolling the page down if it is not on screen yet
 # the welcome screen, as when the car starts
 adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity --ez welcome true
 shot 17-welcome 2
+shot 17b-welcome-later 0.8
 sleep 4
 # door screen and reverse camera, tried from Settings (in the car: the doors and the R gear trigger them)
 adb shell pm grant $PKG android.permission.CAMERA

@@ -73,7 +73,7 @@ private fun Broadcasts(vararg actions: String, onReceive: (Intent) -> Unit) {
 @Composable
 private fun SwitchRow(title: String, desc: String?, on: Boolean, enabled: Boolean = true, set: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().alpha(if (enabled) 1f else .5f).clickable(enabled = enabled) { set(!on) }.padding(vertical = 8.dp),
+        Modifier.fillMaxWidth().clickable(enabled = enabled) { set(!on) }.padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -82,7 +82,11 @@ private fun SwitchRow(title: String, desc: String?, on: Boolean, enabled: Boolea
         }
         Switch(
             on, { set(it) }, enabled = enabled,
-            colors = SwitchDefaults.colors(checkedTrackColor = C.Accent, checkedThumbColor = C.OnAccent, uncheckedTrackColor = C.Button, uncheckedBorderColor = C.Line),
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = C.Accent, checkedThumbColor = C.OnAccent, uncheckedTrackColor = C.Button, uncheckedBorderColor = C.Line,
+                // Wi-Fi on Android 10+: shown as it is, but only the system can change it
+                disabledCheckedTrackColor = C.Accent.copy(alpha = .6f), disabledCheckedThumbColor = C.OnAccent,
+            ),
         )
     }
 }
@@ -165,15 +169,13 @@ fun WifiScreen(a: Actions) {
                     Pill(stringResource(R.string.refresh), Modifier.clickable { Wifi.scan(ctx) })
                 }
                 if (nets.isEmpty()) Text(stringResource(R.string.searching), color = C.Dim, style = MaterialTheme.typography.bodyLarge)
-                nets.forEach { n ->
-                    val isCurrent = n.ssid == current
+                nets.filter { it.ssid != current }.forEach { n ->
                     ListRow(
                         Ic.Wifi, n.ssid,
-                        when { isCurrent -> stringResource(R.string.connected); n.saved -> stringResource(R.string.saved); else -> null },
+                        if (n.saved) stringResource(R.string.saved) else null,
                         iconAlpha = .35f + .65f * n.level / 3f,
                         trailing = { if (n.secure) Icon(Ic.Lock, null, Modifier.size(18.dp), tint = C.Dim) },
                     ) {
-                        if (isCurrent) return@ListRow
                         if (n.secure && !n.saved) ask = n else Wifi.connect(ctx, n.ssid, null)?.let(a::open)
                     }
                 }
