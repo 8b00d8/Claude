@@ -169,7 +169,35 @@ svg.f{fill:currentColor;stroke:none}
 #fab svg{width:30px;height:30px}
 #toast{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);background:rgba(20,20,24,.92);color:#fff;padding:12px 22px;border-radius:99px;font-size:16px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:40;font-family:-apple-system,system-ui,sans-serif}
 #toast.show{opacity:1}
-#rot{position:fixed;right:calc(8px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));opacity:.8;z-index:50;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:8px 14px;font-size:13px;font-family:-apple-system,system-ui,sans-serif;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));z-index:50;display:flex;align-items:center;gap:2px;padding:4px;border-radius:99px;
+  background:rgba(18,18,24,.72);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);box-shadow:0 6px 24px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.14);
+  font-family:-apple-system,system-ui,sans-serif;color:#fff;transition:opacity .3s}
+#bar.top{bottom:auto;top:calc(8px + env(safe-area-inset-top))}
+#bar button{height:36px;min-width:36px;padding:0 10px;border-radius:99px;font-size:15px;font-weight:600;display:grid;place-items:center}
+#bar button:active{background:rgba(255,255,255,.15)}
+#bar button.on{background:#0a84ff}
+#barName{font-size:14px;font-weight:600;min-width:128px;text-align:center;white-space:nowrap;padding:0 4px}
+#gallery{position:fixed;inset:0;z-index:60;overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(120% 60% at 50% 0%,#1d2340 0%,#0a0a10 60%);color:#fff;
+  font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding:calc(24px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left))}
+#gallery.hide{display:none}
+#gallery header{max-width:1100px;margin:0 auto 8px}
+#gallery h1{font-size:34px;font-weight:700;letter-spacing:-.02em;flex:none}
+#gallery header p{font-size:16px;color:rgba(255,255,255,.65);margin-top:6px;line-height:1.4;max-width:560px}
+.gbtns{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.gbtns button{height:44px;padding:0 20px;border-radius:99px;font-size:16px;font-weight:600;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.gbtns button.main{background:#0a84ff;box-shadow:none}
+#gallery h2{max-width:1100px;margin:26px auto 12px;font-size:20px;font-weight:600}
+#gallery h2 small{display:block;font-size:14px;font-weight:400;color:rgba(255,255,255,.55);margin-top:3px}
+.gg{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.gc{cursor:pointer;transition:transform .15s}
+.gc:active{transform:scale(.97)}
+.gc img{width:100%;aspect-ratio:16/9;display:block;border-radius:16px;object-fit:cover;background:#222;box-shadow:0 8px 28px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.1)}
+.gc div{display:flex;align-items:center;gap:8px;margin-top:9px;padding:0 2px}
+.gc b{font-size:16px;font-weight:600;flex:1}
+.gc i{width:12px;height:12px;border-radius:50%;flex:none}
+.gc span{font-size:13px;color:rgba(255,255,255,.5)}
+#gallery footer{max-width:1100px;margin:30px auto 0;font-size:13px;color:rgba(255,255,255,.4);line-height:1.5}
+.shot #bar,.shot #gallery{display:none!important}
 </style>
 </head>
 <body>
@@ -191,7 +219,9 @@ svg.f{fill:currentColor;stroke:none}
   <div id="appview"><div class="bar" id="appName"></div><div class="body" id="appBody"></div><div id="fab" aria-label="Home"></div></div>
   <div id="toast"></div>
 </div></div>
-<button id="rot">⟲ Portrait</button>
+<div id="bar"><button data-k="grid" aria-label="All themes">☷</button><button data-k="prev" aria-label="Previous theme">‹</button><span id="barName"></span><button data-k="next" aria-label="Next theme">›</button><button data-k="play" aria-label="Tour">▶</button><button data-k="rot" aria-label="Rotate">⟲</button></div>
+<div id="gallery"><header><h1>OpenDrive</h1><p id="gSub"></p><div class="gbtns"><button class="main" id="gTour"></button><button id="gLang"></button></div></header>
+<h2 id="gH1"></h2><div class="gg" id="ggApple"></div><h2 id="gH2"></h2><div class="gg" id="ggUnique"></div><footer id="gFoot"></footer></div>
 <script>
 const SKINS = [{"id":"glass-dark","name":"Liquid Glass Dark","apple":1,"light":0,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#0b1a3a","#3a1c71","#0f5c63","#6b2f8f"],"bg":"#05070d","panel":"#1c1c2459","line":"#ffffff38","ink":"#ffffff","dim":"#ebebf599","acc":"#0a84ff","on":"#ffffff","warm":"#ff453a","cool":"#64d2ff","ok":"#30d158"},{"id":"glass-light","name":"Liquid Glass Light","apple":1,"light":1,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#a8c8ff","#ffc8e4","#c9f2e1","#fff0b3"],"bg":"#eef1f8","panel":"#ffffff70","line":"#ffffffb0","ink":"#1c1c1e","dim":"#3c3c43a0","acc":"#007aff","on":"#ffffff","warm":"#ff3b30","cool":"#32ade6","ok":"#34c759"},{"id":"clear","name":"Clear Glass","apple":1,"light":0,"style":"clear","corner":30,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":2,"border":1,"wall":"mesh","wc":["#ff6b3d","#ff2e93","#6a3dff","#00c2ff"],"bg":"#1a0a2e","panel":"#ffffff12","line":"#ffffff66","ink":"#ffffff","dim":"#ffffffc0","acc":"#ffffff","on":"#111111","warm":"#ff453a","cool":"#64d2ff","ok":"#30d158"},{"id":"tinted","name":"Tinted Glass","apple":1,"light":0,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#0d2b45","#1f6f8b","#0b3d2e","#2c1a4d"],"bg":"#06121c","panel":"#0a84ff30","line":"#8fc7ff52","ink":"#ffffff","dim":"#d6e6ffa6","acc":"#64d2ff","on":"#00182a","warm":"#ff453a","cool":"#64d2ff","ok":"#30d158"},{"id":"sunset-glass","name":"Sunset Glass","apple":1,"light":0,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#ff7e3d","#c2185b","#4a148c","#ffb74d"],"bg":"#1a0710","panel":"#2a0f1a4a","line":"#ffd2b852","ink":"#ffffff","dim":"#ffe6dcb8","acc":"#ff9f0a","on":"#1a0a00","warm":"#ff453a","cool":"#64d2ff","ok":"#30d158"},{"id":"ocean-glass","name":"Ocean Glass","apple":1,"light":0,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#003b5c","#00838f","#1a237e","#26c6da"],"bg":"#02141c","panel":"#00222e4a","line":"#b2ebf252","ink":"#ffffff","dim":"#d8f6ffb3","acc":"#5ac8fa","on":"#00202c","warm":"#ff453a","cool":"#5ac8fa","ok":"#30d158"},{"id":"graphite-glass","name":"Graphite Glass","apple":1,"light":0,"style":"glass","corner":26,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#2b2b30","#55555f","#17171a","#7a7a86"],"bg":"#0e0e10","panel":"#1c1c1e66","line":"#ffffff2e","ink":"#f5f5f7","dim":"#ebebf599","acc":"#ff9f0a","on":"#000000","warm":"#ff453a","cool":"#64d2ff","ok":"#30d158"},{"id":"starlight-glass","name":"Starlight Glass","apple":1,"light":1,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#f7e7ce","#e3cba8","#fff6e9","#d4b996"],"bg":"#f4ede2","panel":"#fffaf27a","line":"#ffffffb8","ink":"#2b2620","dim":"#2b2620a0","acc":"#b07d3a","on":"#ffffff","warm":"#c8553d","cool":"#3d84a8","ok":"#3a9a4a"},{"id":"lavender-glass","name":"Lavender Glass","apple":1,"light":1,"style":"glass","corner":30,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#c7b8ff","#ffc6e8","#b8e1ff","#e8d9ff"],"bg":"#f1eefc","panel":"#ffffff66","line":"#ffffffaa","ink":"#241a3d","dim":"#241a3da0","acc":"#7c5cff","on":"#ffffff","warm":"#ec5b7a","cool":"#3fa7e0","ok":"#34c759"},{"id":"midnight-glass","name":"Midnight Glass","apple":1,"light":0,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#050b24","#1b2a6b","#0b1440","#3a2a7a"],"bg":"#03061a","panel":"#0b10264a","line":"#aab8ff38","ink":"#ffffff","dim":"#d0d8ffa6","acc":"#6ea8ff","on":"#06101f","warm":"#ff6b6b","cool":"#6ea8ff","ok":"#4cd98a"},{"id":"synthwave","name":"Synthwave","apple":0,"light":0,"style":"outline","corner":6,"cut":0,"font":"sans","gauge":"segment","caps":1,"glow":1,"border":1.5,"wall":"synth","wc":["#140024","#2b0a4a","#ff2bd6","#00e5ff"],"bg":"#0d0019","panel":"#1a0633b8","line":"#ff2bd6","ink":"#fdf0ff","dim":"#c99be0","acc":"#00e5ff","on":"#001018","warm":"#ff2bd6","cool":"#00e5ff","ok":"#7dff7a"},{"id":"carbon","name":"Carbon Racing","apple":0,"light":0,"style":"solid","corner":12,"cut":1,"font":"sans","gauge":"needle","caps":1,"glow":0,"border":1,"wall":"carbon","wc":["#0b0b0b","#1c1c1c"],"bg":"#0b0b0b","panel":"#141414eb","line":"#ff2d2d66","ink":"#ffffff","dim":"#9c9c9c","acc":"#ff2d2d","on":"#ffffff","warm":"#ff2d2d","cool":"#4fc3f7","ok":"#2ee66b"},{"id":"luxe","name":"Grand Tourer","apple":0,"light":0,"style":"solid","corner":18,"cut":0,"font":"serif","gauge":"needle","caps":0,"glow":0,"border":1,"wall":"vignette","wc":["#1a2238","#0a0f1c"],"bg":"#0a0f1c","panel":"#141b2ee8","line":"#c9a96e66","ink":"#f4ecdf","dim":"#b3a68c","acc":"#c9a96e","on":"#1a1206","warm":"#e07a5f","cool":"#8fb8de","ok":"#9cc59a"},{"id":"terminal","name":"Terminal","apple":0,"light":0,"style":"outline","corner":0,"cut":0,"font":"mono","gauge":"digital","caps":1,"glow":1,"border":1,"wall":"scan","wc":["#020802","#041204"],"bg":"#020802","panel":"#03100580","line":"#33ff6680","ink":"#7dff9a","dim":"#3fa858","acc":"#33ff66","on":"#001a06","warm":"#ffb000","cool":"#33ffcc","ok":"#33ff66"},{"id":"paper","name":"Paper","apple":0,"light":1,"style":"outline","corner":4,"cut":0,"font":"serif","gauge":"digital","caps":0,"glow":0,"border":2,"wall":"paper","wc":["#f3efe6","#e6dfcf"],"bg":"#f3efe6","panel":"#fbf8f1","line":"#1a1a1a","ink":"#111111","dim":"#5c5850","acc":"#111111","on":"#f3efe6","warm":"#b3261e","cool":"#1d4e89","ok":"#2e6b30"},{"id":"aurora","name":"Aurora","apple":0,"light":0,"style":"solid","corner":36,"cut":0,"font":"sans","gauge":"ring","caps":0,"glow":0,"border":1,"wall":"aurora","wc":["#04060f","#00ffa3","#7b2ff7","#00b3ff"],"bg":"#04060f","panel":"#0b0f1fb0","line":"#ffffff1c","ink":"#eefcff","dim":"#9fb7c9","acc":"#00ffa3","on":"#00140c","warm":"#ff6ec7","cool":"#00b3ff","ok":"#00ffa3"},{"id":"lcd","name":"Retro LCD","apple":0,"light":0,"style":"solid","corner":8,"cut":0,"font":"mono","gauge":"segment","caps":1,"glow":1,"border":1,"wall":"dots","wc":["#120b02","#221705"],"bg":"#120b02","panel":"#1a1205e8","line":"#ffb00047","ink":"#ffb000","dim":"#a06e00","acc":"#ffb000","on":"#1a1000","warm":"#ff5a1f","cool":"#ffd36b","ok":"#ffb000"},{"id":"hud","name":"Cyber HUD","apple":0,"light":0,"style":"hud","corner":16,"cut":1,"font":"mono","gauge":"digital","caps":1,"glow":1,"border":1,"wall":"hex","wc":["#03141a","#06262e"],"bg":"#03141a","panel":"#0421299c","line":"#00e5ff7a","ink":"#d9fbff","dim":"#5fb3c4","acc":"#00e5ff","on":"#00161c","warm":"#ff3d6e","cool":"#00e5ff","ok":"#3dffb5"},{"id":"pop","name":"Candy Pop","apple":0,"light":1,"style":"brutal","corner":18,"cut":0,"font":"sans","gauge":"ring","caps":0,"glow":0,"border":3,"wall":"confetti","wc":["#fff3b0","#ff7ac6","#5ad1ff","#7dff9a"],"bg":"#fff3b0","panel":"#ffffff","line":"#111111","ink":"#111111","dim":"#4a4a4a","acc":"#ff3ea5","on":"#ffffff","warm":"#ff4d4d","cool":"#2f9bff","ok":"#1fbf5b"},{"id":"evergreen","name":"Evergreen","apple":0,"light":0,"style":"solid","corner":28,"cut":0,"font":"serif","gauge":"ring","caps":0,"glow":0,"border":1,"wall":"topo","wc":["#0b1a12","#13301f","#2e5e3e"],"bg":"#0b1a12","panel":"#10241ad9","line":"#a8d5a038","ink":"#eef7ea","dim":"#9fbca3","acc":"#9be07a","on":"#0b1a0f","warm":"#f2a65a","cool":"#7cc8d8","ok":"#9be07a"}];
 
@@ -223,7 +253,8 @@ const T={en:{},th:{}};
 ["finish","Finish setup","ตั้งค่าให้เสร็จ"],["left","left","ขั้นที่เหลือ"],["fix","Fix","ตั้งค่า"],
 ["fixToast","In the car this opens the Android setting","ในรถจะเปิดหน้าตั้งค่าของ Android ให้"],["about","OpenDrive is open source (MIT). Not affiliated with BYD or Apple. This page is a preview with simulated car data.","OpenDrive เป็นโอเพนซอร์ส (MIT) ไม่เกี่ยวข้องกับ BYD หรือ Apple หน้านี้เป็นตัวอย่างที่ใช้ข้อมูลรถจำลอง"],
 ["st1d","Allow “Display over other apps”","อนุญาต “แสดงทับแอปอื่น”"],["st2","Replace the stock home screen","แทนที่หน้าจอหลักเดิม"],["st2d","Turn on OpenDrive under Accessibility","เปิด OpenDrive ในเมนูการช่วยเหลือพิเศษ"],
-["st3","Messages, calls and music","ข้อความ สายเรียกเข้า และเพลง"],["st3d","Allow notification access","อนุญาตการเข้าถึงการแจ้งเตือน"],["pinned","added to the dock","เพิ่มที่แถบด้านข้างแล้ว"],["unpinned","removed from the dock","นำออกจากแถบด้านข้างแล้ว"],
+["st3","Messages, calls and music","ข้อความ สายเรียกเข้า และเพลง"],["st3d","Allow notification access","อนุญาตการเข้าถึงการแจ้งเตือน"],["gSub","20 themes for the BYD Seal 05 screen. Tap a theme to try it: everything on the screen works.","20 ธีมสำหรับหน้าจอ BYD Seal 05 แตะธีมเพื่อลองใช้ได้ทุกปุ่มบนหน้าจอ"],["gTour","▶  Play the tour","▶  ดูทุกธีมอัตโนมัติ"],["gTry","Tap to try","แตะเพื่อลอง"],["gAppleSub","Real refraction, like iOS 26","กระจกหักเหแสงจริง แบบ iOS 26"],["gUniqueSub","Each one has its own style","แต่ละธีมมีสไตล์ของตัวเอง"],["gFoot","Tip: turn the phone sideways for the full car-screen view. Use ‹ › at the bottom to flip through themes and ☷ to come back here. The car data on this page is simulated.","เคล็ดลับ: หมุนโทรศัพท์แนวนอนเพื่อดูแบบเต็มจอรถ ใช้ ‹ › ด้านล่างเพื่อเปลี่ยนธีม และ ☷ เพื่อกลับมาหน้านี้ ข้อมูลรถในหน้านี้เป็นข้อมูลจำลอง"],
+["pinned","added to the dock","เพิ่มที่แถบด้านข้างแล้ว"],["unpinned","removed from the dock","นำออกจากแถบด้านข้างแล้ว"],
 ].forEach(([k,e,th])=>{T.en[k]=e;T.th[k]=th});
 const LS={get:(k,d)=>{try{const v=localStorage.getItem("od2."+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem("od2."+k,JSON.stringify(v))}catch(e){}}};
 let lang=LS.get("lang","en");
@@ -260,7 +291,8 @@ const car={speed:0,gear:"D",battery:78,ev:98,fuel:64,fuelRange:610,odo:12480,out
 const WIN=["WINDOW_FL","WINDOW_FR","WINDOW_RL","WINDOW_RR"];
 const PARKED_ONLY=["TRUNK","MIRROR_FOLD"];
 const t0=Date.now();
-function simTick(){const s=(Date.now()-t0)/1000;car.speed=Math.max(0,55+40*Math.sin(s/9)+12*Math.sin(s/2.3));car.gear=car.speed<1?"P":"D";car.battery=Math.max(5,car.battery-car.speed/2e6);car.ev=Math.round(car.battery*1.25)}
+const SHOT=/[?&]shot/.test(location.search);if(SHOT)document.documentElement.classList.add("shot");
+function simTick(){const s=SHOT?7:(Date.now()-t0)/1000;car.speed=Math.max(0,55+40*Math.sin(s/9)+12*Math.sin(s/2.3));car.gear=car.speed<1?"P":"D";car.battery=Math.max(5,car.battery-car.speed/2e6);car.ev=Math.round(car.battery*1.25)}
 function setV(k,v){if(PARKED_ONLY.includes(k)&&car.speed>=1){toast(t("notDriving"));return}car.v[k]=v;refresh()}
 let media={title:"Midnight City",artist:"M83",playing:true};
 let notices=[];
@@ -606,8 +638,8 @@ function act(a){
   case"wall":WIN.forEach(w=>car.v[w]=[0,20,100][+x]);refresh();break;
   case"winq":{const open=WIN.some(w=>car.v[w]>0);WIN.forEach(w=>car.v[w]=open?0:20);refresh();break}
   case"sun":setV("SUNROOF",[0,50,100][+x]);break;
-  case"skin":applySkin(x);break;
-  case"lang":lang=+x?"th":"en";LS.set("lang",lang);renderAll();break;
+  case"skin":applySkin(x);placeBar();break;
+  case"lang":lang=+x?"th":"en";LS.set("lang",lang);renderAll();renderGallery();break;
   case"pref":LS.set(x,!LS.get(x,true));refresh();break;
   case"fix":LS.set(x,true);toast(t("fixToast"));refresh();break;
   case"link":LS.set("link",!!+x);refresh();break;
@@ -636,18 +668,42 @@ let scale=1;
 function fit(){
   const vw=innerWidth,vh=innerHeight,portrait=stage.classList.contains("portrait"),W=portrait?720:1280,H=portrait?1280:720;
   scale=Math.min(vw/W,vh/H);stage.style.transform=`translate(${(vw-W*scale)/2}px,${(vh-H*scale)/2}px) scale(${scale})`}
-qs("#rot").onclick=()=>{const p=stage.classList.toggle("portrait");qs("#rot").textContent=p?"⟲ Landscape":"⟲ Portrait";LS.set("portrait",p);fit();drawWall();renderAll()};
+function rotate(){const p=stage.classList.toggle("portrait");LS.set("portrait",p);fit();drawWall();renderAll();placeBar()}
 addEventListener("resize",()=>{fit();glassAll()});
 document.addEventListener("scroll",()=>glassAll(),true);
 new ResizeObserver(()=>glassAll()).observe(document.getElementById("content"));
 
 /* ================================================================ start */
-if(LS.get("portrait",innerHeight>innerWidth)){stage.classList.add("portrait");qs("#rot").textContent="⟲ Landscape"}
+if(!SHOT&&LS.get("portrait",innerHeight>innerWidth))stage.classList.add("portrait");
 fit();
 applySkin(LS.get("skin","glass-dark"));
 setInterval(liveTick,500);setInterval(tickClock,5000);
 setTimeout(()=>postNotice({app:"LINE",title:"Nok",text:lang==="th"?"เจอกันที่ร้านกาแฟนะ ☕️":"See you at the café ☕️"},false),300);
-setTimeout(()=>postNotice({app:"Messages",title:"Mom",text:lang==="th"?"ถึงไหนแล้ว? กินข้าวเย็นหนึ่งทุ่มนะ":"Are you on the way? Dinner is at 7"}),3500);
+let greeted=SHOT;
+function greet(){if(greeted)return;greeted=true;setTimeout(()=>postNotice({app:"Messages",title:"Mom",text:lang==="th"?"ถึงไหนแล้ว? กินข้าวเย็นหนึ่งทุ่มนะ":"Are you on the way? Dinner is at 7"}),2500)}
+
+/* ================================================================ gallery of all themes + theme bar */
+const gal=qs("#gallery"),bar=qs("#bar");let tourT=0;
+function renderGallery(){
+  qs("#gSub").textContent=t("gSub");qs("#gTour").textContent=t("gTour");qs("#gLang").textContent=lang==="th"?"English":"ไทย";
+  qs("#gH1").innerHTML=`${t("apple")}<small>${t("gAppleSub")}</small>`;qs("#gH2").innerHTML=`${t("unique")}<small>${t("gUniqueSub")}</small>`;qs("#gFoot").textContent=t("gFoot");
+  const card=s=>`<div class="gc" data-skin="${s.id}"><img src="themes/${s.id}.jpg" alt="${s.name}" loading="lazy"><div><i style="background:${rgba(s.acc)}"></i><b>${s.name}</b><span>${t("gTry")} ›</span></div></div>`;
+  qs("#ggApple").innerHTML=SKINS.filter(s=>s.apple).map(card).join("");qs("#ggUnique").innerHTML=SKINS.filter(s=>!s.apple).map(card).join("")}
+function placeBar(){bar.classList.toggle("top",stage.classList.contains("portrait"));qs("#barName").textContent=cur?cur.name:""}
+function showGallery(){stopTour();gal.classList.remove("hide");gal.scrollTop=0;document.querySelector("meta[name=theme-color]").content="#0a0a10"}
+function openTheme(id){gal.classList.add("hide");qs("#appview").classList.remove("show");if(page==="themes")page="dash";applySkin(id);placeBar();greet()}
+function step(d){const i=SKINS.findIndex(s=>s.id===cur.id);openTheme(SKINS[(i+d+SKINS.length)%SKINS.length].id)}
+function stopTour(){clearInterval(tourT);tourT=0;bar.querySelector('[data-k=play]').classList.remove("on");bar.querySelector('[data-k=play]').textContent="▶"}
+function startTour(){stopTour();bar.querySelector('[data-k=play]').classList.add("on");bar.querySelector('[data-k=play]').textContent="❚❚";tourT=setInterval(()=>step(1),4500)}
+gal.addEventListener("click",e=>{const c=e.target.closest(".gc");if(c){openTheme(c.dataset.skin);return}
+  if(e.target.closest("#gTour")){openTheme(SKINS[0].id);startTour()}
+  if(e.target.closest("#gLang")){lang=lang==="th"?"en":"th";LS.set("lang",lang);renderGallery();renderAll()}});
+bar.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;
+  if(k==="grid")showGallery();else if(k==="prev"){stopTour();step(-1)}else if(k==="next"){stopTour();step(1)}
+  else if(k==="play"){tourT?stopTour():(step(1),startTour())}else if(k==="rot")rotate()});
+stage.addEventListener("pointerdown",()=>{if(tourT)stopTour()},true);
+renderGallery();placeBar();
+if(SHOT)gal.classList.add("hide");else document.querySelector("meta[name=theme-color]").content="#0a0a10";
 </script>
 </body>
 </html>
