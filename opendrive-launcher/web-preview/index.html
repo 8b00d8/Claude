@@ -143,6 +143,19 @@ svg.f{fill:currentColor;stroke:none}
 .wins .row b{font-size:15px;font-weight:500}
 .temp{display:flex;flex-direction:column;align-items:center;gap:8px}
 .nlist{display:flex;flex-direction:column;gap:10px}
+.li{display:flex;align-items:center;gap:14px;padding:11px 6px;border-radius:calc(var(--r)*.5);cursor:pointer;min-width:0}
+.li:active{background:var(--btn)}.li>svg{color:var(--acc);flex:none}.li b{display:block;font-size:17px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li small{display:block;font-size:14px;color:var(--dim)}
+.slider{position:relative;height:36px;flex:1;cursor:pointer;touch-action:none;min-width:0}
+.slider i{position:absolute;left:0;right:0;top:14px;height:8px;border-radius:4px;background:var(--btn)}
+.slider u{position:absolute;left:0;top:14px;height:8px;border-radius:4px;background:var(--acc)}
+.slider s{position:absolute;top:5px;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.35)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:8px;flex:1;min-height:0}
+.key{display:grid;place-items:center;background:var(--btn);border-radius:calc(var(--r)*.5);font-size:28px;font-weight:500;cursor:pointer;user-select:none;-webkit-user-select:none}
+.key:active{transform:scale(.95)}
+.callb{display:flex;align-items:center;justify-content:center;gap:10px;height:54px;border-radius:27px;background:var(--ok);color:#fff;font-size:18px;font-weight:600;cursor:pointer;margin-top:10px;flex:none}
+.dlg{position:absolute;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:30}
+.dlg .panel{width:440px;background:var(--bg);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.dlg input{width:100%;font:inherit;font-size:20px;color:var(--ink);background:var(--btn);border:0;border-radius:calc(var(--r)*.5);padding:14px;margin:8px 0 16px;outline:none}
 .ncard{border-radius:calc(var(--r)*.6);background:var(--btn);padding:14px}
 .ncard p{font-size:17px;margin-top:4px;line-height:1.3}
 .act{display:inline-flex;padding:10px 18px;border-radius:99px;background:var(--btn);font-weight:500;margin:10px 10px 0 0;cursor:pointer;white-space:nowrap}
@@ -255,6 +268,9 @@ svg.f{fill:currentColor;stroke:none}
       <section class="page" id="p-phone"></section>
       <section class="page" id="p-settings"></section>
       <section class="page" id="p-themes"></section>
+      <section class="page" id="p-wifi"></section>
+      <section class="page" id="p-bt"></section>
+      <section class="page" id="p-sound"></section>
     </main>
   </div>
   <div id="banner" class="panel"></div>
@@ -310,7 +326,15 @@ const T={};
 ["sw1","Welcome screen"],["sw1d","A short animation in your theme when the car starts"],["sw2","Door screen"],["sw2d","Shows which door, the boot or the bonnet is open"],
 ["sw3","Rear camera in reverse"],["sw3d","Shows the rear camera with guide lines while in R"],["try1","Show welcome screen"],["try2","Show door screen"],["try3","Show reverse camera"],
 ["tryDoors","Try it: open a door"],["close","Close"],
-["pinned","added to the dock"],["unpinned","removed from the dock"],
+["pinned","added to the dock"],
+["wifi","Wi-Fi"],["bt","Bluetooth"],["sound","Sound & display"],["wifiSub","Networks and hotspots"],["btSub","Pair and manage phones and devices"],["soundSub","Volume and screen brightness"],
+["networks","Networks"],["connected","Connected"],["saved","Saved"],["connecting","Connecting…"],["password","Password"],["connect","Connect"],["cancel","Cancel"],["refresh","Refresh"],
+["btDesc","For your phone, headphones and the iPhone link"],["myDevices","My devices"],["otherDevices","Other devices"],["searchBt","Search"],["searching","Searching…"],["forget","Forget"],["tapPair","Tap to pair"],
+["btHint","Tap Search, then put your phone or device in pairing mode."],["paired","paired"],
+["volume","Volume"],["vMedia","Media & navigation"],["vCalls","Calls"],["vRing","Ringtone"],["vAlerts","Alerts"],["display","Display"],["autoBright","Automatic brightness"],["brightness","Brightness"],
+["keypad","Keypad"],["recents","Recents"],["contacts","Contacts"],["call","Call"],["calling","Calling"],["missed","Missed"],["searchContacts","Search contacts"],["btDevices","Bluetooth devices"],
+["rset","Use OpenDrive's settings"],["rsetd","When the car's settings app opens, show OpenDrive's own Wi-Fi, Bluetooth, sound and settings pages instead"],
+["sysSet","Open the car's own settings"],["sysToast","In the car this opens BYD's settings for 10 minutes"],["replaced","The car's settings open in OpenDrive"],["unpinned","removed from the dock"],
 ].forEach(([k,e])=>{T[k]=e});
 const LS={get:(k,d)=>{try{const v=localStorage.getItem("od2."+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem("od2."+k,JSON.stringify(v))}catch(e){}}};
 const t=k=>T[k]||k;
@@ -327,6 +351,9 @@ wheel:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM3
 recirc:"M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4",power:"M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0",plus:"M12 5v14M5 12h14",minus:"M5 12h14",
 bolt:"M13 2 4 14h7l-1 8 9-12h-7z",fuel:"M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 8l3 3v6a1.5 1.5 0 0 0 3 0V9l-3-3",msg:"M4 5h16v11H9l-5 4z",
 call:"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2",bell:"M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",bt:"M7 7l10 10-5 4V3l5 4L7 17",
+wifi:"M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M12 19.5h.01",dial:"M6 5h.01M12 5h.01M18 5h.01M6 11h.01M12 11h.01M18 11h.01M6 17h.01M12 17h.01M18 17h.01M12 22h.01",
+hist:"M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2",person:"M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21a8 8 0 0 1 16 0",vol:"M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11",
+bright:"M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",del:"M9 5h11v14H9l-6-7zM12 9l5 6M17 9l-5 6",
 search:"M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3",close:"M6 6l12 12M18 6 6 18",chev:"M9 6l6 6-6 6",back:"M15 6l-6 6 6 6",
 check:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6",warn:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5v5.5M12 16.5v.01",
 clear:"M4 6h16M4 12h12M4 18h8",thermo:"M10 14V4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0z",map:"M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14",
@@ -563,7 +590,7 @@ function renderDash(){
 
 function renderMenu(){
   const q=(window._q||"").toLowerCase();
-  const own=[["dash","dash"],["car","car"],["ac","climate"],["phone","phone"],["palette","themes"],["gear","settings"]];
+  const own=[["dash","dash"],["car","car"],["ac","climate"],["phone","phone"],["wifi","wifi"],["bt","bt"],["vol","sound"],["palette","themes"],["gear","settings"]];
   qs("#p-menu").innerHTML=`<div class="panel" style="flex:1;display:flex;flex-direction:column;padding:18px">
     <div class="row"><h1 data-t="menu"></h1><label class="search">${I("search")}<input id="q" placeholder="${t("search")}" value="${window._q||""}"></label></div>
     <div class="scroll"><div class="apps">${q?"":own.map(([ic,p])=>`<div class="app-i" data-a="go:${p}" aria-label="${t(p)}"><div class="ico" style="width:76px;height:76px;background:linear-gradient(135deg,var(--acc),var(--cool));color:var(--on)">${I(ic)}</div><span>${t(p)}</span></div>`).join("")}
@@ -603,21 +630,74 @@ function renderClimate(){
 function renderPhone(){
   const linkOn=LS.get("link",true);
   qs("#p-phone").innerHTML=`<div class="row" style="flex:1;align-items:stretch;gap:14px;min-height:0">
-   <div class="col" style="flex:.9;gap:14px;min-height:0"><div class="hdr" style="margin:0"><h1 data-t="phone"></h1></div>
-    <div class="panel"><div class="col" style="gap:14px"><div class="row"><span style="color:var(--acc)">${I("bt")}</span><div class="col grow"><span class="lbl" data-t="carBt"></span><b style="font-size:18px;font-weight:500">iPhone</b></div><span class="pill">82%</span></div>
-     <div class="tiles" style="grid-template-columns:1fr 1fr">${tile("call",t("calls"),"noop")}${tile("msg",t("messages"),"go:phone")}</div>
-     <div class="row"><span style="color:${linkOn?"var(--ok)":"var(--dim)"}">${I("phone")}</span><div class="col grow"><span class="lbl" data-t="link"></span><b style="font-size:18px;font-weight:500">${t(linkOn?"linkOn":"linkOff")}</b></div></div>
+   <div class="col" style="flex:.95;gap:14px;min-height:0"><div class="hdr" style="margin:0"><h1 data-t="phone"></h1></div>
+    <div class="panel" style="flex:1;display:flex;flex-direction:column;min-height:0;padding:16px" id="dialer"></div></div>
+   <div class="col" style="flex:1.2;gap:14px;min-height:0">
+    <div class="panel" style="padding:16px"><div class="col" style="gap:12px"><div class="row"><span style="color:var(--acc)">${I("bt")}</span><div class="col grow"><span class="lbl" data-t="carBt"></span><b style="font-size:18px;font-weight:500">iPhone</b></div><span class="pill">82%</span><span class="pill" data-a="go:bt">${t("btDevices")}</span></div>
+     <div class="row"><span style="color:${linkOn?"var(--ok)":"var(--dim)"}">${I("phone")}</span><div class="col grow"><span class="lbl" data-t="link"></span><b style="font-size:18px;font-weight:500">${t(linkOn?"linkOn":"linkOff")}</b></div><div style="width:150px">${seg([t("off"),t("on")],linkOn?1:0,"link")}</div></div>
      ${linkOn?"":`<span class="lbl" style="white-space:normal" data-t="linkSteps"></span>`}
-     ${seg([t("off"),t("on")],linkOn?1:0,"link")}
-     <button class="tile" data-a="simcall" style="min-height:0;flex-direction:row;gap:10px;align-items:center;justify-content:flex-start">${I("call")}<b data-t="simCall"></b></button></div></div></div>
-   <div class="panel" style="flex:1.3;display:flex;flex-direction:column;min-height:0;padding:18px"><div class="row"><div class="sec grow" data-t="msgs"></div>${notices.length?btn("clear","clearall","sm",t("clear")):""}</div>
-    <div class="scroll"><div class="nlist" id="phoneNotices"></div></div></div></div>`;
-  renderNoticeLists()}
+     <span class="pill" data-a="simcall" style="align-self:flex-start">${I("call")}&nbsp;${t("simCall")}</span></div></div>
+    <div class="panel" style="flex:1;display:flex;flex-direction:column;min-height:0;padding:18px"><div class="row"><div class="sec grow" data-t="msgs"></div>${notices.length?btn("clear","clearall","sm",t("clear")):""}</div>
+    <div class="scroll"><div class="nlist" id="phoneNotices"></div></div></div></div></div>`;
+  renderDialer();renderNoticeLists()}
+const CONTACTS=[["Mom","081 234 5678"],["Dad","089 876 5432"],["Alex","062 555 0199"],["Office","02 123 4567"],["Sam","095 444 2211"],["Taxi","1681"]];
+const RECENTS=[["Mom","081 234 5678","10:42",0],["Office","02 123 4567","Yesterday",1],["Alex","062 555 0199","Yesterday",0],["089 333 1020","089 333 1020","Mon",1]];
+let dial={tab:0,num:"",q:""};
+function renderDialer(){const d=qs("#dialer");if(!d)return;
+  const body=dial.tab===0?`<div class="row" style="height:58px;flex:none"><b class="grow" style="font-size:34px;font-weight:500;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="dNum">${dial.num||"&nbsp;"}</b>${dial.num?btn("del","dkey:del","sm","Delete"):""}</div>
+     <div class="keys">${["1","2","3","4","5","6","7","8","9","*","0","#"].map(k=>`<div class="key" data-a="dkey:${k}" aria-label="${k}">${k}</div>`).join("")}</div>
+     <div class="callb" data-a="dcall" aria-label="${t("call")}">${I("call")}${t("call")}</div>`
+   :dial.tab===1?`<div class="scroll">${RECENTS.map(([n,num,when,missed])=>`<div class="li" data-a="dnum:${num}">${I("hist")}<div class="grow" style="min-width:0"><b style="${missed?"color:var(--warm)":""}">${n}</b><small>${when}</small></div>${missed?`<span class="pill" style="color:var(--warm)">${t("missed")}</span>`:""}</div>`).join("")}</div>`
+   :`<label class="search" style="width:auto;margin-bottom:8px">${I("search")}<input id="cq" placeholder="${t("searchContacts")}" value="${dial.q}"></label><div class="scroll">${CONTACTS.filter(c=>c[0].toLowerCase().includes(dial.q.toLowerCase())).map(([n,num])=>`<div class="li" data-a="dnum:${num}">${I("person")}<div class="grow" style="min-width:0"><b>${n}</b><small>${num}</small></div></div>`).join("")}</div>`;
+  d.innerHTML=`<div style="flex:none;margin-bottom:12px">${seg([t("keypad"),t("recents"),t("contacts")],dial.tab,"dtab")}</div>${body}`;
+  const q=qs("#cq");if(q)q.oninput=()=>{dial.q=q.value;const pos=q.selectionStart;renderDialer();const n=qs("#cq");n.focus();n.setSelectionRange(pos,pos)}}
+function callNow(num){if(!num)return;const c=CONTACTS.find(x=>x[1]===num);postNotice({app:"Phone",title:c?c[0]:num,text:t("calling")+" "+num+"…",call:true})}
+
+/* Wi-Fi, Bluetooth, sound & display: OpenDrive's own pages */
+const NETS=[["Home",3,1],["BYD-Hotspot",3,1],["iPhone",2,1],["Starbucks Guest",2,0],["Office 5G",1,1],["TrueMove H",1,1]];
+let wifi={on:LS.get("wifiOn",true),cur:LS.get("wifiCur","Home"),saved:LS.get("wifiSaved",["Home"]),ask:null,busy:null};
+let bt={on:LS.get("btOn",true),paired:LS.get("btPaired",[["iPhone",1],["AirPods Pro",0]]),found:[],scanning:false};
+function bars(l){return`<span style="color:var(--acc);opacity:${.35+.65*l/3};display:flex">${I("wifi")}</span>`}
+function swRow(label,desc,on,act){return`<div class="set" data-a="${act}"><div class="grow"><b>${label}</b>${desc?`<span>${desc}</span>`:""}</div><span class="switch ${on?"on":""}"></span></div>`}
+function renderWifi(){
+  qs("#p-wifi").innerHTML=`<div class="hdr">${btn("back","go:settings","sm",t("back"))}<h1 data-t="wifi"></h1></div><div class="scroll"><div class="cols">
+   <div class="col"><div class="panel">${swRow(t("wifi"),"",wifi.on,"wifi:tog")}${wifi.on&&wifi.cur?`<div class="li">${bars(3)}<div class="grow"><b>${wifi.cur}</b><small>${t("connected")}</small></div>${I("lock")}</div>`:""}</div></div>
+   <div class="col">${wifi.on?`<div class="panel"><div class="row"><div class="sec grow" data-t="networks"></div><span class="pill" data-a="wifi:scan">${t("refresh")}</span></div>
+     ${NETS.filter(n=>n[0]!==wifi.cur).map((n,i)=>`<div class="li" data-a="wifi:pick:${NETS.indexOf(n)}" aria-label="${n[0]}">${bars(n[1])}<div class="grow" style="min-width:0"><b>${n[0]}</b><small>${wifi.busy===n[0]?t("connecting"):wifi.saved.includes(n[0])?t("saved"):""}</small></div>${n[2]?`<span style="color:var(--dim);display:flex">${I("lock")}</span>`:""}</div>`).join("")}</div>`:""}</div>
+  </div><div style="height:20px"></div></div>
+  ${wifi.ask!==null?`<div class="dlg"><div class="panel"><div class="sec">${NETS[wifi.ask][0]}</div><span class="lbl" data-t="password"></span><input id="wpw" type="password" autocomplete="off">
+   <div class="row" style="justify-content:flex-end;gap:10px"><span class="pill" data-a="wifi:cancel">${t("cancel")}</span><span class="pill on" data-a="wifi:join">${t("connect")}</span></div></div></div>`:""}`;
+  const pw=qs("#wpw");if(pw)setTimeout(()=>pw.focus(),50)}
+function wifiJoin(name){wifi.ask=null;wifi.busy=name;refresh();setTimeout(()=>{wifi.busy=null;wifi.cur=name;if(!wifi.saved.includes(name))wifi.saved.push(name);LS.set("wifiCur",name);LS.set("wifiSaved",wifi.saved);toast(name+": "+t("connected"));if(page==="wifi")refresh()},1400)}
+function renderBt(){
+  const shown=bt.found.filter(f=>!bt.paired.some(p=>p[0]===f));
+  qs("#p-bt").innerHTML=`<div class="hdr">${btn("back","go:settings","sm",t("back"))}<h1 data-t="bt"></h1></div><div class="scroll"><div class="cols">
+   <div class="col"><div class="panel">${swRow(t("bt"),t("btDesc"),bt.on,"bt:tog")}</div>
+    ${bt.on?`<div class="panel"><div class="sec" data-t="myDevices"></div>${bt.paired.map(([n,c],i)=>`<div class="li">${I(n.includes("Pods")?"music":"phone")}<div class="grow"><b>${n}</b><small>${t(c?"connected":"saved")}</small></div><span class="pill" data-a="bt:forget:${i}">${t("forget")}</span></div>`).join("")}</div>`:""}</div>
+   <div class="col">${bt.on?`<div class="panel"><div class="row"><div class="sec grow" data-t="otherDevices"></div><span class="pill on" data-a="bt:scan">${t(bt.scanning?"searching":"searchBt")}</span></div>
+     ${shown.length?shown.map(n=>`<div class="li" data-a="bt:pair:${bt.found.indexOf(n)}" aria-label="${n}">${I("bt")}<div class="grow"><b>${n}</b><small>${t("tapPair")}</small></div></div>`).join(""):`<span class="lbl" style="white-space:normal" data-t="btHint"></span>`}</div>`:""}</div>
+  </div><div style="height:20px"></div></div>`}
+function slider(key,val,max){return`<div class="slider" data-sl="${key}" data-max="${max}" aria-label="${key}"><i></i><u style="width:${val/max*100}%"></u><s style="left:${val/max*100}%"></s></div>`}
+const VOL=[["vMedia",11,15],["vCalls",8,10],["vRing",5,7],["vAlerts",4,7]];
+function renderSound(){
+  qs("#p-sound").innerHTML=`<div class="hdr">${btn("back","go:settings","sm",t("back"))}<h1 data-t="sound"></h1></div><div class="scroll"><div class="cols">
+   <div class="col"><div class="panel"><div class="sec" data-t="volume"></div>${VOL.map(([k,d,m])=>`<div class="row" style="gap:12px;padding:4px 0"><span style="color:var(--acc);display:flex">${I("vol")}</span><b style="width:170px;font-weight:500;font-size:16px">${t(k)}</b>${slider(k,LS.get(k,d),m)}<span class="lbl" style="width:28px;text-align:right" id="sv-${k}">${LS.get(k,d)}</span></div>`).join("")}</div></div>
+   <div class="col"><div class="panel"><div class="sec" data-t="display"></div><div class="row" style="gap:12px"><span style="color:var(--acc);display:flex">${I("bright")}</span>${slider("bright",LS.get("bright",180),255)}</div>
+     ${swRow(t("autoBright"),"",LS.get("autoB",false),"pref:autoB")}</div></div>
+  </div><div style="height:20px"></div></div>`}
+{let drag=null;const setFrom=e=>{const el=drag,r=el.getBoundingClientRect();let f=turned?(e.clientY-r.top)/r.height:(e.clientX-r.left)/r.width;f=Math.max(0,Math.min(1,f));
+  const max=+el.dataset.max,v=Math.round(f*max),k=el.dataset.sl;el.querySelector("u").style.width=v/max*100+"%";el.querySelector("s").style.left=v/max*100+"%";LS.set(k,v);
+  const o=qs("#sv-"+k);if(o)o.textContent=v;if(k==="bright")LS.set("autoB",false)};
+ stage.addEventListener("pointerdown",e=>{const el=e.target.closest(".slider");if(!el)return;drag=el;try{el.setPointerCapture(e.pointerId)}catch(_){}setFrom(e)});
+ stage.addEventListener("pointermove",e=>{if(drag)setFrom(e)});
+ addEventListener("pointerup",()=>{if(drag&&drag.dataset.sl==="bright"&&page==="sound")refresh();drag=null});}
+
 function renderSettings(){
   const sw=(k,d)=>`<span class="switch ${LS.get(k,d)?"on":""}"></span>`;
   const step=(k,title,desc)=>{const done=LS.get(k,false);return`<div class="set" data-a="fix:${k}"><span style="color:${done?"var(--ok)":"var(--warm)"}">${I(done?"check":"warn")}</span><div class="grow"><b>${title}</b><span>${desc}</span></div>${done?"":`<span class="pill on">${t("fix")}</span>`}</div>`};
   qs("#p-settings").innerHTML=`<div class="scroll"><div class="hdr"><h1 data-t="settings"></h1></div><div class="cols">
    <div class="col"><div class="panel"><div class="sec" data-t="setup"></div>${step("s_overlay",t("s1"),t("st1d"))}${step("s_guard",t("st2"),t("st2d"))}${step("s_notif",t("st3"),t("st3d"))}</div>
+    <div class="panel" style="padding:12px">${[["wifi","wifi","wifiSub"],["bt","bt","btSub"],["vol","sound","soundSub"]].map(([ic,p,sub])=>`<div class="li" data-a="go:${p}" aria-label="${t(p)}">${I(ic)}<div class="grow" style="min-width:0"><b>${t(p)}</b><small>${t(sub)}</small></div><span style="color:var(--dim)">${I("chev")}</span></div>`).join("")}</div>
     <div class="panel" data-a="go:themes" style="cursor:pointer" aria-label="${t("themes")}"><div class="row">${I("palette")}<div class="col grow"><span class="lbl" data-t="theme"></span><b style="font-size:18px;font-weight:500">${cur.name}</b></div><span style="color:var(--dim)">${I("chev")}</span></div></div>
     <div class="panel"><div class="sec" data-t="screens"></div>
      ${[["p_welcome","sw1","sw1d","welcome","try1"],["p_door","sw2","sw2d","door","try2"],["p_rev","sw3","sw3d","rev","try3"]].map(([k,a,b,w,tr])=>`<div class="set" data-a="pref:${k}"><div class="grow"><b>${t(a)}</b><span>${t(b)}</span></div>${sw(k,true)}</div>
@@ -626,7 +706,9 @@ function renderSettings(){
      <div class="set" data-a="pref:p_float"><div class="grow"><b data-t="s1"></b><span data-t="s1d"></span></div>${sw("p_float",true)}</div>
      <div class="set" data-a="pref:p_guard"><div class="grow"><b data-t="s2"></b><span data-t="s2d"></span></div>${sw("p_guard",true)}</div>
      <div class="set" data-a="pref:p_auto"><div class="grow"><b data-t="s3"></b><span data-t="s3d"></span></div>${sw("p_auto",true)}</div>
-     <div class="set" data-a="pref:link"><div class="grow"><b data-t="s4"></b><span data-t="s4d"></span></div>${sw("link",true)}</div></div>
+     <div class="set" data-a="pref:link"><div class="grow"><b data-t="s4"></b><span data-t="s4d"></span></div>${sw("link",true)}</div>
+     <div class="set" data-a="pref:p_rset"><div class="grow"><b data-t="rset"></b><span data-t="rsetd"></span></div>${sw("p_rset",true)}</div>
+     <span class="pill" style="margin-top:6px" data-a="sysset">${t("sysSet")}</span></div>
     <div class="panel"><span class="lbl">OpenDrive 0.2</span><span style="display:block;color:var(--dim);margin-top:4px" data-t="about"></span></div></div>
   </div><div style="height:20px"></div></div>`}
 function renderThemes(){
@@ -671,7 +753,7 @@ function liveTick(){
   qsa("#gears b").forEach(e=>{const on=e.dataset.g===car.gear;e.style.color=on?"var(--acc)":"var(--dim)";e.style.opacity=on?1:.6});
   const mt=qs("#mTitle");if(mt){mt.textContent=media.title;qs("#mArtist").textContent=media.artist;qs("#playBtn").innerHTML=I(media.playing?"pause":"play")}}
 function renderPage(p){
-  ({dash:renderDash,menu:renderMenu,car:renderCar,climate:renderClimate,phone:renderPhone,settings:renderSettings,themes:renderThemes})[p]();
+  ({dash:renderDash,menu:renderMenu,car:renderCar,climate:renderClimate,phone:renderPhone,settings:renderSettings,themes:renderThemes,wifi:renderWifi,bt:renderBt,sound:renderSound})[p]();
   texts(qs("#p-"+p));liveTick();glassAll()}
 function go(p){page=p;qsa(".page").forEach(e=>e.classList.toggle("show",e.id==="p-"+p));renderDock();renderPage(p)}
 function renderAll(){go(page)}
@@ -704,6 +786,24 @@ function act(a){
   case"pref":LS.set(x,!LS.get(x,true));refresh();break;
   case"fix":LS.set(x,true);toast(t("fixToast"));refresh();break;
   case"link":LS.set("link",!!+x);refresh();break;
+  case"dtab":dial.tab=+x;renderDialer();texts(qs("#dialer"));glassAll();break;
+  case"dkey":dial.num=x==="del"?dial.num.slice(0,-1):(dial.num+x).slice(0,16);renderDialer();break;
+  case"dnum":callNow(x);break;
+  case"dcall":callNow(dial.num);break;
+  case"sysset":toast(t("sysToast"));break;
+  case"wifi":
+    if(x==="tog"){wifi.on=!wifi.on;LS.set("wifiOn",wifi.on)}
+    else if(x==="scan")toast(t("searching"));
+    else if(x==="pick"){const n=NETS[+y];if(n[2]&&!wifi.saved.includes(n[0]))wifi.ask=+y;else{wifiJoin(n[0]);break}}
+    else if(x==="cancel")wifi.ask=null;
+    else if(x==="join"){wifiJoin(NETS[wifi.ask][0]);break}
+    refresh();break;
+  case"bt":
+    if(x==="tog"){bt.on=!bt.on;LS.set("btOn",bt.on)}
+    else if(x==="forget"){bt.paired.splice(+y,1);LS.set("btPaired",bt.paired)}
+    else if(x==="scan"){bt.found=[];bt.scanning=true;["JBL Flip 6","Galaxy S24","Dad's iPhone","Garmin Watch"].forEach((n,i)=>setTimeout(()=>{bt.found.push(n);if(i===3)bt.scanning=false;if(page==="bt")refresh()},700+i*700))}
+    else if(x==="pair"){const n=bt.found[+y];bt.paired.push([n,0]);LS.set("btPaired",bt.paired);toast(n+": "+t("paired"))}
+    refresh();break;
   case"simcall":postNotice({app:"Phone",title:"Mom",text:"Incoming call…",call:true});break;
   case"dismiss":notices=notices.filter(n=>n.id!==x);qs("#banner").classList.remove("show");renderNoticeLists();renderDock();if(page==="phone")refresh();break;
   case"clearall":notices=[];renderDock();refresh();break;
@@ -721,7 +821,7 @@ stage.addEventListener("contextmenu",e=>e.preventDefault());
 stage.addEventListener("click",e=>{if(longFired){longFired=false;return}if(e.target.closest("input"))return;const el=e.target.closest("[data-a]");if(!el||el.id==="fab")return;e.stopPropagation();act(el.dataset.a)});
 
 /* ---------- another app in front, with the floating Home button ---------- */
-function openApp(n){const a=APPS.find(x=>x[0]===n);qs("#appName").innerHTML=`${appIco(a,40)}<span>${n}</span>`;qs("#appview").style.background=`linear-gradient(160deg,${a[3]},#0b0b0f 70%)`;
+function openApp(n){if(n==="Car settings"&&LS.get("p_rset",true)){toast(t("replaced"));go("settings");return}const a=APPS.find(x=>x[0]===n);qs("#appName").innerHTML=`${appIco(a,40)}<span>${n}</span>`;qs("#appview").style.background=`linear-gradient(160deg,${a[3]},#0b0b0f 70%)`;
   qs("#appBody").textContent=t("demoApp");qs("#appview").classList.add("show");qs("#fab").style.display=LS.get("p_float",true)?"grid":"none"}
 const fab=qs("#fab");fab.innerHTML=`<svg viewBox="0 0 24 24"><path fill="#fff" d="M10.6 3.2a2.2 2.2 0 0 1 2.8 0l6.8 5.6c.5.4.8 1 .8 1.7V19a2 2 0 0 1-2 2h-3.6a1 1 0 0 1-1-1v-4.6a1 1 0 0 0-1-1h-2.8a1 1 0 0 0-1 1V20a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2v-8.5c0-.7.3-1.3.8-1.7z"/></svg>`;
 {let sx,sy,ox,oy,moved=false,down=false;const pos=LS.get("fab",[30,300]);fab.style.left=pos[0]+"px";fab.style.top=pos[1]+"px";

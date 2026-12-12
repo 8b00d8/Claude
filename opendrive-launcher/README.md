@@ -21,6 +21,10 @@ trackers, no ads and no internet permission.
 - **Welcome screen** when the car starts: the theme's speedometer sweeps up and back, with a greeting, charge and range.
 - **Door screen** when a door, the boot or the bonnet opens: the car from above with the open parts swung out.
 - **Rear camera** in R: the live camera with red / yellow / green guide lines and the parking sensors. OpenDrive comes to the front in R even when another app is open. If the head unit does not share its camera with other apps, OpenDrive says so and the car's own camera screen is used instead.
+- **Its own Wi-Fi, Bluetooth and Sound & display pages.** Pick a network and type the password, pair phones and speakers, set the media / call / ringtone / alert volumes and the screen brightness, all in OpenDrive's style.
+- **Its own phone**: keypad, recent calls and contacts (from the phone paired with the car), instead of the car's phone app.
+- **The car's settings app opens in OpenDrive.** When something opens BYD's settings (Wi-Fi, Bluetooth, sound, display), OpenDrive shows its own page instead. Settings → "Open the car's own settings" lets them through for 10 minutes when you really need them.
+  Android limits: on Android 10+ only the system may switch Wi-Fi on or off (OpenDrive still lists, saves and joins networks; on Android 11+ Android shows a one-tap "Save network?" confirmation). On Android 13+ switching Bluetooth on shows a small system "Allow?" box. Brightness needs a one-time "Modify system settings" permission. Contacts and recent calls appear only if the head unit shares them with apps.
 
 Each can be turned off, and tried, in **Settings → Screens** (the camera choice and mirror switch are there too).
 
