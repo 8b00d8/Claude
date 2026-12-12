@@ -152,7 +152,7 @@ private fun StatusRow(car: VehicleState, openSettings: () -> Unit, openDrawer: (
 @Composable
 private fun Chip(icon: ImageVector, text: String, tint: Color) {
     Row(
-        Modifier.clip(CircleShape).background(C.Card).padding(horizontal = 14.dp, vertical = 8.dp),
+        Modifier.clip(CircleShape).background(C.Button).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
@@ -167,7 +167,7 @@ fun RoundIcon(
     description: String?,
     size: Int = 52,
     tint: Color = C.Text,
-    background: Color = C.Card,
+    background: Color = C.Button,
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
@@ -337,7 +337,7 @@ private fun MediaCard(np: NowPlaying, actions: MediaActions, modifier: Modifier)
                         RoundIcon(Icons.Rounded.SkipPrevious, null, 48, onClick = actions.previous)
                         RoundIcon(
                             if (np.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, 60,
-                            tint = Color.Black, background = C.Accent, onClick = actions.playPause,
+                            tint = C.OnAccent, background = C.Accent, onClick = actions.playPause,
                         )
                         RoundIcon(Icons.Rounded.SkipNext, null, 48, onClick = actions.next)
                     }
@@ -411,7 +411,7 @@ private fun ClimateBar(c: ClimateState, a: ClimateActions, openDrawer: () -> Uni
             ) {
                 RoundIcon(
                     Icons.Rounded.PowerSettingsNew, stringResource(R.string.power), 60,
-                    tint = if (on) Color.Black else C.Text, background = if (on) C.Accent else C.CardHi,
+                    tint = if (on) C.OnAccent else C.Text, background = if (on) C.Accent else C.Button,
                     enabled = enabled, onClick = a.power,
                 )
                 TempControl(stringResource(R.string.driver), c.driverTempC, enabled, compact) { a.temp(true, it) }
@@ -420,7 +420,7 @@ private fun ClimateBar(c: ClimateState, a: ClimateActions, openDrawer: () -> Uni
                 ToggleChip(Icons.Rounded.Autorenew, stringResource(R.string.recirc), c.recirculation == true, enabled, C.Accent, compact, a.recirc)
                 TempControl(stringResource(R.string.passenger), c.passengerTempC, enabled, compact) { a.temp(false, it) }
                 if (showApps) {
-                    RoundIcon(Icons.Rounded.Apps, stringResource(R.string.all_apps), 60, background = C.CardHi, onClick = openDrawer)
+                    RoundIcon(Icons.Rounded.Apps, stringResource(R.string.all_apps), 60, background = C.Button, onClick = openDrawer)
                 }
             }
         }
@@ -430,19 +430,19 @@ private fun ClimateBar(c: ClimateState, a: ClimateActions, openDrawer: () -> Uni
 @Composable
 private fun TempControl(label: String, temp: Float?, enabled: Boolean, compact: Boolean, change: (Float) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        RoundIcon(Icons.Rounded.Remove, null, 48, tint = C.Cool, background = C.CardHi, enabled = enabled) { change(-1f) }
+        RoundIcon(Icons.Rounded.Remove, null, 48, tint = C.Cool, background = C.Button, enabled = enabled) { change(-1f) }
         Column(Modifier.width(if (compact) 70.dp else 92.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(temp?.let { "${it.roundToInt()}°" } ?: "--°", fontSize = 30.sp, fontWeight = FontWeight.SemiBold, color = C.Text)
             Text(label, style = MaterialTheme.typography.labelMedium, color = C.Dim)
         }
-        RoundIcon(Icons.Rounded.Add, null, 48, tint = C.Warm, background = C.CardHi, enabled = enabled) { change(1f) }
+        RoundIcon(Icons.Rounded.Add, null, 48, tint = C.Warm, background = C.Button, enabled = enabled) { change(1f) }
     }
 }
 
 @Composable
 private fun FanControl(c: ClimateState, enabled: Boolean, compact: Boolean, change: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        RoundIcon(Icons.Rounded.Remove, null, 44, background = C.CardHi, enabled = enabled) { change(-1) }
+        RoundIcon(Icons.Rounded.Remove, null, 44, background = C.Button, enabled = enabled) { change(-1) }
         Column(Modifier.width(if (compact) 70.dp else 84.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Air, null, tint = C.Dim, modifier = Modifier.size(20.dp))
@@ -458,7 +458,7 @@ private fun FanControl(c: ClimateState, enabled: Boolean, compact: Boolean, chan
                 }
             }
         }
-        RoundIcon(Icons.Rounded.Add, null, 44, background = C.CardHi, enabled = enabled) { change(1) }
+        RoundIcon(Icons.Rounded.Add, null, 44, background = C.Button, enabled = enabled) { change(1) }
     }
 }
 
@@ -468,7 +468,7 @@ private fun ToggleChip(icon: ImageVector, label: String, active: Boolean, enable
         Modifier
             .height(52.dp)
             .clip(CircleShape)
-            .background(if (active) color.copy(alpha = 0.18f) else C.CardHi)
+            .background(if (active) color.copy(alpha = 0.18f) else C.Button)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = if (compact) 14.dp else 18.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -14,13 +14,17 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
 html{background:var(--bg)}
-body{background:linear-gradient(var(--top),var(--bg) 600px) no-repeat;color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Thai",sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none}
+body{background:var(--wallbg,linear-gradient(var(--top),var(--bg) 600px)) no-repeat;color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Thai",sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .view{min-height:100dvh;padding:calc(14px + var(--st)) calc(16px + var(--sr)) calc(14px + var(--sb)) calc(16px + var(--sl))}
 .hide{display:none!important}
-.panel{background:linear-gradient(var(--hi),var(--card));border:1px solid var(--line);border-radius:26px;padding:18px}
+.panel{background:linear-gradient(var(--hi),var(--card));border:1px solid var(--line);border-radius:var(--r,26px);padding:18px}
+body.glass{background-attachment:fixed}
+body.glass .panel,body.glass .round,body.glass .chip{-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6)}
+body.light .panel{box-shadow:0 1px 2px #0000000d,0 8px 24px #0000000a}
+body.light .round:not(.play):not(.power.on),body.light .chipbtn:not(.on),body.light .chip{background:color-mix(in srgb,var(--ink) 7%,transparent)!important}
 .round{width:48px;height:48px;border-radius:50%;background:var(--card);display:grid;place-items:center;flex:none}
 .round.big{width:58px;height:58px}
 .round:active,.chipbtn:active,.tile:active{transform:scale(.95)}
@@ -39,7 +43,7 @@ svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;st
 .date{color:var(--dim);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:99px;padding:8px 13px;font-size:14px;font-weight:500;white-space:nowrap}
 .chip.demo{color:var(--fuel)}
-@media (max-width:560px){.date,.chip.temp span{display:none}.chip.demo span{display:none}}
+@media (max-width:560px){.date,.chip.temp span{display:none}.chip.demo span{display:none}.status{gap:6px}.status .round{width:42px;height:42px}.chip.temp{display:none}}
 
 .drive{grid-area:drive;display:grid;place-items:center;min-height:300px}
 @media (min-width:640px) and (min-aspect-ratio:1/1){.drive{min-height:0}}
@@ -73,7 +77,7 @@ background:radial-gradient(circle at 30% 25%,#ffb36b,transparent 55%),radial-gra
 .martist{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prog{height:4px;background:var(--line);border-radius:9px;margin:12px 0;overflow:hidden}.prog i{display:block;height:100%;background:var(--acc);width:0}
 .mctl{display:flex;gap:12px;align-items:center}
-.play{background:var(--acc)!important;color:#000}
+.play{background:var(--acc)!important;color:var(--on)}
 
 .apps{grid-area:apps;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:space-evenly;padding:12px;gap:4px}
 .tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border-radius:18px;font-size:14px}
@@ -83,7 +87,7 @@ background:radial-gradient(circle at 30% 25%,#ffb36b,transparent 55%),radial-gra
 
 .climate{grid-area:climate;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px}
 .climate.off .tv,.climate.off .fanv{opacity:.4}
-.power.on{background:var(--acc);color:#000}
+.power.on{background:var(--acc);color:var(--on)}
 .temp{display:flex;align-items:center}
 .tv{width:84px;text-align:center}
 .tv b{display:block;font-size:28px;font-weight:600;line-height:1.1}
@@ -95,7 +99,7 @@ background:radial-gradient(circle at 30% 25%,#ffb36b,transparent 55%),radial-gra
 .fanv b{font-size:25px;font-weight:600;display:inline-flex;align-items:center;gap:4px}
 .dots{display:flex;gap:3px;justify-content:center;margin-top:3px}.dots i{width:7px;height:5px;border-radius:9px;background:var(--line)}.dots i.on{background:var(--acc)}
 .chipbtn{height:50px;border-radius:99px;background:var(--hi);padding:0 17px;display:flex;align-items:center;gap:8px;font-weight:500;color:var(--dim);font-size:15px}
-.chipbtn.on.ac{color:var(--cool);background:#4fc3f72e}.chipbtn.on.rc{color:var(--acc);background:#3ddc972e}
+.chipbtn.on.ac{color:var(--cool);background:color-mix(in srgb,var(--cool) 20%,transparent)}.chipbtn.on.rc{color:var(--acc);background:color-mix(in srgb,var(--acc) 20%,transparent)}
 @media (max-width:980px){.chipbtn .lbl{display:none}.chipbtn{padding:0 14px}}
 @media (max-width:700px){
   .climate{justify-content:space-around;row-gap:12px}
@@ -122,15 +126,23 @@ background:radial-gradient(circle at 30% 25%,#ffb36b,transparent 55%),radial-gra
 .row p{margin:2px 0 0;color:var(--dim);font-size:15px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{border:1px solid var(--line);border-radius:10px;padding:9px 14px;color:var(--dim);font-weight:500}
-.seg button.sel{background:#3ddc9733;color:var(--ink);border-color:transparent}
+.seg button.sel{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--ink);border-color:transparent}
 .seg button[disabled]{opacity:.4}
 .sw{width:58px;height:34px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:background .2s}
 .sw::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:var(--dim);transition:.2s}
-.sw.on{background:var(--acc)}.sw.on::after{left:28px;background:#05110b}
-.tonal{background:#3ddc9726;color:var(--acc);padding:11px 20px;border-radius:99px;font-weight:500;white-space:nowrap}
+.sw.on{background:var(--acc)}.sw.on::after{left:28px;background:var(--on)}
+.tonal{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc);padding:11px 20px;border-radius:99px;font-weight:500;white-space:nowrap}
 .dev{font-family:ui-monospace,Menlo,monospace;font-size:14px}
 .dev h3{display:flex;align-items:center;gap:10px;font-family:system-ui,-apple-system,sans-serif}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--faint)}
+.swgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:10px 0 22px}
+.sw2{display:grid;gap:8px;text-align:center;font-size:15px;font-weight:500;border-radius:18px;padding:6px}
+.sw2 .pv{height:96px;border-radius:16px;padding:12px;border:1px solid #8884;display:grid}
+.sw2 .pv i{border-radius:var(--pr);padding:10px;display:grid;gap:7px;align-content:start}
+.sw2 .pv b{display:block;height:7px;border-radius:9px}
+.sw2 .pv u{display:flex;gap:6px}.sw2 .pv u s{width:16px;height:16px;border-radius:50%}
+.sw2.sel .pv{outline:3px solid var(--acc);outline-offset:2px}.sw2.sel{color:var(--acc)}
+h2.grp{font-size:16px;color:var(--dim);font-weight:500;margin:6px 0 0}
 .note{color:var(--dim);font-size:14px;margin:18px 0 0;max-width:900px}
 
 /* simulated third-party app */
@@ -138,7 +150,7 @@ background:radial-gradient(circle at 30% 25%,#ffb36b,transparent 55%),radial-gra
 #appview .ico{width:96px;font-size:44px;margin:0 auto}
 #appview p{max-width:440px;margin:0 auto;color:#4b5868}
 #appview .tonal{background:#1b2430;color:#fff;justify-self:center}
-.fab{position:fixed;z-index:20;width:62px;height:62px;border-radius:50%;background:#0c1016d6;border:2px solid #3ddc97c8;display:grid;place-items:center;touch-action:none;box-shadow:0 8px 24px #0006;opacity:.9}
+.fab{position:fixed;z-index:20;width:62px;height:62px;border-radius:50%;background:#0c1016d6;border:2px solid var(--acc);display:grid;place-items:center;touch-action:none;box-shadow:0 8px 24px #0006;opacity:.9}
 .fab svg{width:40px;height:40px}
 .toast{position:fixed;left:50%;bottom:calc(24px + var(--sb));transform:translateX(-50%);background:#222a36;color:var(--ink);padding:12px 20px;border-radius:14px;font-size:15px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:1}
@@ -154,6 +166,7 @@ background:radial-gradient(circle at 30% 25%,#ffb36b,transparent 55%),radial-gra
     <div class="date" id="date"></div>
     <div class="chip temp" id="outside"></div>
     <div class="chip demo" id="src"></div>
+    <button class="round" id="themeBtn" aria-label="Themes"></button>
     <button class="round appstop" id="appsTop" aria-label="All apps"></button>
     <button class="round" id="openSettings" aria-label="Settings"></button>
   </div>
@@ -161,9 +174,9 @@ background:radial-gradient(circle at 30% 25%,#ffb36b,transparent 55%),radial-gra
   <section class="panel drive">
     <div class="gauge">
       <svg viewBox="0 0 100 100" aria-hidden="true">
-        <defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#3ddc97"/><stop offset="1" stop-color="#4fc3f7"/></linearGradient></defs>
+        <defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--cool)"/></linearGradient></defs>
         <g transform="rotate(135 50 50)">
-        <circle cx="50" cy="50" r="45" stroke="#1f2733" stroke-dasharray="212 283"/>
+        <circle cx="50" cy="50" r="45" style="stroke:var(--line)" stroke-dasharray="212 283"/>
         <circle id="arc" cx="50" cy="50" r="45" stroke="url(#g)" stroke-dasharray="0 283"/>
         </g>
       </svg>
@@ -221,6 +234,12 @@ background:radial-gradient(circle at 30% 25%,#ffb36b,transparent 55%),radial-gra
   <p class="note" data-t="webNote"></p>
 </section>
 
+<section id="themes" class="view hide">
+  <div class="head"><button class="round back" aria-label="Back"></button><h1 data-t="theme"></h1></div>
+  <h2 class="grp" data-t="finishes"></h2><div class="swgrid" id="swF"></div>
+  <h2 class="grp" data-t="bold"></h2><div class="swgrid" id="swB"></div>
+</section>
+
 <section id="diag" class="view hide">
   <div class="head"><button class="round" id="diagBack" aria-label="Back"></button><h1 data-t="diag"></h1></div>
   <div class="list" id="devs"></div>
@@ -254,6 +273,7 @@ const I = {
   play:'<path d="M7 4l13 8-13 8z" fill="currentColor"/>', pause:'<path d="M7 4h3v16H7zM14 4h3v16h-3z" fill="currentColor"/>',
   next:'<path d="M5 4l10 8-10 8z" fill="currentColor"/><path d="M19 5v14"/>', prev:'<path d="M19 4L9 12l10 8z" fill="currentColor"/><path d="M5 5v14"/>',
   back:'<path d="M19 12H5M12 19l-7-7 7-7"/>', search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+  palette:'<circle cx="13.5" cy="6.5" r="1.2" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.2" fill="currentColor"/><circle cx="8.5" cy="7.5" r="1.2" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1.2" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A5.6 5.6 0 0 0 22 9.8C22 5.5 17.5 2 12 2z"/>',
   pin:'<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
   music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
   video:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>',
@@ -269,7 +289,7 @@ const I = {
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
   bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
-  dial:'<path d="M5 17a8.5 8.5 0 1 1 14 0" stroke="#3ddc97" stroke-width="2.6"/><path d="M12 14l4-5" stroke="#fff" stroke-width="2.6"/><circle cx="12" cy="14" r="1.6" fill="#fff" stroke="none"/>'
+  dial:'<path d="M5 17a8.5 8.5 0 1 1 14 0" style="stroke:var(--acc)" stroke-width="2.6"/><path d="M12 14l4-5" stroke="#fff" stroke-width="2.6"/><circle cx="12" cy="14" r="1.6" fill="#fff" stroke="none"/>'
 };
 const svg = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 
@@ -283,7 +303,7 @@ const T = {
     na:'Not available in the browser',diagNote:'In the car, interfaces that the firmware exposes turn green here and list their live values.',
     avText:'In the car, {app} would open here. With the floating home button turned on, tap the round button to come back to OpenDrive.',stock:'Go to the stock home screen',
     stockToast:'Without the floating button you would land on BYD’s stock home screen',homeToast:'In the car this opens Android’s “Default home app” screen',
-    songs:[['Midnight Highway','The Coastline'],['Neon Rain','Lumen Park'],['Open Road','Saltwater Sun']]},
+    theme:'Theme',themeD:'20 looks: product-style finishes and bold colours. Tap one to apply it instantly.',finishes:'Finishes',bold:'Bold',songs:[['Midnight Highway','The Coastline'],['Neon Rain','Lumen Park'],['Open Road','Saltwater Sun']]},
   th:{kmh:'กม./ชม.',km:'กม.',battery:'แบตเตอรี่',fuel:'น้ำมัน',total:'ระยะทางรวม',odo:'เลขไมล์',outside:'ภายนอก',demo:'ข้อมูลตัวอย่าง',driver:'คนขับ',passenger:'ผู้โดยสาร',recirc:'หมุนเวียน',allApps:'แอปทั้งหมด',search:'ค้นหาแอป',pinHint:'กดค้างที่แอปเพื่อปักหมุดหรือเอาออก',settings:'ตั้งค่า',pinned:'ปักหมุดแล้ว',unpinned:'นำออกจากหน้าหลักแล้ว',
     dataSource:'แหล่งข้อมูลรถ',dataSourceD:'ในรถ โหมดอัตโนมัติจะอ่าน API ของรถ BYD ส่วนตัวอย่างบนเบราว์เซอร์นี้ใช้ข้อมูลตัวอย่างเสมอ',auto:'อัตโนมัติ',byd:'BYD เท่านั้น',demoM:'ตัวอย่าง',
     floating:'ปุ่มโฮมลอย',floatingD:'ปุ่มเล็กๆ ลอยอยู่เหนือทุกแอป แตะเพื่อกลับมาที่นี่ เปิดใช้แล้วลองเปิดแอปใดก็ได้',
@@ -293,7 +313,7 @@ const T = {
     na:'ใช้ไม่ได้บนเบราว์เซอร์',diagNote:'ในรถ อินเทอร์เฟซที่เฟิร์มแวร์เปิดให้ใช้จะเป็นสีเขียวและแสดงค่าสด',
     avText:'ในรถ {app} จะเปิดขึ้นที่นี่ ถ้าเปิดปุ่มโฮมลอยไว้ แตะปุ่มกลมเพื่อกลับมาที่ OpenDrive',stock:'ไปหน้าโฮมเดิมของรถ',
     stockToast:'ถ้าไม่มีปุ่มลอย คุณจะไปที่หน้าโฮมเดิมของ BYD',homeToast:'ในรถ ปุ่มนี้จะเปิดหน้า “แอปหน้าหลักเริ่มต้น” ของ Android',
-    songs:[['ทางหลวงยามดึก','The Coastline'],['ฝนนีออน','Lumen Park'],['ถนนเปิดโล่ง','Saltwater Sun']]}
+    theme:'ธีม',themeD:'20 แบบ ทั้งสีแบบวัสดุพรีเมียมและสีสันจัดจ้าน แตะเพื่อเปลี่ยนทันที',finishes:'สีแบบวัสดุพรีเมียม',bold:'สีสันจัดจ้าน',songs:[['ทางหลวงยามดึก','The Coastline'],['ฝนนีออน','Lumen Park'],['ถนนเปิดโล่ง','Saltwater Sun']]}
 };
 
 const APPS = [
@@ -328,7 +348,7 @@ function applyLang(){
 }
 
 document.querySelectorAll('[data-i]').forEach(e => e.innerHTML = svg(e.dataset.i));
-$('openSettings').innerHTML = svg('gear'); $('appsTop').innerHTML = svg('grid'); $('appsBtn').innerHTML = svg('grid');
+$('openSettings').innerHTML = svg('gear'); $('themeBtn').innerHTML = svg('palette'); $('appsTop').innerHTML = svg('grid'); $('appsBtn').innerHTML = svg('grid');
 $('power').innerHTML = svg('power'); $('prev').innerHTML = svg('prev'); $('next').innerHTML = svg('next');
 document.querySelectorAll('[data-temp^="d,-"],[data-temp^="p,-"],[data-fan="-1"]').forEach(b => b.innerHTML = svg('minus'));
 document.querySelectorAll('[data-temp="d,1"],[data-temp="p,1"],[data-fan="1"]').forEach(b => b.innerHTML = svg('plus'));
@@ -336,10 +356,11 @@ document.querySelectorAll('.back,#diagBack').forEach(b => b.innerHTML = svg('bac
 $('fab').innerHTML = `<svg viewBox="0 0 24 24" fill="none">${I.dial}</svg>`;
 
 // ---------- views
-function show(id){ ['home','drawer','settings','diag','appview'].forEach(v => $(v).classList.toggle('hide', v !== id)); $('fab').classList.toggle('hide', !(id === 'appview' && floating)); window.scrollTo(0,0) }
+function show(id){ ['home','drawer','settings','diag','appview','themes'].forEach(v => $(v).classList.toggle('hide', v !== id)); $('fab').classList.toggle('hide', !(id === 'appview' && floating)); window.scrollTo(0,0) }
 document.querySelectorAll('.back').forEach(b => b.onclick = () => show('home'));
 $('diagBack').onclick = () => show('settings');
 $('openSettings').onclick = () => show('settings');
+$('themeBtn').onclick = () => { renderThemes(); show('themes') };
 $('appsBtn').onclick = $('appsTop').onclick = () => { $('q').value = ''; renderAll(); show('drawer') };
 
 // ---------- clock
@@ -455,6 +476,7 @@ function renderSettings(){
   const sw = (id, on) => `<button class="sw ${on ? 'on' : ''}" id="${id}" role="switch" aria-checked="${on}"></button>`;
   const rows = [
     ['dataSource', 'dataSourceD', `<div class="seg"><button disabled>${t('auto')}</button><button disabled>${t('byd')}</button><button class="sel">${t('demoM')}</button></div>`],
+    ['theme', 'themeD', `<button class="tonal" id="btnTheme">${curTheme().name}</button>`],
     ['floating', 'floatingD', sw('swFloat', floating)],
     ['autostart', 'autostartD', sw('swAuto', autostart)],
     ['lang', 'langD', `<div class="seg"><button data-lang="en" class="${lang === 'en' ? 'sel' : ''}">English</button><button data-lang="th" class="${lang === 'th' ? 'sel' : ''}">ไทย</button></div>`],
@@ -466,6 +488,7 @@ function renderSettings(){
   $('swFloat').onclick = () => { floating = !floating; store.set('floating', floating); renderSettings() };
   $('swAuto').onclick = () => { autostart = !autostart; store.set('autostart', autostart); renderSettings() };
   $('btnHome').onclick = () => toast(t('homeToast'));
+  $('btnTheme').onclick = () => { renderThemes(); show('themes') };
   $('btnDiag').onclick = () => show('diag');
   document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; store.set('lang', lang); applyLang() });
 }
@@ -473,6 +496,29 @@ function renderDiag(){
   const devs = ['speed.BYDAutoSpeedDevice','statistic.BYDAutoStatisticDevice','ac.BYDAutoAcDevice','gearbox.BYDAutoGearboxDevice','tyre.BYDAutoTyreDevice','sensor.BYDAutoSensorDevice','energy.BYDAutoEnergyDevice','bodywork.BYDAutoBodyworkDevice','charging.BYDAutoChargingDevice','instrument.BYDAutoInstrumentDevice'];
   $('devs').innerHTML = devs.map(d => `<div class="panel dev"><h3 style="margin:0"><i class="dot"></i>${d}</h3><div style="color:var(--dim);margin-top:4px">${t('na')}</div></div>`).join('');
 }
+
+// ---------- themes
+const THEMES = [{"id":"opendrive","name":"OpenDrive","finish":false,"light":false,"r":28,"glass":false,"wall":[],"bg":"#07090d","top":"#0e1420","card":"#10151d","hi":"#161d28","line":"#1f2733","ink":"#f2f5f8","dim":"#8a96a8","faint":"#4a5566","acc":"#3ddc97","on":"#000000","cool":"#4fc3f7","warm":"#ff7a59","fuel":"#ffc857"},{"id":"glass-light","name":"Glass Light","finish":true,"light":true,"r":26,"glass":true,"wall":["#a8c8ff","#ffd1e8","#c9f2e1"],"bg":"#f2f2f7","top":"#dfe6f5","card":"rgba(255,255,255,0.65)","hi":"rgba(255,255,255,0.85)","line":"rgba(0,0,0,0.06)","ink":"#1c1c1e","dim":"#6e6e73","faint":"#aeaeb2","acc":"#007aff","on":"#ffffff","cool":"#32ade6","warm":"#ff3b30","fuel":"#ff9500"},{"id":"glass-dark","name":"Glass Dark","finish":true,"light":false,"r":26,"glass":true,"wall":["#1d3b8a","#5b1d6e","#0d5c4f"],"bg":"#000000","top":"#0b0b10","card":"rgba(28,28,30,0.75)","hi":"rgba(44,44,46,0.75)","line":"rgba(255,255,255,0.08)","ink":"#ffffff","dim":"#98989f","faint":"#545458","acc":"#0a84ff","on":"#ffffff","cool":"#64d2ff","warm":"#ff453a","fuel":"#ff9f0a"},{"id":"titanium","name":"Titanium","finish":true,"light":false,"r":24,"glass":false,"wall":[],"bg":"#1b1a19","top":"#2a2826","card":"#262422","hi":"#32302d","line":"#3d3a36","ink":"#f3efe9","dim":"#a8a097","faint":"#6b655e","acc":"#c9b49a","on":"#1b1a19","cool":"#9fb4c2","warm":"#d98b6a","fuel":"#d9b56a"},{"id":"graphite","name":"Graphite","finish":true,"light":false,"r":22,"glass":false,"wall":[],"bg":"#121214","top":"#1c1c1f","card":"#1d1d20","hi":"#26262a","line":"#333338","ink":"#f5f5f7","dim":"#9a9aa1","faint":"#5a5a60","acc":"#ff9f0a","on":"#000000","cool":"#64d2ff","warm":"#ff453a","fuel":"#ffd60a"},{"id":"silver","name":"Silver","finish":true,"light":true,"r":22,"glass":false,"wall":[],"bg":"#e8e8ed","top":"#f5f5f7","card":"#ffffff","hi":"#fbfbfd","line":"#d2d2d7","ink":"#1d1d1f","dim":"#6e6e73","faint":"#a1a1a6","acc":"#0071e3","on":"#ffffff","cool":"#0077ed","warm":"#e3442f","fuel":"#f5a623"},{"id":"midnight","name":"Midnight","finish":true,"light":false,"r":26,"glass":false,"wall":[],"bg":"#0b1220","top":"#16213a","card":"#131c2e","hi":"#1a2540","line":"#25314d","ink":"#eef2fb","dim":"#8d9ab8","faint":"#4c5875","acc":"#6ea8ff","on":"#06101f","cool":"#7fd3ff","warm":"#ff8a7a","fuel":"#ffd27a"},{"id":"starlight","name":"Starlight","finish":true,"light":true,"r":26,"glass":false,"wall":[],"bg":"#f4efe6","top":"#fbf8f2","card":"#fffdf9","hi":"#ffffff","line":"#e4dccd","ink":"#2b2620","dim":"#7d7366","faint":"#b3a896","acc":"#a2804f","on":"#ffffff","cool":"#5b8fa8","warm":"#c8553d","fuel":"#d49a2a"},{"id":"sierra","name":"Sierra","finish":true,"light":true,"r":24,"glass":false,"wall":[],"bg":"#e6eef6","top":"#f3f7fb","card":"#ffffff","hi":"#f8fbfe","line":"#cfdbe8","ink":"#13263a","dim":"#5c7187","faint":"#9db0c4","acc":"#4f86b8","on":"#ffffff","cool":"#3aa0d8","warm":"#e0664f","fuel":"#e3a33b"},{"id":"rose-gold","name":"Rose Gold","finish":true,"light":true,"r":26,"glass":false,"wall":[],"bg":"#f8ece7","top":"#fdf5f2","card":"#fffaf8","hi":"#ffffff","line":"#ecd6cd","ink":"#3a2420","dim":"#8a6b63","faint":"#c0a39a","acc":"#c97b6d","on":"#ffffff","cool":"#6aa6c4","warm":"#d0503f","fuel":"#d99a4a"},{"id":"space-black","name":"Space Black","finish":true,"light":false,"r":20,"glass":false,"wall":[],"bg":"#000000","top":"#000000","card":"#0d0d0d","hi":"#151515","line":"#262626","ink":"#ffffff","dim":"#8e8e8e","faint":"#4d4d4d","acc":"#ffffff","on":"#000000","cool":"#bfbfbf","warm":"#ff453a","fuel":"#e5e5e5"},{"id":"aurora","name":"Aurora","finish":false,"light":false,"r":28,"glass":true,"wall":["#3b1d8a","#0d6b6b","#1a0f3d"],"bg":"#0a0718","top":"#1a1035","card":"rgba(20,15,42,0.75)","hi":"rgba(29,22,64,0.75)","line":"#2c2352","ink":"#f1edff","dim":"#9f95c9","faint":"#574d80","acc":"#b388ff","on":"#14072b","cool":"#4de8d0","warm":"#ff7ab6","fuel":"#ffd36e"},{"id":"sunset","name":"Sunset","finish":false,"light":false,"r":28,"glass":false,"wall":[],"bg":"#140a0a","top":"#2a1210","card":"#1f1110","hi":"#2a1715","line":"#3a211d","ink":"#fff1ea","dim":"#c39a8c","faint":"#6e4c43","acc":"#ff7a3d","on":"#1a0700","cool":"#ffb36b","warm":"#ff4d6d","fuel":"#ffd166"},{"id":"ocean","name":"Ocean","finish":false,"light":false,"r":28,"glass":false,"wall":[],"bg":"#04141a","top":"#07262f","card":"#0a1f27","hi":"#0e2a34","line":"#163844","ink":"#e8fbff","dim":"#86b4c0","faint":"#3f6672","acc":"#2ec4f1","on":"#00141c","cool":"#5ee0d1","warm":"#ff8a65","fuel":"#ffd166"},{"id":"forest","name":"Forest","finish":false,"light":false,"r":26,"glass":false,"wall":[],"bg":"#0a120c","top":"#132218","card":"#111c14","hi":"#18271c","line":"#233528","ink":"#eef7ef","dim":"#93ad97","faint":"#4c6352","acc":"#7bd88f","on":"#06140a","cool":"#7cc8d8","warm":"#f2a65a","fuel":"#e9d26b"},{"id":"racing-red","name":"Racing Red","finish":false,"light":false,"r":14,"glass":false,"wall":[],"bg":"#0b0b0b","top":"#1a0b0b","card":"#141414","hi":"#1c1c1c","line":"#2a2a2a","ink":"#ffffff","dim":"#9c9c9c","faint":"#555555","acc":"#ff2d2d","on":"#ffffff","cool":"#4fc3f7","warm":"#ff2d2d","fuel":"#ffcc00"},{"id":"neon","name":"Neon","finish":false,"light":false,"r":10,"glass":false,"wall":[],"bg":"#050505","top":"#0d0d12","card":"#0f0f14","hi":"#16161d","line":"#25252f","ink":"#f4f4f4","dim":"#8f8fa3","faint":"#4a4a5a","acc":"#e6ff00","on":"#000000","cool":"#00e5ff","warm":"#ff2bd6","fuel":"#e6ff00"},{"id":"sand","name":"Sand","finish":false,"light":true,"r":24,"glass":false,"wall":[],"bg":"#efe6d8","top":"#f7f0e4","card":"#faf5ec","hi":"#fffbf4","line":"#ddd0bc","ink":"#2f2418","dim":"#7a6a55","faint":"#b0a08a","acc":"#b5651d","on":"#ffffff","cool":"#3f8f9e","warm":"#c2412d","fuel":"#d8962b"},{"id":"lavender","name":"Lavender","finish":false,"light":true,"r":28,"glass":false,"wall":[],"bg":"#f1eefc","top":"#f8f6ff","card":"#ffffff","hi":"#fdfcff","line":"#ddd6f5","ink":"#221a3d","dim":"#6f6690","faint":"#aaa2c8","acc":"#7c5cff","on":"#ffffff","cool":"#3fa7e0","warm":"#ec5b7a","fuel":"#e6a23c"},{"id":"night-drive","name":"Night Drive","finish":false,"light":false,"r":26,"glass":false,"wall":[],"bg":"#080202","top":"#120404","card":"#110505","hi":"#180707","line":"#2a0d0d","ink":"#ffb3a8","dim":"#a8574d","faint":"#5a2620","acc":"#ff453a","on":"#1a0000","cool":"#ff7a6b","warm":"#ff453a","fuel":"#ff9f6b"}];
+let themeId = store.get('theme', 'opendrive');
+const curTheme = () => THEMES.find(x => x.id === themeId) || THEMES[0];
+function applyTheme(){
+  const th = curTheme(), r = document.documentElement.style;
+  ['bg','top','card','hi','line','ink','dim','faint','acc','on','cool','warm','fuel'].forEach(k => r.setProperty('--' + k, th[k]));
+  r.setProperty('--r', th.r + 'px');
+  r.setProperty('color-scheme', th.light ? 'light' : 'dark');
+  const w = th.wall;
+  r.setProperty('--wallbg', w.length ? `radial-gradient(60% 50% at 15% 10%,${w[0]},transparent 70%),radial-gradient(55% 55% at 90% 30%,${w[1]},transparent 70%),radial-gradient(70% 60% at 50% 100%,${w[2] || w[0]},transparent 70%),${th.bg}` : `linear-gradient(${th.top},${th.bg} 600px)`);
+  document.body.classList.toggle('glass', th.glass);
+  document.body.classList.toggle('light', th.light);
+  document.querySelector('meta[name=theme-color]').content = th.bg;
+}
+function renderThemes(){
+  const card = th => `<button class="sw2 ${th.id === themeId ? 'sel' : ''}" data-th="${th.id}"><span class="pv" style="background:${th.wall.length ? `linear-gradient(135deg,${th.wall.join(',')})` : `linear-gradient(${th.top},${th.bg})`};--pr:${Math.round(th.r / 2.5)}px"><i style="background:${th.hi}"><b style="width:45%;background:${th.ink}"></b><b style="width:75%;background:${th.line}"></b><u><s style="background:${th.acc}"></s><s style="background:${th.cool}"></s><s style="background:${th.warm}"></s></u></i></span>${th.name}</button>`;
+  $('swF').innerHTML = THEMES.filter(x => x.finish).map(card).join('');
+  $('swB').innerHTML = THEMES.filter(x => !x.finish).map(card).join('');
+  document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { themeId = b.dataset.th; store.set('theme', themeId); applyTheme(); renderThemes(); renderSettings() });
+}
+applyTheme();
 
 // ---------- loop
 renderClimate(); applyLang();

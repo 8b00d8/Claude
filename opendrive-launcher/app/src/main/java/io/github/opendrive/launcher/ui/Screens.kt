@@ -2,6 +2,7 @@ package io.github.opendrive.launcher.ui
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -99,6 +100,7 @@ class SettingsActions(
     val setDataMode: (Prefs.DataMode) -> Unit,
     val setFloating: (Boolean) -> Unit,
     val setAutostart: (Boolean) -> Unit,
+    val setTheme: (AppTheme) -> Unit,
     val openHomeSettings: () -> Unit,
     val openMediaAccess: () -> Unit,
     val openDiagnostics: () -> Unit,
@@ -129,6 +131,7 @@ fun SettingsScreen(prefs: Prefs, onBack: () -> Unit, actions: SettingsActions) {
                     }
                 }
             }
+            item { ThemePicker(actions.setTheme) }
             item {
                 SettingRow(stringResource(R.string.floating_button), stringResource(R.string.floating_button_desc)) {
                     Switch(floating, { floating = it; actions.setFloating(it) })
@@ -158,6 +161,54 @@ fun SettingsScreen(prefs: Prefs, onBack: () -> Unit, actions: SettingsActions) {
                 SettingRow(stringResource(R.string.about), stringResource(R.string.about_desc)) {}
             }
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ThemePicker(onPick: (AppTheme) -> Unit) {
+    Panel(Modifier.fillMaxWidth(), padding = 18.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.theme), style = MaterialTheme.typography.titleMedium, color = C.Text)
+            listOf(true to R.string.theme_finishes, false to R.string.theme_bold).forEach { (finish, label) ->
+                Text(stringResource(label), style = MaterialTheme.typography.labelLarge, color = C.Dim)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Themes.all.filter { it.finish == finish }.forEach { t -> ThemeSwatch(t, t.id == C.theme.id) { onPick(t) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeSwatch(t: AppTheme, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(shape).clickable(onClick = onClick)) {
+        Box(
+            Modifier
+                .size(width = 128.dp, height = 80.dp)
+                .clip(shape)
+                .background(
+                    if (t.wall.size >= 2) androidx.compose.ui.graphics.Brush.linearGradient(t.wall)
+                    else androidx.compose.ui.graphics.Brush.verticalGradient(listOf(t.top, t.bg))
+                )
+                .border(if (selected) 3.dp else 1.dp, if (selected) C.Accent else C.Stroke, shape)
+                .padding(10.dp)
+        ) {
+            Box(Modifier.fillMaxSize().clip(RoundedCornerShape((t.radius / 3).dp)).background(t.hi).padding(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(width = 44.dp, height = 6.dp).clip(CircleShape).background(t.ink))
+                    Box(Modifier.size(width = 70.dp, height = 6.dp).clip(CircleShape).background(t.line))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.size(14.dp).clip(CircleShape).background(t.acc))
+                        Box(Modifier.size(14.dp).clip(CircleShape).background(t.cool))
+                        Box(Modifier.size(14.dp).clip(CircleShape).background(t.warm))
+                    }
+                }
+            }
+        }
+        Text(t.name, style = MaterialTheme.typography.bodyMedium, color = if (selected) C.Accent else C.Text,
+            modifier = Modifier.padding(vertical = 6.dp))
     }
 }
 

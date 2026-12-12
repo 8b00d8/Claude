@@ -53,4 +53,7 @@
     <string name="gear">เกียร์</string>
     <string name="tyres">ยาง</string>
     <string name="km">กม.</string>
+    <string name="theme">ธีม</string>
+    <string name="theme_finishes">สีแบบวัสดุพรีเมียม</string>
+    <string name="theme_bold">สีสันจัดจ้าน</string>
 </resources>

@@ -26,6 +26,10 @@ class Prefs(context: Context) {
         get() = sp.getString("pinned", null)?.split('\n')?.filter { it.isNotBlank() }
         set(v) = sp.edit().putString("pinned", v?.joinToString("\n")).apply()
 
+    var themeId: String?
+        get() = sp.getString("theme", null)
+        set(v) = sp.edit().putString("theme", v).apply()
+
     var floatX: Int
         get() = sp.getInt("float_x", 24)
         set(v) = sp.edit().putInt("float_x", v).apply()

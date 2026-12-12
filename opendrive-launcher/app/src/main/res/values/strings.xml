@@ -53,4 +53,7 @@
     <string name="gear">Gear</string>
     <string name="tyres">Tyres</string>
     <string name="km">km</string>
+    <string name="theme">Theme</string>
+    <string name="theme_finishes">Finishes</string>
+    <string name="theme_bold">Bold</string>
 </resources>

@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.*
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.opendrive.launcher.service.FloatingHomeService
 import io.github.opendrive.launcher.ui.*
@@ -26,8 +27,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         FloatingHomeService.sync(this)
+        C.theme = Themes.byId(vm.prefs.themeId)
 
         setContent {
+            val light = C.theme.light
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = light
+                    isAppearanceLightNavigationBars = light
+                }
+            }
             OpenDriveTheme {
                 val car by vm.vehicle.state.collectAsStateWithLifecycle()
                 val media by vm.media.state.collectAsStateWithLifecycle()
@@ -123,6 +132,7 @@ class MainActivity : ComponentActivity() {
             FloatingHomeService.sync(this)
         },
         setAutostart = { vm.prefs.autostart = it },
+        setTheme = { t -> C.theme = t; vm.prefs.themeId = t.id },
         openHomeSettings = {
             if (!safeStart(Intent(Settings.ACTION_HOME_SETTINGS))) safeStart(Intent(Settings.ACTION_SETTINGS))
         },
