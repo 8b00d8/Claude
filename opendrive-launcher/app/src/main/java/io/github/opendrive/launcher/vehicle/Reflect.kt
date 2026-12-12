@@ -131,4 +131,42 @@ object Reflect {
         }
         return out
     }
+
+    /** Public methods that look like commands (set..., open..., start...), with their parameter types. */
+    fun listCommands(target: Any): List<java.lang.reflect.Method> =
+        target.javaClass.methods
+            .filter { m ->
+                !Modifier.isStatic(m.modifiers) && m.declaringClass != Any::class.java &&
+                    m.parameterTypes.isNotEmpty() && m.parameterTypes.all { it == Int::class.javaPrimitiveType } &&
+                    COMMAND_PREFIXES.any { m.name.startsWith(it) }
+            }
+            .sortedBy { it.name }
+
+    private val COMMAND_PREFIXES = listOf("set", "open", "close", "start", "stop", "send", "lock", "unlock", "fold", "unfold")
+
+    /**
+     * Lists every class in the firmware whose name starts with [prefix] by reading the system jars.
+     * Used by diagnostics to discover BYD interfaces this app does not know about yet.
+     */
+    @Suppress("DEPRECATION")
+    fun scanFirmware(prefix: String): List<String> {
+        val out = sortedSetOf<String>()
+        val dirs = listOf("/system/framework", "/system_ext/framework", "/vendor/framework", "/product/framework")
+        for (d in dirs) {
+            val files = java.io.File(d).listFiles { f -> f.name.endsWith(".jar") } ?: continue
+            for (f in files) {
+                try {
+                    val dex = dalvik.system.DexFile(f.path)
+                    val e = dex.entries()
+                    while (e.hasMoreElements()) {
+                        val n = e.nextElement()
+                        if (n.startsWith(prefix) && !n.contains('$')) out += n
+                    }
+                    dex.close()
+                } catch (_: Throwable) {
+                }
+            }
+        }
+        return out.toList()
+    }
 }

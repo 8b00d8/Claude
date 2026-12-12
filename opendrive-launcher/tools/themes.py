@@ -1,57 +1,132 @@
-"""Single source of truth for OpenDrive themes.
-Run:  python3 tools/themes.py   -> rewrites Themes.kt and the THEMES block in web-preview/index.html
-Colour format: rrggbb or rrggbbaa."""
+"""Single source of truth for the 20 OpenDrive themes.
+Run:  python3 tools/themes.py
+  -> rewrites app/.../ui/Skins.kt and the `const SKINS = ...;` line in web-preview/index.html
+
+Fields
+  style   glass | clear | solid | outline | hud | brutal
+          glass/clear = Liquid Glass (blurred, refracting panels); clear blurs less
+  corner  corner radius in dp;  cut = 1 for chamfered corners
+  font    sans | serif | mono
+  gauge   arc | ring | needle | segment | digital
+  caps    1 = upper-case labels;  glow 1 = neon glow, 2 = dark drop shadow (clear glass)
+  border  border width in dp
+  wall    wallpaper: mesh | synth | carbon | vignette | scan | paper | aurora | dots | hex | confetti | topo
+Colours: rrggbb or rrggbbaa.
+"""
 import json, pathlib, re
 
-F = ["bg","top","card","hi","line","ink","dim","faint","acc","on","cool","warm","fuel"]
-# id, name, group, light, radius, glass, wall, 13 colours
+F = ["bg", "panel", "line", "ink", "dim", "acc", "on", "warm", "cool", "ok"]
+#  id, name, apple, light, style, corner, cut, font, gauge, caps, glow, border, wall, wall colours, colours (F order)
 T = [
- ("opendrive","OpenDrive","bold",0,28,0,[],"07090d 0e1420 10151d 161d28 1f2733 f2f5f8 8a96a8 4a5566 3ddc97 000000 4fc3f7 ff7a59 ffc857"),
- ("glass-light","Glass Light","finish",1,26,1,["a8c8ff","ffd1e8","c9f2e1"],"f2f2f7 dfe6f5 ffffffa6 ffffffd9 0000000f 1c1c1e 6e6e73 aeaeb2 007aff ffffff 32ade6 ff3b30 ff9500"),
- ("glass-dark","Glass Dark","finish",0,26,1,["1d3b8a","5b1d6e","0d5c4f"],"000000 0b0b10 1c1c1ebf 2c2c2ebf ffffff14 ffffff 98989f 545458 0a84ff ffffff 64d2ff ff453a ff9f0a"),
- ("titanium","Titanium","finish",0,24,0,[],"1b1a19 2a2826 262422 32302d 3d3a36 f3efe9 a8a097 6b655e c9b49a 1b1a19 9fb4c2 d98b6a d9b56a"),
- ("graphite","Graphite","finish",0,22,0,[],"121214 1c1c1f 1d1d20 26262a 333338 f5f5f7 9a9aa1 5a5a60 ff9f0a 000000 64d2ff ff453a ffd60a"),
- ("silver","Silver","finish",1,22,0,[],"e8e8ed f5f5f7 ffffff fbfbfd d2d2d7 1d1d1f 6e6e73 a1a1a6 0071e3 ffffff 0077ed e3442f f5a623"),
- ("midnight","Midnight","finish",0,26,0,[],"0b1220 16213a 131c2e 1a2540 25314d eef2fb 8d9ab8 4c5875 6ea8ff 06101f 7fd3ff ff8a7a ffd27a"),
- ("starlight","Starlight","finish",1,26,0,[],"f4efe6 fbf8f2 fffdf9 ffffff e4dccd 2b2620 7d7366 b3a896 a2804f ffffff 5b8fa8 c8553d d49a2a"),
- ("sierra","Sierra","finish",1,24,0,[],"e6eef6 f3f7fb ffffff f8fbfe cfdbe8 13263a 5c7187 9db0c4 4f86b8 ffffff 3aa0d8 e0664f e3a33b"),
- ("rose-gold","Rose Gold","finish",1,26,0,[],"f8ece7 fdf5f2 fffaf8 ffffff ecd6cd 3a2420 8a6b63 c0a39a c97b6d ffffff 6aa6c4 d0503f d99a4a"),
- ("space-black","Space Black","finish",0,20,0,[],"000000 000000 0d0d0d 151515 262626 ffffff 8e8e8e 4d4d4d ffffff 000000 bfbfbf ff453a e5e5e5"),
- ("aurora","Aurora","bold",0,28,1,["3b1d8a","0d6b6b","1a0f3d"],"0a0718 1a1035 140f2abf 1d1640bf 2c2352 f1edff 9f95c9 574d80 b388ff 14072b 4de8d0 ff7ab6 ffd36e"),
- ("sunset","Sunset","bold",0,28,0,[],"140a0a 2a1210 1f1110 2a1715 3a211d fff1ea c39a8c 6e4c43 ff7a3d 1a0700 ffb36b ff4d6d ffd166"),
- ("ocean","Ocean","bold",0,28,0,[],"04141a 07262f 0a1f27 0e2a34 163844 e8fbff 86b4c0 3f6672 2ec4f1 00141c 5ee0d1 ff8a65 ffd166"),
- ("forest","Forest","bold",0,26,0,[],"0a120c 132218 111c14 18271c 233528 eef7ef 93ad97 4c6352 7bd88f 06140a 7cc8d8 f2a65a e9d26b"),
- ("racing-red","Racing Red","bold",0,14,0,[],"0b0b0b 1a0b0b 141414 1c1c1c 2a2a2a ffffff 9c9c9c 555555 ff2d2d ffffff 4fc3f7 ff2d2d ffcc00"),
- ("neon","Neon","bold",0,10,0,[],"050505 0d0d12 0f0f14 16161d 25252f f4f4f4 8f8fa3 4a4a5a e6ff00 000000 00e5ff ff2bd6 e6ff00"),
- ("sand","Sand","bold",1,24,0,[],"efe6d8 f7f0e4 faf5ec fffbf4 ddd0bc 2f2418 7a6a55 b0a08a b5651d ffffff 3f8f9e c2412d d8962b"),
- ("lavender","Lavender","bold",1,28,0,[],"f1eefc f8f6ff ffffff fdfcff ddd6f5 221a3d 6f6690 aaa2c8 7c5cff ffffff 3fa7e0 ec5b7a e6a23c"),
- ("night-drive","Night Drive","bold",0,26,0,[],"080202 120404 110505 180707 2a0d0d ffb3a8 a8574d 5a2620 ff453a 1a0000 ff7a6b ff453a ff9f6b"),
+ # ---- Apple-style Liquid Glass ----
+ ("glass-dark", "Liquid Glass Dark", 1, 0, "glass", 28, 0, "sans", "arc", 0, 0, 1,
+  "mesh", ["0b1a3a", "3a1c71", "0f5c63", "6b2f8f"],
+  "05070d 1c1c2459 ffffff38 ffffff ebebf599 0a84ff ffffff ff453a 64d2ff 30d158"),
+ ("glass-light", "Liquid Glass Light", 1, 1, "glass", 28, 0, "sans", "arc", 0, 0, 1,
+  "mesh", ["a8c8ff", "ffc8e4", "c9f2e1", "fff0b3"],
+  "eef1f8 ffffff70 ffffffb0 1c1c1e 3c3c43a0 007aff ffffff ff3b30 32ade6 34c759"),
+ ("clear", "Clear Glass", 1, 0, "clear", 30, 0, "sans", "arc", 0, 2, 1,
+  "mesh", ["ff6b3d", "ff2e93", "6a3dff", "00c2ff"],
+  "1a0a2e ffffff12 ffffff66 ffffff ffffffc0 ffffff 111111 ff453a 64d2ff 30d158"),
+ ("tinted", "Tinted Glass", 1, 0, "glass", 28, 0, "sans", "arc", 0, 0, 1,
+  "mesh", ["0d2b45", "1f6f8b", "0b3d2e", "2c1a4d"],
+  "06121c 0a84ff30 8fc7ff52 ffffff d6e6ffa6 64d2ff 00182a ff453a 64d2ff 30d158"),
+ ("sunset-glass", "Sunset Glass", 1, 0, "glass", 28, 0, "sans", "arc", 0, 0, 1,
+  "mesh", ["ff7e3d", "c2185b", "4a148c", "ffb74d"],
+  "1a0710 2a0f1a4a ffd2b852 ffffff ffe6dcb8 ff9f0a 1a0a00 ff453a 64d2ff 30d158"),
+ ("ocean-glass", "Ocean Glass", 1, 0, "glass", 28, 0, "sans", "arc", 0, 0, 1,
+  "mesh", ["003b5c", "00838f", "1a237e", "26c6da"],
+  "02141c 00222e4a b2ebf252 ffffff d8f6ffb3 5ac8fa 00202c ff453a 5ac8fa 30d158"),
+ ("graphite-glass", "Graphite Glass", 1, 0, "glass", 26, 0, "sans", "arc", 0, 0, 1,
+  "mesh", ["2b2b30", "55555f", "17171a", "7a7a86"],
+  "0e0e10 1c1c1e66 ffffff2e f5f5f7 ebebf599 ff9f0a 000000 ff453a 64d2ff 30d158"),
+ ("starlight-glass", "Starlight Glass", 1, 1, "glass", 28, 0, "sans", "arc", 0, 0, 1,
+  "mesh", ["f7e7ce", "e3cba8", "fff6e9", "d4b996"],
+  "f4ede2 fffaf27a ffffffb8 2b2620 2b2620a0 b07d3a ffffff c8553d 3d84a8 3a9a4a"),
+ ("lavender-glass", "Lavender Glass", 1, 1, "glass", 30, 0, "sans", "arc", 0, 0, 1,
+  "mesh", ["c7b8ff", "ffc6e8", "b8e1ff", "e8d9ff"],
+  "f1eefc ffffff66 ffffffaa 241a3d 241a3da0 7c5cff ffffff ec5b7a 3fa7e0 34c759"),
+ ("midnight-glass", "Midnight Glass", 1, 0, "glass", 28, 0, "sans", "arc", 0, 0, 1,
+  "mesh", ["050b24", "1b2a6b", "0b1440", "3a2a7a"],
+  "03061a 0b10264a aab8ff38 ffffff d0d8ffa6 6ea8ff 06101f ff6b6b 6ea8ff 4cd98a"),
+ # ---- Unique, non-Apple themes ----
+ ("synthwave", "Synthwave", 0, 0, "outline", 6, 0, "sans", "segment", 1, 1, 1.5,
+  "synth", ["140024", "2b0a4a", "ff2bd6", "00e5ff"],
+  "0d0019 1a0633b8 ff2bd6 fdf0ff c99be0 00e5ff 001018 ff2bd6 00e5ff 7dff7a"),
+ ("carbon", "Carbon Racing", 0, 0, "solid", 12, 1, "sans", "needle", 1, 0, 1,
+  "carbon", ["0b0b0b", "1c1c1c"],
+  "0b0b0b 141414eb ff2d2d66 ffffff 9c9c9c ff2d2d ffffff ff2d2d 4fc3f7 2ee66b"),
+ ("luxe", "Grand Tourer", 0, 0, "solid", 18, 0, "serif", "needle", 0, 0, 1,
+  "vignette", ["1a2238", "0a0f1c"],
+  "0a0f1c 141b2ee8 c9a96e66 f4ecdf b3a68c c9a96e 1a1206 e07a5f 8fb8de 9cc59a"),
+ ("terminal", "Terminal", 0, 0, "outline", 0, 0, "mono", "digital", 1, 1, 1,
+  "scan", ["020802", "041204"],
+  "020802 03100580 33ff6680 7dff9a 3fa858 33ff66 001a06 ffb000 33ffcc 33ff66"),
+ ("paper", "Paper", 0, 1, "outline", 4, 0, "serif", "digital", 0, 0, 2,
+  "paper", ["f3efe6", "e6dfcf"],
+  "f3efe6 fbf8f1 1a1a1a 111111 5c5850 111111 f3efe6 b3261e 1d4e89 2e6b30"),
+ ("aurora", "Aurora", 0, 0, "solid", 36, 0, "sans", "ring", 0, 0, 1,
+  "aurora", ["04060f", "00ffa3", "7b2ff7", "00b3ff"],
+  "04060f 0b0f1fb0 ffffff1c eefcff 9fb7c9 00ffa3 00140c ff6ec7 00b3ff 00ffa3"),
+ ("lcd", "Retro LCD", 0, 0, "solid", 8, 0, "mono", "segment", 1, 1, 1,
+  "dots", ["120b02", "221705"],
+  "120b02 1a1205e8 ffb00047 ffb000 a06e00 ffb000 1a1000 ff5a1f ffd36b ffb000"),
+ ("hud", "Cyber HUD", 0, 0, "hud", 16, 1, "mono", "digital", 1, 1, 1,
+  "hex", ["03141a", "06262e"],
+  "03141a 0421299c 00e5ff7a d9fbff 5fb3c4 00e5ff 00161c ff3d6e 00e5ff 3dffb5"),
+ ("pop", "Candy Pop", 0, 1, "brutal", 18, 0, "sans", "ring", 0, 0, 3,
+  "confetti", ["fff3b0", "ff7ac6", "5ad1ff", "7dff9a"],
+  "fff3b0 ffffff 111111 111111 4a4a4a ff3ea5 ffffff ff4d4d 2f9bff 1fbf5b"),
+ ("evergreen", "Evergreen", 0, 0, "solid", 28, 0, "serif", "ring", 0, 0, 1,
+  "topo", ["0b1a12", "13301f", "2e5e3e"],
+  "0b1a12 10241ad9 a8d5a038 eef7ea 9fbca3 9be07a 0b1a0f f2a65a 7cc8d8 9be07a"),
 ]
-assert len(T) == 20
+assert len(T) == 20 and len({t[0] for t in T}) == 20
+assert sum(t[2] for t in T) == 10
 
-def kc(h):  # Kotlin Color
-    a = h[6:8] if len(h) == 8 else "ff"
-    return f"Color(0x{a.upper()}{h[:6].upper()})"
-def css(h):
-    if len(h) == 6: return "#" + h
-    return f"rgba({int(h[0:2],16)},{int(h[2:4],16)},{int(h[4:6],16)},{int(h[6:8],16)/255:.2f})"
+
+def argb(h):
+    h = h if len(h) == 8 else h + "ff"
+    return "0x" + (h[6:8] + h[:6]).upper()
+
+
+def kt():
+    rows = []
+    for (i, n, apple, light, style, corner, cut, font, gauge, caps, glow, border, wall, wc, cols) in T:
+        c = cols.split()
+        assert len(c) == len(F), i
+        rows.append(
+            f'    Skin("{i}", "{n}", apple = {str(bool(apple)).lower()}, light = {str(bool(light)).lower()}, '
+            f'style = Style.{style.upper()}, corner = {corner}, cut = {str(bool(cut)).lower()}, '
+            f'font = FontKind.{font.upper()}, gauge = GaugeStyle.{gauge.upper()}, caps = {str(bool(caps)).lower()}, '
+            f'glow = {glow}, border = {border}f, wall = Wall.{wall.upper()}, '
+            f'wallColors = listOf({", ".join(f"Color({argb(x)})" for x in wc)}),\n'
+            f'        ' + ", ".join(f"{k} = Color({argb(v)})" for k, v in zip(F, c)) + "),"
+        )
+    return ("// Generated by tools/themes.py - edit that file, not this one.\n"
+            "package io.github.opendrive.launcher.ui\n\n"
+            "import androidx.compose.ui.graphics.Color\n\n"
+            "object Skins {\n    val all = listOf(\n" + "\n".join(rows) + "\n    )\n\n"
+            "    fun byId(id: String?) = all.firstOrNull { it.id == id } ?: all.first()\n}\n")
+
+
+def js():
+    out = []
+    for (i, n, apple, light, style, corner, cut, font, gauge, caps, glow, border, wall, wc, cols) in T:
+        d = dict(id=i, name=n, apple=apple, light=light, style=style, corner=corner, cut=cut, font=font,
+                 gauge=gauge, caps=caps, glow=glow, border=border, wall=wall, wc=["#" + x for x in wc])
+        for k, v in zip(F, cols.split()):
+            d[k] = "#" + v
+        out.append(d)
+    return "const SKINS = " + json.dumps(out, separators=(",", ":")) + ";"
+
 
 root = pathlib.Path(__file__).resolve().parent.parent
-kt = ["package io.github.opendrive.launcher.ui", "", "import androidx.compose.ui.graphics.Color", "",
-      "// Generated by tools/themes.py — edit the table there, not this file.", "object Themes {", "    val all = listOf("]
-for tid, name, group, light, radius, glass, wall, cols in T:
-    c = cols.split(); assert len(c) == 13, tid
-    args = ", ".join(f"{k} = {kc(v)}" for k, v in zip(F, c))
-    w = ", ".join(kc(x) for x in wall)
-    kt.append(f'        AppTheme("{tid}", "{name}", finish = {"true" if group=="finish" else "false"}, light = {"true" if light else "false"}, radius = {radius}, glass = {"true" if glass else "false"}, wall = listOf({w}), {args}),')
-kt += ["    )", "", "    fun byId(id: String?): AppTheme = all.firstOrNull { it.id == id } ?: all.first()", "}", ""]
-(root / "app/src/main/java/io/github/opendrive/launcher/ui/Themes.kt").write_text("\n".join(kt))
-
-js = [{"id": t[0], "name": t[1], "finish": t[2] == "finish", "light": bool(t[3]), "r": t[4], "glass": bool(t[5]),
-       "wall": [css(x) for x in t[6]], **{k: css(v) for k, v in zip(F, t[7].split())}} for t in T]
-html = root / "web-preview/index.html"
-s = html.read_text()
-block = "const THEMES = " + json.dumps(js, separators=(",", ":")) + ";"
-s, n = re.subn(r"const THEMES = .*?;\n", lambda m: block + "\n", s, count=1, flags=re.S)
-if n: html.write_text(s)
-print("themes:", len(T), "| web block replaced:", bool(n))
+(root / "app/src/main/java/io/github/opendrive/launcher/ui/Skins.kt").write_text(kt())
+web = root / "web-preview/index.html"
+if web.exists():
+    s = web.read_text()
+    if "const SKINS = " in s:
+        s = re.sub(r"const SKINS = .*?;\n", lambda m: js() + "\n", s, count=1)
+        web.write_text(s)
+print("wrote", len(T), "themes")

@@ -93,6 +93,25 @@ class VehicleRepository(private val context: Context, private val prefs: Prefs) 
         command({ setRecirculation(on) }) { it.copy(recirculation = on) }
     }
 
+    /**
+     * Sends a body/comfort/drive command. Returns null on success, otherwise why it was refused.
+     */
+    fun set(ctl: Ctl, value: Int): Refusal? {
+        val s = source ?: return Refusal.UNSUPPORTED
+        val st = state.value
+        if (ctl !in st.writable) return Refusal.UNSUPPORTED
+        if (!ctl.moving && !st.parked) return Refusal.MOVING
+        val v = value.coerceIn(0, ctl.max)
+        _state.value = st.copy(values = st.values + (ctl to v))
+        val ok = try { s.set(ctl, v) } catch (_: Throwable) { false }
+        return if (ok) null else Refusal.FAILED
+    }
+
+    enum class Refusal { UNSUPPORTED, MOVING, FAILED }
+
+    /** The BYD source, for the diagnostics screen (null in demo mode). */
+    val byd: BydAutoSource? get() = source as? BydAutoSource
+
     companion object {
         const val POLL_MS = 500L
     }

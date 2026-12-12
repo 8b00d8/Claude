@@ -15,6 +15,25 @@ class DemoSource : VehicleSource {
         fanLevel = 3, compressorOn = true, recirculation = false,
     )
 
+    private val values = HashMap<Ctl, Int>().apply {
+        Ctl.windows.forEach { put(it, 0) }
+        put(Ctl.SUNROOF, 0); put(Ctl.SUNSHADE, 100)
+        put(Ctl.LOCK, 1); put(Ctl.TRUNK, 0); put(Ctl.MIRROR_FOLD, 0)
+        Ctl.doors.forEach { put(it, 0) }; put(Ctl.HOOD, 0)
+        put(Ctl.SEAT_HEAT_DRIVER, 0); put(Ctl.SEAT_HEAT_PASS, 0)
+        put(Ctl.SEAT_VENT_DRIVER, 2); put(Ctl.SEAT_VENT_PASS, 0)
+        put(Ctl.WHEEL_HEAT, 0); put(Ctl.DEFROST_FRONT, 0); put(Ctl.DEFROST_REAR, 0); put(Ctl.AC_AUTO, 1)
+        put(Ctl.ENERGY_MODE, 0); put(Ctl.DRIVE_MODE, 1); put(Ctl.REGEN, 0)
+        put(Ctl.HEADLIGHTS, 0); put(Ctl.INSIDE_TEMP, 24); put(Ctl.VOLTAGE_12V, 14)
+        put(Ctl.CONSUMPTION, 138); put(Ctl.CHARGING, 0); put(Ctl.CHARGE_POWER, 0); put(Ctl.ENGINE_RPM, 0)
+    }
+
+    override fun set(ctl: Ctl, value: Int): Boolean {
+        if (ctl.readOnly) return false
+        synchronized(values) { values[ctl] = value.coerceIn(0, ctl.max) }
+        return true
+    }
+
     override fun read(): VehicleState {
         val t = (System.currentTimeMillis() - start) / 1000.0
         val speed = max(0.0, 55 + 40 * sin(t / 9) + 12 * sin(t / 2.3)).toFloat()
@@ -31,6 +50,11 @@ class DemoSource : VehicleSource {
             outsideTempC = 33f,
             tyresKpa = listOf(250f, 252f, 248f, 251f),
             climate = climate,
+            values = synchronized(values) {
+                values[Ctl.ENGINE_RPM] = if (values[Ctl.ENERGY_MODE] == 1 && speed > 60) (1400 + speed * 12).toInt() else 0
+                HashMap(values)
+            },
+            writable = Ctl.entries.filter { !it.readOnly }.toSet(),
         )
     }
 

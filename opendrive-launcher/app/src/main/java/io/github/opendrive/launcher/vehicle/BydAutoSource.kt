@@ -38,7 +38,17 @@ class BydAutoSource private constructor(private val context: Context) : VehicleS
     private fun device(name: String): Any? =
         Reflect.findClass(name)?.let { Reflect.instance(it, context) }
 
-    val isAvailable: Boolean get() = speed != null || stats != null || ac != null
+    /** Every BYD device object present on this car. */
+    val devices: Map<String, Any> = ALL.mapNotNull { n -> device(n)?.let { n to it } }.toMap()
+
+    /** Body, comfort and drive functions found on this firmware. */
+    val controls: Map<Ctl, Bound> = Ctl.entries.mapNotNull { c ->
+        SPECS[c]?.let { spec -> runCatching { ControlResolver.resolve(spec, devices, c.readOnly) }.getOrNull()?.let { c to it } }
+    }.toMap()
+
+    private val writable = controls.filterValues { it.setter != null }.keys
+
+    val isAvailable: Boolean get() = devices.isNotEmpty()
 
     override fun read(): VehicleState {
         val spd = speed?.let { Reflect.number(it, listOf("getCurrentSpeed", "getSpeed", "getVehicleSpeed")) }
@@ -79,7 +89,28 @@ class BydAutoSource private constructor(private val context: Context) : VehicleS
             outsideTempC = outside?.toFloat()?.takeIf { it in -50f..70f },
             tyresKpa = tyres,
             climate = readClimate(),
+            values = readControls(),
+            writable = writable,
         )
+    }
+
+    private fun readControls(): Map<Ctl, Int> {
+        val out = HashMap<Ctl, Int>()
+        for ((c, b) in controls) {
+            val v = ControlResolver.read(b) ?: continue
+            out[c] = when {
+                c.max == 1 && !c.readOnly -> if (v == 1) 1 else 0
+                c.max in 2..3 -> v.coerceIn(0, c.max)
+                c.max == 100 -> v.coerceIn(0, 100)
+                else -> v
+            }
+        }
+        return out
+    }
+
+    override fun set(ctl: Ctl, value: Int): Boolean {
+        val b = controls[ctl] ?: return false
+        return ControlResolver.write(b, value, ctrlSource)
     }
 
     private fun gearLabel(raw: Int): String? {
@@ -156,9 +187,20 @@ class BydAutoSource private constructor(private val context: Context) : VehicleS
         const val BODYWORK = "$PKG.bodywork.BYDAutoBodyworkDevice"
         const val CHARGING = "$PKG.charging.BYDAutoChargingDevice"
         const val INSTRUMENT = "$PKG.instrument.BYDAutoInstrumentDevice"
+        const val DOORLOCK = "$PKG.doorlock.BYDAutoDoorLockDevice"
+        const val LIGHT = "$PKG.light.BYDAutoLightDevice"
+        const val SETTING = "$PKG.setting.BYDAutoSettingDevice"
+        const val ENGINE = "$PKG.engine.BYDAutoEngineDevice"
+        const val SAFETYBELT = "$PKG.safetybelt.BYDAutoSafetyBeltDevice"
+        const val RADAR = "$PKG.radar.BYDAutoRadarDevice"
+        const val PANORAMA = "$PKG.panorama.BYDAutoPanoramaDevice"
+        const val MULTIMEDIA = "$PKG.multimedia.BYDAutoMultimediaDevice"
 
-        /** Every interface the diagnostics screen probes. */
-        val ALL = listOf(SPEED, STATISTIC, AC, GEARBOX, TYRE, SENSOR, ENERGY, BODYWORK, CHARGING, INSTRUMENT)
+        /** Every interface the launcher and the diagnostics screen probe. */
+        val ALL = listOf(
+            SPEED, STATISTIC, AC, GEARBOX, TYRE, SENSOR, ENERGY, BODYWORK, CHARGING, INSTRUMENT,
+            DOORLOCK, LIGHT, SETTING, ENGINE, SAFETYBELT, RADAR, PANORAMA, MULTIMEDIA,
+        )
 
         fun createIfAvailable(context: Context): BydAutoSource? =
             try {

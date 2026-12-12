@@ -34,27 +34,63 @@ PY
   if [ -n "$b" ]; then adb shell input tap $b; echo "tapped $1 at $b"; else echo "NOT FOUND: $1"; fi
 }
 
+# Permissions a user grants once in the car: overlay (home button), notification access, accessibility (stock-home guard)
+adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
+adb shell cmd notification allow_listener $PKG/$PKG.phone.NotificationListener
+adb shell settings put secure enabled_accessibility_services $PKG/$PKG.service.HomeGuardService
+adb shell settings put secure accessibility_enabled 1
+
+theme() { # open the theme list and pick one by name
+  tap "Home"; sleep 1; tap "Themes"; sleep 2
+  for i in 1 2 3 4; do
+    if tap "$1" | grep -q tapped; then break; fi
+    adb shell input swipe 1100 900 1100 300 400; sleep 1
+  done
+  sleep 2; tap "Dashboard"
+}
+
 adb shell am start -n $PKG/.MainActivity
-shot 01-home 8
-shot 02-home-later 6
-tap "Settings";  shot 03-settings
-adb shell input swipe 700 900 700 200 300; sleep 1
-tap "Open" last; shot 04-diagnostics
-adb shell input keyevent KEYCODE_BACK; sleep 1
-adb shell input keyevent KEYCODE_BACK; sleep 1
-tap "All apps";  shot 05-all-apps
-adb shell input keyevent KEYCODE_BACK
-# climate: press driver +, fan +, A/C toggle
-tap "A/C"; shot 06-after-ac-tap 2
-# Portrait car screen
+shot 01-dashboard-glass-dark 10
+# a message arriving: shows the banner and lands in the phone card
+adb shell cmd notification post -S bigtext -t "Mom" msg1 "Are you on the way? Dinner is at 7"
+shot 02-message-banner 3
+tap "Home";      shot 03-main-menu 3
+tap "Car";       shot 04-car 3
+tap "Close all"; shot 05-car-windows-closed 2
+tap "Climate";   shot 06-climate 3
+tap "Phone";     shot 07-phone 3
+tap "Settings";  shot 08-settings 3
+tap "Theme";     shot 09-themes 5
+adb shell input swipe 1100 900 1100 250 400
+shot 10-themes-unique 3
+adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+for t in "Liquid Glass Light" "Clear Glass" "Sunset Glass" "Synthwave" "Carbon Racing" "Grand Tourer" "Terminal" "Paper" "Cyber HUD" "Candy Pop" "Evergreen" "Retro LCD" "Aurora"; do
+  theme "$t"
+  shot "11-theme-$(echo "$t" | tr ' A-Z' '-a-z')" 6
+done
+theme "Liquid Glass Dark"
+tap "Settings"; sleep 1; tap "Vehicle diagnostics"; shot 12-diagnostics 6
+tap "Dashboard"
+# another app in front: the floating Home button must be there, and open the main menu
+adb shell am start -a android.settings.SETTINGS
+shot 13-other-app-with-home-button 4
+tap "Home"; shot 14-home-button-opened-menu 4
+# the stock home screen must never stay: press Home and OpenDrive should be back
+adb shell cmd package set-home-activity com.google.android.apps.nexuslauncher/.NexusLauncherActivity 2>/dev/null || true
+adb shell input keyevent KEYCODE_HOME
+shot 15-after-home-key 5
+adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | head -3 > "$OUT/top-after-home.txt"
+cat "$OUT/top-after-home.txt"
+# portrait
 adb shell wm size 1080x1920
-adb shell am start -n $PKG/.MainActivity
-shot 07-portrait 5
-# Thai language
+adb shell am start -n $PKG/.MainActivity --es page dash
+shot 16-portrait 6
 adb shell wm size 1920x1080
+# Thai
 adb shell "cmd locale set-app-locales $PKG --locales th-TH" 2>/dev/null || true
 adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity
-shot 08-thai 6
+shot 17-thai 8
+tap "รถ"; shot 18-thai-car 3
 
 adb logcat -d > "$OUT/logcat.txt"
 if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; then

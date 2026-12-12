@@ -28,7 +28,7 @@ class MediaRepository(private val context: Context) {
     val state: StateFlow<NowPlaying> = _state
 
     private val msm = context.getSystemService(MediaSessionManager::class.java)
-    private val component = ComponentName(context, MediaListenerService::class.java)
+    private val component = ComponentName(context, io.github.opendrive.launcher.phone.NotificationListener::class.java)
     private val main = Handler(Looper.getMainLooper())
     private var controller: MediaController? = null
     private var listening = false

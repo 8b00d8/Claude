@@ -13,6 +13,10 @@ data class VehicleState(
     val outsideTempC: Float? = null,
     val tyresKpa: List<Float?> = emptyList(), // FL, FR, RL, RR
     val climate: ClimateState = ClimateState(),
+    /** Body, comfort and drive values (windows, locks, seats...). Missing key = not readable. */
+    val values: Map<Ctl, Int> = emptyMap(),
+    /** Controls this car accepts commands for. */
+    val writable: Set<Ctl> = emptySet(),
 ) {
     enum class Source { NONE, BYD, DEMO }
 
@@ -21,6 +25,11 @@ data class VehicleState(
             evRangeKm == null && fuelRangeKm == null -> null
             else -> (evRangeKm ?: 0) + (fuelRangeKm ?: 0)
         }
+
+    val parked: Boolean get() = (speedKmh ?: 0f) < 1f && (gear == null || gear == "P" || gear == "N")
+
+    operator fun get(c: Ctl): Int? = values[c]
+    fun has(c: Ctl) = c in values || c in writable
 }
 
 data class ClimateState(
@@ -33,7 +42,38 @@ data class ClimateState(
     val recirculation: Boolean? = null,
 )
 
-/** Something that can read the car and (optionally) change the climate. */
+/**
+ * Every body, comfort and drive function the launcher can show or control.
+ * [max] is the highest value: 1 for on/off, 3 for seat levels, 100 for percentages.
+ * [moving] = false blocks the command while the car is moving.
+ */
+enum class Ctl(val max: Int, val moving: Boolean = true, val readOnly: Boolean = false) {
+    WINDOW_FL(100), WINDOW_FR(100), WINDOW_RL(100), WINDOW_RR(100),
+    SUNROOF(100), SUNSHADE(100),
+    LOCK(1), TRUNK(1, moving = false), MIRROR_FOLD(1, moving = false),
+    DOOR_FL(1, readOnly = true), DOOR_FR(1, readOnly = true), DOOR_RL(1, readOnly = true), DOOR_RR(1, readOnly = true),
+    HOOD(1, readOnly = true),
+    SEAT_HEAT_DRIVER(3), SEAT_HEAT_PASS(3), SEAT_VENT_DRIVER(3), SEAT_VENT_PASS(3),
+    WHEEL_HEAT(1), DEFROST_FRONT(1), DEFROST_REAR(1), AC_AUTO(1),
+    ENERGY_MODE(1), // 0 = EV, 1 = HEV
+    DRIVE_MODE(2), // 0 = Eco, 1 = Normal, 2 = Sport
+    REGEN(1), // 0 = Standard, 1 = High
+    HEADLIGHTS(1, readOnly = true),
+    INSIDE_TEMP(60, readOnly = true),
+    VOLTAGE_12V(20, readOnly = true),
+    CONSUMPTION(100, readOnly = true), // kWh per 100 km x10
+    CHARGING(1, readOnly = true),
+    CHARGE_POWER(400, readOnly = true), // kW
+    ENGINE_RPM(9000, readOnly = true),
+    ;
+
+    companion object {
+        val windows = listOf(WINDOW_FL, WINDOW_FR, WINDOW_RL, WINDOW_RR)
+        val doors = listOf(DOOR_FL, DOOR_FR, DOOR_RL, DOOR_RR)
+    }
+}
+
+/** Something that can read the car and send it commands. */
 interface VehicleSource {
     val kind: VehicleState.Source
     fun read(): VehicleState
@@ -43,4 +83,7 @@ interface VehicleSource {
     fun setFanLevel(level: Int) {}
     fun setCompressor(on: Boolean) {}
     fun setRecirculation(on: Boolean) {}
+
+    /** Sends a body/comfort/drive command. Returns false if the car has no such function. */
+    fun set(ctl: Ctl, value: Int): Boolean = false
 }

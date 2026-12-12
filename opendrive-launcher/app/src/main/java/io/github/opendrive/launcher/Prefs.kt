@@ -14,7 +14,7 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putString("data_mode", v.name).apply()
 
     var floatingButton: Boolean
-        get() = sp.getBoolean("floating", false)
+        get() = sp.getBoolean("floating", true)
         set(v) = sp.edit().putBoolean("floating", v).apply()
 
     var autostart: Boolean
@@ -25,6 +25,16 @@ class Prefs(context: Context) {
     var pinned: List<String>?
         get() = sp.getString("pinned", null)?.split('\n')?.filter { it.isNotBlank() }
         set(v) = sp.edit().putString("pinned", v?.joinToString("\n")).apply()
+
+    /** Bring OpenDrive back whenever the stock home screen appears (needs the accessibility service). */
+    var replaceHome: Boolean
+        get() = sp.getBoolean("replace_home", true)
+        set(v) = sp.edit().putBoolean("replace_home", v).apply()
+
+    /** Bluetooth LE link to an iPhone for messages and calls. */
+    var iphoneLink: Boolean
+        get() = sp.getBoolean("iphone_link", false)
+        set(v) = sp.edit().putBoolean("iphone_link", v).apply()
 
     var themeId: String?
         get() = sp.getString("theme", null)
