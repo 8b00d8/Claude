@@ -130,8 +130,11 @@ shot 25-phone-keypad 2
 tap "Recents"; shot 26-phone-recents 2
 tap "Contacts"; shot 27-phone-contacts 2
 # the car's (here: Android's) own settings screens are replaced by OpenDrive's pages.
-# uiautomator pauses accessibility services while it dumps the screen, so give the guard a moment to come back
-sleep 5
+# uiautomator switches accessibility services off while it dumps the screen and does not always bring
+# them back, so switch OpenDrive's guard on again first (in the car nothing turns it off)
+adb shell settings put secure enabled_accessibility_services null; sleep 2
+adb shell settings put secure enabled_accessibility_services $PKG/$PKG.service.HomeGuardService
+adb shell settings put secure accessibility_enabled 1; sleep 5
 adb shell am start -a android.settings.WIFI_SETTINGS; shot 28-wifi-settings-replaced 5
 adb shell dumpsys activity activities | grep -m3 -E "topResumedActivity|mResumedActivity" > "$OUT/top-after-wifi-settings.txt" || true
 adb shell am start -a android.settings.BLUETOOTH_SETTINGS; shot 29-bt-settings-replaced 5
