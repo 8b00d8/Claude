@@ -70,4 +70,16 @@ class Prefs(context: Context) {
     var cameraMirror: Boolean
         get() = sp.getBoolean("camera_mirror", false)
         set(v) = sp.edit().putBoolean("camera_mirror", v).apply()
+
+    /** Open OpenDrive's own Wi-Fi, Bluetooth, sound and settings pages when the car's settings app comes up. */
+    var replaceSettings: Boolean
+        get() = sp.getBoolean("replace_settings", true)
+        set(v) = sp.edit().putBoolean("replace_settings", v).apply()
+
+    /** Until this time (ms since 1970) the car's own settings may stay open: OpenDrive sent the driver there. */
+    var allowSystemUntil: Long
+        get() = sp.getLong("allow_system_until", 0L)
+        set(v) = sp.edit().putLong("allow_system_until", v).apply()
+
+    fun allowSystem(minutes: Int = 5) { allowSystemUntil = System.currentTimeMillis() + minutes * 60_000L }
 }

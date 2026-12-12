@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity(), Actions {
         else toast(R.string.link_permission)
         refreshSetup()
     }
+    private val askPerms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refreshSetup() }
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
     private val askCamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         camPermission = ok
@@ -114,7 +115,7 @@ class MainActivity : ComponentActivity(), Actions {
                 )
                 BackHandler(enabled = page != Page.DASH) {
                     page = when (page) {
-                        Page.THEMES, Page.DIAG -> Page.SETTINGS
+                        Page.THEMES, Page.DIAG, Page.WIFI, Page.BLUETOOTH, Page.SOUND -> Page.SETTINGS
                         else -> Page.DASH
                     }
                 }
@@ -134,6 +135,10 @@ class MainActivity : ComponentActivity(), Actions {
             PAGE_MENU -> page = Page.MENU
             PAGE_DASH -> page = Page.DASH
             PAGE_REVERSE -> page = Page.DASH
+            PAGE_WIFI -> page = Page.WIFI
+            PAGE_BLUETOOTH -> page = Page.BLUETOOTH
+            PAGE_SOUND -> page = Page.SOUND
+            PAGE_SETTINGS -> page = Page.SETTINGS
             else -> if (i?.hasCategory(Intent.CATEGORY_HOME) == true) page = Page.DASH
         }
         if (i?.getBooleanExtra(EXTRA_WELCOME, false) == true && vm.prefs.welcome) welcome = true
@@ -229,6 +234,8 @@ class MainActivity : ComponentActivity(), Actions {
             "notifications" -> if (!safeStart(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))) safeStart(Intent(Settings.ACTION_SETTINGS))
             "home" -> if (!safeStart(Intent(Settings.ACTION_HOME_SETTINGS))) safeStart(Intent(Settings.ACTION_SETTINGS))
             "camera" -> askCamera.launch(Manifest.permission.CAMERA)
+            "write_settings" -> safeStart(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName")))
+            "system_settings" -> { vm.prefs.allowSystem(10); safeStart(Intent(Settings.ACTION_SETTINGS)) }
         }
     }
 
@@ -243,6 +250,10 @@ class MainActivity : ComponentActivity(), Actions {
                 if (on && !HomeGuardService.isEnabled(this)) fix("guard")
             }
             "autostart" -> vm.prefs.autostart = on
+            "settings" -> {
+                vm.prefs.replaceSettings = on
+                if (on && !HomeGuardService.isEnabled(this)) fix("guard")
+            }
             "welcome" -> vm.prefs.welcome = on
             "door" -> vm.prefs.doorScreen = on
             "reverse" -> {
@@ -283,9 +294,18 @@ class MainActivity : ComponentActivity(), Actions {
         camTick++
     }
 
-    private fun toast(res: Int) = Toast.makeText(this, res, Toast.LENGTH_SHORT).show()
+    override fun ask(vararg perms: String) {
+        val missing = perms.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty()) askPerms.launch(missing.toTypedArray())
+    }
 
+    override fun open(intent: Intent) { safeStart(intent) }
+
+    override fun toast(res: Int) = Toast.makeText(this, res, Toast.LENGTH_SHORT).show()
+
+    /** Starts a system screen; the car's settings may stay up for a while because OpenDrive asked for it. */
     private fun safeStart(i: Intent): Boolean = try {
+        vm.prefs.allowSystem()
         startActivity(i); true
     } catch (t: Throwable) {
         false
@@ -296,6 +316,10 @@ class MainActivity : ComponentActivity(), Actions {
         const val PAGE_MENU = "menu"
         const val PAGE_DASH = "dash"
         const val PAGE_REVERSE = "reverse"
+        const val PAGE_WIFI = "wifi"
+        const val PAGE_BLUETOOTH = "bluetooth"
+        const val PAGE_SOUND = "sound"
+        const val PAGE_SETTINGS = "settings"
         const val EXTRA_WELCOME = "welcome"
 
         /** Brings OpenDrive to the front on the given page (from the home button, boot, wake-up). */

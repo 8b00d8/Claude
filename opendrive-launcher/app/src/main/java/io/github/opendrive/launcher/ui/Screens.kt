@@ -77,6 +77,13 @@ fun SettingsScreen(ui: Ui, a: Actions, prefs: Prefs) {
                         Step(s.iphone, R.string.step_iphone, R.string.step_iphone_desc, optional = true) { a.go(Page.PHONE) }
                     }
                 }
+                Panel(Modifier.fillMaxWidth(), padding = 12.dp) {
+                    Column {
+                        LinkRow(Ic.Wifi, R.string.wifi, R.string.wifi_sub) { a.go(Page.WIFI) }
+                        LinkRow(Ic.Bluetooth, R.string.bluetooth, R.string.bt_sub) { a.go(Page.BLUETOOTH) }
+                        LinkRow(Ic.Volume, R.string.sound_display, R.string.sound_sub) { a.go(Page.SOUND) }
+                    }
+                }
                 Panel(Modifier.fillMaxWidth(), onClick = { a.go(Page.THEMES) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Ic.Palette, null, tint = C.Accent)
@@ -98,6 +105,9 @@ fun SettingsScreen(ui: Ui, a: Actions, prefs: Prefs) {
                             Toggle(R.string.floating_button, R.string.floating_button_desc, prefs.floatingButton) { a.toggle("floating", it); tick++ }
                             Toggle(R.string.replace_home, R.string.replace_home_desc, prefs.replaceHome) { a.toggle("replace", it); tick++ }
                             Toggle(R.string.autostart, R.string.autostart_desc, prefs.autostart) { a.toggle("autostart", it); tick++ }
+                            Toggle(R.string.replace_settings, R.string.replace_settings_desc, prefs.replaceSettings) { a.toggle("settings", it); tick++ }
+                            Spacer(Modifier.height(6.dp))
+                            Pill(stringResource(R.string.open_system_settings), Modifier.clickable { a.fix("system_settings") })
                             Toggle(R.string.iphone_link, R.string.iphone_link_desc, prefs.iphoneLink) { a.toggle("iphone", it); tick++ }
                         }
                     }
@@ -426,4 +436,20 @@ private fun CommandDialog(target: Any, m: Method, parked: Boolean, close: () -> 
         },
         dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.close)) } },
     )
+}
+
+@Composable
+private fun LinkRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: Int, sub: Int, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(C.Small).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = C.Accent)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = C.Text)
+            Text(stringResource(sub), style = MaterialTheme.typography.bodyMedium, color = C.Dim)
+        }
+        Icon(Ic.Chevron, null, tint = C.Dim)
+    }
 }

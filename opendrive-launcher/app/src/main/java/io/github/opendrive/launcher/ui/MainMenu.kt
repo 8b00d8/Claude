@@ -41,6 +41,9 @@ fun MainMenu(ui: Ui, a: Actions) {
         Triple(Ic.Car, R.string.car, Page.CAR),
         Triple(Ic.Climate, R.string.climate, Page.CLIMATE),
         Triple(Ic.Phone, R.string.phone, Page.PHONE),
+        Triple(Ic.Wifi, R.string.wifi, Page.WIFI),
+        Triple(Ic.Bluetooth, R.string.bluetooth, Page.BLUETOOTH),
+        Triple(Ic.Volume, R.string.sound_display, Page.SOUND),
         Triple(Ic.Palette, R.string.themes, Page.THEMES),
         Triple(Ic.Settings, R.string.settings, Page.SETTINGS),
     )

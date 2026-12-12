@@ -15,6 +15,9 @@ import io.github.opendrive.launcher.Prefs
  * app: whenever the stock launcher comes to the front (Home key, car waking up, closing an app),
  * OpenDrive is opened on top of it straight away. Only window changes are watched; no screen
  * content is read.
+ *
+ * It does the same for the car's own settings app: Wi-Fi, Bluetooth, sound and display open in
+ * OpenDrive's pages instead, unless OpenDrive itself just sent the driver there.
  */
 class HomeGuardService : AccessibilityService() {
 
@@ -28,17 +31,42 @@ class HomeGuardService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
-        if (pkg !in stockHomes) return
-        if (!Prefs(this).replaceHome) return
+        if (pkg == packageName) return
+        val prefs = Prefs(this)
+        val target = when {
+            pkg in stockHomes -> if (prefs.replaceHome) MainActivity.PAGE_DASH else return
+            isSettingsApp(pkg) -> {
+                if (!prefs.replaceSettings || System.currentTimeMillis() < prefs.allowSystemUntil) return
+                settingsPage(event.className?.toString().orEmpty())
+            }
+            else -> return
+        }
         val now = SystemClock.elapsedRealtime()
         if (now - last < 800) return
         last = now
-        MainActivity.open(this, MainActivity.PAGE_DASH)
+        MainActivity.open(this, target)
     }
 
     override fun onInterrupt() {}
 
     companion object {
+        /** Android's and the car's settings apps (BYD names vary by firmware, so match loosely). */
+        fun isSettingsApp(pkg: String): Boolean {
+            val p = pkg.lowercase()
+            return p == "com.android.settings" || p.endsWith(".settings") || (p.contains("setting") && !p.contains("provider"))
+        }
+
+        /** Which OpenDrive page matches the settings screen that was opened. */
+        fun settingsPage(cls: String): String {
+            val c = cls.lowercase()
+            return when {
+                "wifi" in c || "wlan" in c || "network" in c || "hotspot" in c -> MainActivity.PAGE_WIFI
+                "bluetooth" in c || c.substringAfterLast('.').startsWith("bt") -> MainActivity.PAGE_BLUETOOTH
+                "sound" in c || "volume" in c || "audio" in c || "display" in c || "bright" in c -> MainActivity.PAGE_SOUND
+                else -> MainActivity.PAGE_SETTINGS
+            }
+        }
+
         /** Every home-screen app on the device except OpenDrive and the boot-time placeholder. */
         fun findStockHomes(c: Context): Set<String> {
             val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)

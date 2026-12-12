@@ -30,15 +30,19 @@ import java.util.Date
 fun PhoneScreen(ui: Ui, a: Actions) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth >= 820.dp) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Column(Modifier.weight(.9f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.weight(.95f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 PageHeader(stringResource(R.string.phone))
-                ConnectionPanel(ui, a)
+                Dialer(a, Modifier.weight(1f).fillMaxWidth())
             }
-            MessagesPanel(ui, Modifier.weight(1.3f).fillMaxHeight())
-        } else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.weight(1.2f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                ConnectionPanel(ui, a)
+                MessagesPanel(ui, Modifier.weight(1f).fillMaxWidth())
+            }
+        } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             PageHeader(stringResource(R.string.phone))
+            Dialer(a, Modifier.fillMaxWidth().height(560.dp))
             ConnectionPanel(ui, a)
-            MessagesPanel(ui, Modifier.weight(1f).fillMaxWidth())
+            MessagesPanel(ui, Modifier.fillMaxWidth().height(480.dp))
         }
     }
 }
@@ -57,10 +61,7 @@ private fun ConnectionPanel(ui: Ui, a: Actions) {
                 }
                 ui.carPhone?.battery?.let { Pill("$it%") }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Tile(Ic.Call, stringResource(R.string.calls), Modifier.weight(1f)) { a.openPhoneApp() }
-                Tile(Ic.Message, stringResource(R.string.messages), Modifier.weight(1f)) { a.openPhoneApp() }
-            }
+            Pill(stringResource(R.string.bt_settings), Modifier.clickable { a.go(Page.BLUETOOTH) })
             // Direct iPhone link (Bluetooth LE notifications)
             val st = ui.link
             Row(verticalAlignment = Alignment.CenterVertically) {

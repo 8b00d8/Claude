@@ -46,7 +46,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-enum class Page { DASH, MENU, CAR, CLIMATE, PHONE, SETTINGS, THEMES, DIAG }
+enum class Page { DASH, MENU, CAR, CLIMATE, PHONE, SETTINGS, THEMES, DIAG, WIFI, BLUETOOTH, SOUND }
 
 /** What the setup checklist found. */
 data class Setup(
@@ -99,6 +99,11 @@ interface Actions {
     /** Shows "welcome", "door" or "reverse" now, to see how it looks. */
     fun preview(what: String)
     fun pickCamera(id: String?)
+    /** Asks Android for runtime permissions. */
+    fun ask(vararg perms: String)
+    /** Starts a system confirmation (Wi-Fi save, Bluetooth on) that Android insists on showing itself. */
+    fun open(intent: android.content.Intent)
+    fun toast(res: Int)
 }
 
 /** The whole launcher: wallpaper, dock (CarPlay-style), the current page and message banners. */
@@ -157,6 +162,9 @@ private fun PageContent(page: Page, ui: Ui, a: Actions, prefs: io.github.opendri
             Page.SETTINGS -> SettingsScreen(ui, a, prefs)
             Page.THEMES -> ThemesScreen(a)
             Page.DIAG -> DiagnosticsScreen(ui, a)
+            Page.WIFI -> WifiScreen(a)
+            Page.BLUETOOTH -> BluetoothScreen(a)
+            Page.SOUND -> SoundScreen(a)
         }
     }
 }
@@ -204,7 +212,7 @@ private fun Dock(page: Page, ui: Ui, a: Actions, vertical: Boolean) {
             Column(Modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 content(slots)
                 Spacer(Modifier.weight(1f))
-                DockButton(Ic.Settings, stringResource(R.string.settings), page == Page.SETTINGS || page == Page.THEMES || page == Page.DIAG) { a.go(Page.SETTINGS) }
+                DockButton(Ic.Settings, stringResource(R.string.settings), page == Page.SETTINGS || page == Page.THEMES || page == Page.DIAG || page == Page.WIFI || page == Page.BLUETOOTH || page == Page.SOUND) { a.go(Page.SETTINGS) }
             }
         } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             content(2)

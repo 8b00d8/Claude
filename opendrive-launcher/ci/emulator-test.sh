@@ -115,6 +115,25 @@ for t in "Synthwave" "Paper" "Cyber HUD"; do
 done
 theme "Liquid Glass Dark"
 
+# OpenDrive's own Wi-Fi, Bluetooth, sound & display pages and the phone keypad
+for p in ACCESS_FINE_LOCATION NEARBY_WIFI_DEVICES BLUETOOTH_SCAN BLUETOOTH_CONNECT READ_CONTACTS READ_CALL_LOG CALL_PHONE; do
+  adb shell pm grant $PKG android.permission.$p 2>/dev/null || true
+done
+adb shell appops set $PKG WRITE_SETTINGS allow
+adb shell am start -n $PKG/.MainActivity --es page wifi;      shot 22-wifi 6
+adb shell am start -n $PKG/.MainActivity --es page bluetooth; shot 23-bluetooth 4
+adb shell am start -n $PKG/.MainActivity --es page sound;     shot 24-sound-display 4
+tap "Home"; sleep 1; tap "Phone"; sleep 2
+for k in 0 8 0 1 2 3; do tap "$k" >/dev/null; done
+shot 25-phone-keypad 2
+tap "Recents"; shot 26-phone-recents 2
+tap "Contacts"; shot 27-phone-contacts 2
+# the car's (here: Android's) own settings screens are replaced by OpenDrive's pages
+adb shell am start -a android.settings.WIFI_SETTINGS; shot 28-wifi-settings-replaced 5
+adb shell dumpsys activity activities | grep -m3 -E "topResumedActivity|mResumedActivity" > "$OUT/top-after-wifi-settings.txt" || true
+adb shell am start -a android.settings.BLUETOOTH_SETTINGS; shot 29-bt-settings-replaced 5
+tap "Dashboard"
+
 adb logcat -d > "$OUT/logcat.txt"
 if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; then
   echo "CRASH DETECTED"; grep -A30 "FATAL EXCEPTION" "$OUT/logcat.txt" | head -60

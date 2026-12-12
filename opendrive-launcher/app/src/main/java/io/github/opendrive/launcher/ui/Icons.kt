@@ -1,6 +1,12 @@
 package io.github.opendrive.launcher.ui
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.automirrored.outlined.Backspace
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.Backspace
+import androidx.compose.material.icons.automirrored.sharp.VolumeUp
+import androidx.compose.material.icons.automirrored.sharp.Backspace
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.sharp.ArrowBack
@@ -71,5 +77,12 @@ object Ic {
     val Warn get() = p(Icons.Rounded.ErrorOutline, Icons.Sharp.ErrorOutline, Icons.Outlined.ErrorOutline)
     val Clear get() = p(Icons.Rounded.ClearAll, Icons.Sharp.ClearAll, Icons.Outlined.ClearAll)
     val Star get() = p(Icons.Rounded.Star, Icons.Sharp.Star, Icons.Outlined.StarOutline)
+    val Wifi get() = p(Icons.Rounded.Wifi, Icons.Sharp.Wifi, Icons.Outlined.Wifi)
+    val Dialpad get() = p(Icons.Rounded.Dialpad, Icons.Sharp.Dialpad, Icons.Outlined.Dialpad)
+    val History get() = p(Icons.Rounded.History, Icons.Sharp.History, Icons.Outlined.History)
+    val Person get() = p(Icons.Rounded.Person, Icons.Sharp.Person, Icons.Outlined.Person)
+    val Brightness get() = p(Icons.Rounded.BrightnessMedium, Icons.Sharp.BrightnessMedium, Icons.Outlined.BrightnessMedium)
+    val Volume get() = p(Icons.AutoMirrored.Rounded.VolumeUp, Icons.AutoMirrored.Sharp.VolumeUp, Icons.AutoMirrored.Outlined.VolumeUp)
+    val Backspace get() = p(Icons.AutoMirrored.Rounded.Backspace, Icons.AutoMirrored.Sharp.Backspace, Icons.AutoMirrored.Outlined.Backspace)
     val Share get() = p(Icons.Rounded.Share, Icons.Sharp.Share, Icons.Outlined.Share)
 }
