@@ -53,6 +53,10 @@ still work; only the car tiles stay empty.
 **Climate controls change real car settings.** They only send commands while the BYD API is
 available, and they use the same set-methods as the car's own UI. Use them at your own risk.
 
+## Try it on an iPhone (or any browser)
+
+`web-preview/index.html` is a web version of the launcher UI with demo data. Open it in Safari, or add it to the home screen and rotate the phone sideways. It does not read a real car.
+
 ## Build it yourself
 
 Every push builds the APK with GitHub Actions (`.github/workflows/opendrive-launcher.yml`). To build
