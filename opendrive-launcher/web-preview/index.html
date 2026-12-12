@@ -169,14 +169,56 @@ svg.f{fill:currentColor;stroke:none}
 #fab svg{width:30px;height:30px}
 #toast{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);background:rgba(20,20,24,.92);color:#fff;padding:12px 22px;border-radius:99px;font-size:16px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:40;font-family:-apple-system,system-ui,sans-serif}
 #toast.show{opacity:1}
-#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));z-index:50;display:flex;align-items:center;gap:2px;padding:4px;border-radius:99px;
-  background:rgba(18,18,24,.72);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);box-shadow:0 6px 24px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.14);
-  font-family:-apple-system,system-ui,sans-serif;color:#fff;transition:opacity .3s}
-#bar.top{bottom:auto;top:calc(8px + env(safe-area-inset-top))}
-#bar button{height:36px;min-width:36px;padding:0 10px;border-radius:99px;font-size:15px;font-weight:600;display:grid;place-items:center}
+#bar{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;z-index:45;display:flex;align-items:center;gap:4px;padding:6px;border-radius:99px;
+  background:rgba(18,18,24,.74);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 8px 30px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.16);
+  font-family:-apple-system,system-ui,sans-serif;color:#fff}
+#bar button{height:54px;min-width:54px;padding:0 14px;border-radius:99px;font-size:24px;font-weight:600;display:grid;place-items:center}
+#bar button svg{width:26px;height:26px}
 #bar button:active{background:rgba(255,255,255,.15)}
 #bar button.on{background:#0a84ff}
-#barName{font-size:14px;font-weight:600;min-width:128px;text-align:center;white-space:nowrap;padding:0 4px}
+#bar .sep{width:1px;height:30px;background:rgba(255,255,255,.2);margin:0 4px}
+#barName{font-size:20px;font-weight:600;min-width:200px;text-align:center;white-space:nowrap;padding:0 6px}
+.ov{position:absolute;inset:0;z-index:25;display:none;align-items:center;justify-content:center}
+.ov.show{display:flex;animation:fade .3s}
+#stage.welcoming #ui,#stage.welcoming #banner{visibility:hidden}
+#welcome{cursor:pointer}
+#welcome .wrow{display:flex;align-items:center;gap:60px;animation:wIn .7s cubic-bezier(.2,.9,.3,1)}
+@keyframes wIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+#welcome .wg{width:430px;height:430px;padding:24px;display:flex}
+#welcome .wg .gauge{flex:1}
+#welcome.out{animation:wOut .45s forwards}
+@keyframes wOut{to{opacity:0}}
+.wname{font-size:92px;font-weight:600;letter-spacing:-.03em;line-height:1}
+.serif .wname,.mono .wname{font-weight:400}
+.caps .wname{text-transform:uppercase;letter-spacing:.06em;font-size:76px}
+.glow .wname{text-shadow:0 0 24px var(--acc)}
+.shadow .wname,.shadow .wready{text-shadow:0 2px 8px rgba(0,0,0,.55)}
+.wready{font-size:28px;font-weight:600;color:var(--acc);margin-top:12px}
+#wPills{margin-top:22px;gap:10px}
+#wPills .pill{font-size:18px;padding:8px 16px}
+#door{background:rgba(0,0,0,.45)}
+#door .panel{width:860px;height:470px;display:flex;align-items:center;gap:30px;padding:30px}
+#door svg{height:100%;flex:none;overflow:visible}
+#door .dl{transition:transform .8s cubic-bezier(.3,1.5,.5,1),stroke .4s;transform-box:view-box}
+#door .dz{transition:opacity .5s}
+#door h2{font-size:36px;font-weight:600;margin:10px 0 14px}
+.caps #door h2{text-transform:uppercase;letter-spacing:1.5px}
+#door li{list-style:none;font-size:21px;display:flex;align-items:center;gap:12px;margin:8px 0}
+#door li i{width:12px;height:12px;border-radius:50%;background:var(--warm)}
+.bigbtn{display:inline-flex;align-items:center;justify-content:center;height:56px;padding:0 34px;border-radius:99px;background:var(--acc);color:var(--on);font-size:19px;font-weight:600;margin-top:18px;cursor:pointer}
+.cut .bigbtn{border-radius:0;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px)}
+.st-brutal .bigbtn{border:2px solid #111;box-shadow:4px 4px 0 #111}
+#rev{background:#000;z-index:26}
+#revCam{position:absolute;inset:0;width:100%;height:100%}
+#rev .panel{position:absolute}
+#rev .panel::before{background:rgba(10,10,14,.55)!important}
+#rev .rchip{left:24px;top:24px;display:flex;align-items:center;gap:16px;padding:14px 22px 14px 14px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:rgba(10,10,14,.55)}
+#rev .rbadge{width:58px;height:58px;border-radius:calc(var(--r)*.5);background:var(--acc);color:var(--on);display:grid;place-items:center;font-size:30px;font-weight:700}
+#rev .rsens{right:24px;top:24px;width:290px;padding:16px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:rgba(10,10,14,.55)}
+#rev .rsens svg{width:100%;height:150px;display:block}
+#rev .rdist{font-size:30px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
+#rev .rclose{position:absolute;right:28px;bottom:96px;width:66px;height:66px}
+#rev .rchip b,#rev .rsens,#rev .rchip .lbl{color:#fff}
 #gallery{position:fixed;inset:0;z-index:60;overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(120% 60% at 50% 0%,#1d2340 0%,#0a0a10 60%);color:#fff;
   font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding:calc(24px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left))}
 #gallery.hide{display:none}
@@ -197,7 +239,7 @@ svg.f{fill:currentColor;stroke:none}
 .gc i{width:12px;height:12px;border-radius:50%;flex:none}
 .gc span{font-size:13px;color:rgba(255,255,255,.5)}
 #gallery footer{max-width:1100px;margin:30px auto 0;font-size:13px;color:rgba(255,255,255,.4);line-height:1.5}
-.shot #bar,.shot #gallery{display:none!important}
+.shot #bar,.shot #gallery,.shot .ov{display:none!important}
 </style>
 </head>
 <body>
@@ -217,48 +259,61 @@ svg.f{fill:currentColor;stroke:none}
   </div>
   <div id="banner" class="panel"></div>
   <div id="appview"><div class="bar" id="appName"></div><div class="body" id="appBody"></div><div id="fab" aria-label="Home"></div></div>
+  <div id="welcome" class="ov" data-a="welcome-skip"><div class="wrow"><div class="panel wg"><div class="gauge" id="wGauge"></div></div>
+    <div class="col"><span class="lbl" id="wHello" style="font-size:18px"></span><div class="wname">OpenDrive</div><div class="wready" data-t="ready"></div><div class="row" id="wPills"></div></div></div></div>
+  <div id="door" class="ov"><div class="panel"><svg id="doorCar" viewBox="-55 -10 230 270"></svg>
+    <div class="col grow"><span id="doorIcon" style="color:var(--warm)"></span><h2 data-t="doorOpen"></h2><ul id="doorList"></ul><div><span class="bigbtn" data-a="door-close" data-t="close"></span></div></div></div></div>
+  <div id="rev" class="ov"><canvas id="revCam" width="1280" height="720"></canvas>
+    <div class="panel rchip"><div class="rbadge">R</div><div class="col"><b style="font-size:20px" data-t="revTitle"></b><span class="lbl" data-t="revCheck"></span></div></div>
+    <div class="panel rsens"><span class="lbl" data-t="sensors"></span><svg id="revSens" viewBox="0 0 260 150"></svg><div class="rdist" id="revDist"></div></div>
+    <button class="btn rclose" data-a="rev-close" aria-label="Close"></button></div>
+  <div id="bar"><button data-k="grid" aria-label="All themes">☷</button><button data-k="prev" aria-label="Previous theme">‹</button><span id="barName"></span><button data-k="next" aria-label="Next theme">›</button><button data-k="play" aria-label="Tour">▶</button><span class="sep"></span><button data-k="door" aria-label="Open a door"></button><button data-k="rev" aria-label="Reverse">R</button></div>
   <div id="toast"></div>
 </div></div>
-<div id="bar"><button data-k="grid" aria-label="All themes">☷</button><button data-k="prev" aria-label="Previous theme">‹</button><span id="barName"></span><button data-k="next" aria-label="Next theme">›</button><button data-k="play" aria-label="Tour">▶</button><button data-k="rot" aria-label="Rotate">⟲</button></div>
-<div id="gallery"><header><h1>OpenDrive</h1><p id="gSub"></p><div class="gbtns"><button class="main" id="gTour"></button><button id="gLang"></button></div></header>
+<div id="gallery"><header><h1>OpenDrive</h1><p id="gSub"></p><div class="gbtns"><button class="main" id="gTour"></button></div></header>
 <h2 id="gH1"></h2><div class="gg" id="ggApple"></div><h2 id="gH2"></h2><div class="gg" id="ggUnique"></div><footer id="gFoot"></footer></div>
 <script>
 const SKINS = [{"id":"glass-dark","name":"Liquid Glass Dark","apple":1,"light":0,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#0b1a3a","#3a1c71","#0f5c63","#6b2f8f"],"bg":"#05070d","panel":"#1c1c2459","line":"#ffffff38","ink":"#ffffff","dim":"#ebebf599","acc":"#0a84ff","on":"#ffffff","warm":"#ff453a","cool":"#64d2ff","ok":"#30d158"},{"id":"glass-light","name":"Liquid Glass Light","apple":1,"light":1,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#a8c8ff","#ffc8e4","#c9f2e1","#fff0b3"],"bg":"#eef1f8","panel":"#ffffff70","line":"#ffffffb0","ink":"#1c1c1e","dim":"#3c3c43a0","acc":"#007aff","on":"#ffffff","warm":"#ff3b30","cool":"#32ade6","ok":"#34c759"},{"id":"clear","name":"Clear Glass","apple":1,"light":0,"style":"clear","corner":30,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":2,"border":1,"wall":"mesh","wc":["#ff6b3d","#ff2e93","#6a3dff","#00c2ff"],"bg":"#1a0a2e","panel":"#ffffff12","line":"#ffffff66","ink":"#ffffff","dim":"#ffffffc0","acc":"#ffffff","on":"#111111","warm":"#ff453a","cool":"#64d2ff","ok":"#30d158"},{"id":"tinted","name":"Tinted Glass","apple":1,"light":0,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#0d2b45","#1f6f8b","#0b3d2e","#2c1a4d"],"bg":"#06121c","panel":"#0a84ff30","line":"#8fc7ff52","ink":"#ffffff","dim":"#d6e6ffa6","acc":"#64d2ff","on":"#00182a","warm":"#ff453a","cool":"#64d2ff","ok":"#30d158"},{"id":"sunset-glass","name":"Sunset Glass","apple":1,"light":0,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#ff7e3d","#c2185b","#4a148c","#ffb74d"],"bg":"#1a0710","panel":"#2a0f1a4a","line":"#ffd2b852","ink":"#ffffff","dim":"#ffe6dcb8","acc":"#ff9f0a","on":"#1a0a00","warm":"#ff453a","cool":"#64d2ff","ok":"#30d158"},{"id":"ocean-glass","name":"Ocean Glass","apple":1,"light":0,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#003b5c","#00838f","#1a237e","#26c6da"],"bg":"#02141c","panel":"#00222e4a","line":"#b2ebf252","ink":"#ffffff","dim":"#d8f6ffb3","acc":"#5ac8fa","on":"#00202c","warm":"#ff453a","cool":"#5ac8fa","ok":"#30d158"},{"id":"graphite-glass","name":"Graphite Glass","apple":1,"light":0,"style":"glass","corner":26,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#2b2b30","#55555f","#17171a","#7a7a86"],"bg":"#0e0e10","panel":"#1c1c1e66","line":"#ffffff2e","ink":"#f5f5f7","dim":"#ebebf599","acc":"#ff9f0a","on":"#000000","warm":"#ff453a","cool":"#64d2ff","ok":"#30d158"},{"id":"starlight-glass","name":"Starlight Glass","apple":1,"light":1,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#f7e7ce","#e3cba8","#fff6e9","#d4b996"],"bg":"#f4ede2","panel":"#fffaf27a","line":"#ffffffb8","ink":"#2b2620","dim":"#2b2620a0","acc":"#b07d3a","on":"#ffffff","warm":"#c8553d","cool":"#3d84a8","ok":"#3a9a4a"},{"id":"lavender-glass","name":"Lavender Glass","apple":1,"light":1,"style":"glass","corner":30,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#c7b8ff","#ffc6e8","#b8e1ff","#e8d9ff"],"bg":"#f1eefc","panel":"#ffffff66","line":"#ffffffaa","ink":"#241a3d","dim":"#241a3da0","acc":"#7c5cff","on":"#ffffff","warm":"#ec5b7a","cool":"#3fa7e0","ok":"#34c759"},{"id":"midnight-glass","name":"Midnight Glass","apple":1,"light":0,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#050b24","#1b2a6b","#0b1440","#3a2a7a"],"bg":"#03061a","panel":"#0b10264a","line":"#aab8ff38","ink":"#ffffff","dim":"#d0d8ffa6","acc":"#6ea8ff","on":"#06101f","warm":"#ff6b6b","cool":"#6ea8ff","ok":"#4cd98a"},{"id":"synthwave","name":"Synthwave","apple":0,"light":0,"style":"outline","corner":6,"cut":0,"font":"sans","gauge":"segment","caps":1,"glow":1,"border":1.5,"wall":"synth","wc":["#140024","#2b0a4a","#ff2bd6","#00e5ff"],"bg":"#0d0019","panel":"#1a0633b8","line":"#ff2bd6","ink":"#fdf0ff","dim":"#c99be0","acc":"#00e5ff","on":"#001018","warm":"#ff2bd6","cool":"#00e5ff","ok":"#7dff7a"},{"id":"carbon","name":"Carbon Racing","apple":0,"light":0,"style":"solid","corner":12,"cut":1,"font":"sans","gauge":"needle","caps":1,"glow":0,"border":1,"wall":"carbon","wc":["#0b0b0b","#1c1c1c"],"bg":"#0b0b0b","panel":"#141414eb","line":"#ff2d2d66","ink":"#ffffff","dim":"#9c9c9c","acc":"#ff2d2d","on":"#ffffff","warm":"#ff2d2d","cool":"#4fc3f7","ok":"#2ee66b"},{"id":"luxe","name":"Grand Tourer","apple":0,"light":0,"style":"solid","corner":18,"cut":0,"font":"serif","gauge":"needle","caps":0,"glow":0,"border":1,"wall":"vignette","wc":["#1a2238","#0a0f1c"],"bg":"#0a0f1c","panel":"#141b2ee8","line":"#c9a96e66","ink":"#f4ecdf","dim":"#b3a68c","acc":"#c9a96e","on":"#1a1206","warm":"#e07a5f","cool":"#8fb8de","ok":"#9cc59a"},{"id":"terminal","name":"Terminal","apple":0,"light":0,"style":"outline","corner":0,"cut":0,"font":"mono","gauge":"digital","caps":1,"glow":1,"border":1,"wall":"scan","wc":["#020802","#041204"],"bg":"#020802","panel":"#03100580","line":"#33ff6680","ink":"#7dff9a","dim":"#3fa858","acc":"#33ff66","on":"#001a06","warm":"#ffb000","cool":"#33ffcc","ok":"#33ff66"},{"id":"paper","name":"Paper","apple":0,"light":1,"style":"outline","corner":4,"cut":0,"font":"serif","gauge":"digital","caps":0,"glow":0,"border":2,"wall":"paper","wc":["#f3efe6","#e6dfcf"],"bg":"#f3efe6","panel":"#fbf8f1","line":"#1a1a1a","ink":"#111111","dim":"#5c5850","acc":"#111111","on":"#f3efe6","warm":"#b3261e","cool":"#1d4e89","ok":"#2e6b30"},{"id":"aurora","name":"Aurora","apple":0,"light":0,"style":"solid","corner":36,"cut":0,"font":"sans","gauge":"ring","caps":0,"glow":0,"border":1,"wall":"aurora","wc":["#04060f","#00ffa3","#7b2ff7","#00b3ff"],"bg":"#04060f","panel":"#0b0f1fb0","line":"#ffffff1c","ink":"#eefcff","dim":"#9fb7c9","acc":"#00ffa3","on":"#00140c","warm":"#ff6ec7","cool":"#00b3ff","ok":"#00ffa3"},{"id":"lcd","name":"Retro LCD","apple":0,"light":0,"style":"solid","corner":8,"cut":0,"font":"mono","gauge":"segment","caps":1,"glow":1,"border":1,"wall":"dots","wc":["#120b02","#221705"],"bg":"#120b02","panel":"#1a1205e8","line":"#ffb00047","ink":"#ffb000","dim":"#a06e00","acc":"#ffb000","on":"#1a1000","warm":"#ff5a1f","cool":"#ffd36b","ok":"#ffb000"},{"id":"hud","name":"Cyber HUD","apple":0,"light":0,"style":"hud","corner":16,"cut":1,"font":"mono","gauge":"digital","caps":1,"glow":1,"border":1,"wall":"hex","wc":["#03141a","#06262e"],"bg":"#03141a","panel":"#0421299c","line":"#00e5ff7a","ink":"#d9fbff","dim":"#5fb3c4","acc":"#00e5ff","on":"#00161c","warm":"#ff3d6e","cool":"#00e5ff","ok":"#3dffb5"},{"id":"pop","name":"Candy Pop","apple":0,"light":1,"style":"brutal","corner":18,"cut":0,"font":"sans","gauge":"ring","caps":0,"glow":0,"border":3,"wall":"confetti","wc":["#fff3b0","#ff7ac6","#5ad1ff","#7dff9a"],"bg":"#fff3b0","panel":"#ffffff","line":"#111111","ink":"#111111","dim":"#4a4a4a","acc":"#ff3ea5","on":"#ffffff","warm":"#ff4d4d","cool":"#2f9bff","ok":"#1fbf5b"},{"id":"evergreen","name":"Evergreen","apple":0,"light":0,"style":"solid","corner":28,"cut":0,"font":"serif","gauge":"ring","caps":0,"glow":0,"border":1,"wall":"topo","wc":["#0b1a12","#13301f","#2e5e3e"],"bg":"#0b1a12","panel":"#10241ad9","line":"#a8d5a038","ink":"#eef7ea","dim":"#9fbca3","acc":"#9be07a","on":"#0b1a0f","warm":"#f2a65a","cool":"#7cc8d8","ok":"#9be07a"}];
 
 /* ================================================================ text (EN / TH) */
-const T={en:{},th:{}};
-[["dash","Dashboard","แดชบอร์ด"],["car","Car","รถ"],["climate","Climate","แอร์"],["phone","Phone","โทรศัพท์"],["settings","Settings","ตั้งค่า"],
-["themes","Themes","ธีม"],["home","Home","หน้าหลัก"],["menu","Main menu","เมนูหลัก"],["search","Search apps","ค้นหาแอป"],["allApps","All apps · long-press to add to the dock","แอปทั้งหมด · กดค้างเพื่อเพิ่มที่แถบด้านข้าง"],
-["live","Demo data","ข้อมูลตัวอย่าง"],["outside","outside","ภายนอก"],["kmh","km/h","กม./ชม."],["battery","Battery","แบตเตอรี่"],["fuel","Fuel","น้ำมัน"],["km","km","กม."],
-["nowPlaying","Now playing","กำลังเล่น"],["noMsg","No new messages","ไม่มีข้อความใหม่"],["power","Power","เปิด/ปิด"],["fan","Fan","พัดลม"],["ac","A/C","A/C"],["recirc","Recirc","หมุนเวียนอากาศ"],
-["locked","Locked","ล็อกอยู่"],["unlocked","Unlocked","ปลดล็อกแล้ว"],["closeWin","Close windows","ปิดกระจก"],["ventWin","Vent windows","แง้มกระจก"],["trunk","Boot","ฝาท้าย"],["mirrors","Mirrors","กระจกข้าง"],
-["defrost","Defrost","ไล่ฝ้า"],["more","More","เพิ่มเติม"],["windows","Windows","กระจก"],["fl","Front left","หน้าซ้าย"],["fr","Front right","หน้าขวา"],["rl","Rear left","หลังซ้าย"],["rr","Rear right","หลังขวา"],
-["closed","Closed","ปิด"],["open","Open","เปิด"],["closeAll","Close all","ปิดทั้งหมด"],["vent","Vent","แง้ม"],["openAll","Open all","เปิดทั้งหมด"],["sunroof","Sunroof","ซันรูฟ"],
-["doors","Doors and locks","ประตูและล็อก"],["allClosed","All closed","ปิดครบ"],["folded","Folded","พับอยู่"],["out","Out","กางอยู่"],["comfort","Comfort","ความสบาย"],
-["shD","Heated seat · driver","อุ่นเบาะ · คนขับ"],["shP","Heated seat · passenger","อุ่นเบาะ · ผู้โดยสาร"],["svD","Cooled seat · driver","เบาะเย็น · คนขับ"],["svP","Cooled seat · passenger","เบาะเย็น · ผู้โดยสาร"],
-["wheel","Heated wheel","อุ่นพวงมาลัย"],["dfF","Front defrost","ไล่ฝ้าหน้า"],["dfR","Rear defrost","ไล่ฝ้าหลัง"],["driving","Driving","การขับขี่"],["source","Power source","แหล่งพลังงาน"],
-["mode","Drive mode","โหมดการขับ"],["eco","Eco","ประหยัด"],["normal","Normal","ปกติ"],["sport","Sport","สปอร์ต"],["regen","Regenerative braking","การชาร์จคืนขณะเบรก"],["std","Standard","มาตรฐาน"],["high","High","สูง"],
-["status","Status","สถานะ"],["odo","Odometer","ระยะทางสะสม"],["range","Total range","ระยะทางรวม"],["inside","Inside","ภายในรถ"],["v12","12 V battery","แบตเตอรี่ 12V"],["cons","Consumption","อัตราสิ้นเปลือง"],
-["tyres","Tyres","ยาง"],["driver","Driver","คนขับ"],["passenger","Passenger","ผู้โดยสาร"],["auto","Auto","อัตโนมัติ"],["carBt","Car Bluetooth","บลูทูธของรถ"],["calls","Calls","โทร"],["messages","Messages","ข้อความ"],
-["link","iPhone link","เชื่อมต่อ iPhone"],["linkOn","Connected to iPhone","เชื่อมต่อกับ iPhone แล้ว"],["linkOff","Off","ปิดอยู่"],["on","On","เปิด"],["off","Off","ปิด"],
-["msgs","Messages and alerts","ข้อความและการแจ้งเตือน"],["clear","Clear all","ล้างทั้งหมด"],["simCall","Simulate a call","จำลองสายเรียกเข้า"],["answer","Answer","รับสาย"],["decline","Decline","ปฏิเสธ"],
-["setup","Setup","การตั้งค่าเริ่มต้น"],["behaviour","Behaviour","การทำงาน"],["theme","Theme","ธีม"],["lang","Language","ภาษา"],
-["s1","Home button over apps","ปุ่มโฮมลอยเหนือแอป"],["s1d","A round Home button on top of every app opens the main menu","ปุ่มโฮมกลมๆ เหนือทุกแอป แตะเพื่อเปิดเมนูหลัก"],
-["s2","Hide the stock home screen","ซ่อนหน้าจอหลักเดิมของรถ"],["s2d","OpenDrive opens whenever BYD's home screen appears","OpenDrive เปิดขึ้นทุกครั้งที่หน้าจอหลักเดิมของ BYD ขึ้นมา"],
-["s3","Open when the car starts","เปิดเองเมื่อสตาร์ทรถ"],["s3d","At start-up and when the screen wakes","ตอนเปิดเครื่องและเมื่อหน้าจอตื่น"],
-["s4","iPhone link","เชื่อมต่อ iPhone"],["s4d","iPhone messages and calls over Bluetooth","ข้อความและสายเรียกเข้าจาก iPhone ผ่านบลูทูธ"],
-["apple","Liquid Glass · Apple style","ลิควิดกลาส · สไตล์ Apple"],["unique","Unique","ธีมพิเศษ"],["notDriving","Not while driving","ใช้ไม่ได้ขณะขับรถ"],
-["back","Back","กลับ"],["warmer","Warmer","อุ่นขึ้น"],["cooler","Cooler","เย็นลง"],["linkSteps","On your iPhone: Settings → Bluetooth → tap “OpenDrive” under Other Devices → Pair → Allow notifications.","บน iPhone: การตั้งค่า → บลูทูธ → แตะ “OpenDrive” ใต้อุปกรณ์อื่น → จับคู่ → อนุญาตการแจ้งเตือน"],
-["demoApp","This is where the app would open. The round Home button floats over every app: tap it to come back to the main menu, or drag it anywhere.","ตรงนี้คือแอปที่เปิดอยู่ ปุ่มโฮมกลมๆ ลอยอยู่เหนือทุกแอป แตะเพื่อกลับไปเมนูหลัก หรือลากไปวางที่ไหนก็ได้"],
-["finish","Finish setup","ตั้งค่าให้เสร็จ"],["left","left","ขั้นที่เหลือ"],["fix","Fix","ตั้งค่า"],
-["fixToast","In the car this opens the Android setting","ในรถจะเปิดหน้าตั้งค่าของ Android ให้"],["about","OpenDrive is open source (MIT). Not affiliated with BYD or Apple. This page is a preview with simulated car data.","OpenDrive เป็นโอเพนซอร์ส (MIT) ไม่เกี่ยวข้องกับ BYD หรือ Apple หน้านี้เป็นตัวอย่างที่ใช้ข้อมูลรถจำลอง"],
-["st1d","Allow “Display over other apps”","อนุญาต “แสดงทับแอปอื่น”"],["st2","Replace the stock home screen","แทนที่หน้าจอหลักเดิม"],["st2d","Turn on OpenDrive under Accessibility","เปิด OpenDrive ในเมนูการช่วยเหลือพิเศษ"],
-["st3","Messages, calls and music","ข้อความ สายเรียกเข้า และเพลง"],["st3d","Allow notification access","อนุญาตการเข้าถึงการแจ้งเตือน"],["gSub","20 themes for the BYD Seal 05 screen. Tap a theme to try it: everything on the screen works.","20 ธีมสำหรับหน้าจอ BYD Seal 05 แตะธีมเพื่อลองใช้ได้ทุกปุ่มบนหน้าจอ"],["gTour","▶  Play the tour","▶  ดูทุกธีมอัตโนมัติ"],["gTry","Tap to try","แตะเพื่อลอง"],["gAppleSub","Real refraction, like iOS 26","กระจกหักเหแสงจริง แบบ iOS 26"],["gUniqueSub","Each one has its own style","แต่ละธีมมีสไตล์ของตัวเอง"],["gFoot","Tip: turn the phone sideways for the full car-screen view. Use ‹ › at the bottom to flip through themes and ☷ to come back here. The car data on this page is simulated.","เคล็ดลับ: หมุนโทรศัพท์แนวนอนเพื่อดูแบบเต็มจอรถ ใช้ ‹ › ด้านล่างเพื่อเปลี่ยนธีม และ ☷ เพื่อกลับมาหน้านี้ ข้อมูลรถในหน้านี้เป็นข้อมูลจำลอง"],
-["pinned","added to the dock","เพิ่มที่แถบด้านข้างแล้ว"],["unpinned","removed from the dock","นำออกจากแถบด้านข้างแล้ว"],
-].forEach(([k,e,th])=>{T.en[k]=e;T.th[k]=th});
+const T={};
+[["dash","Dashboard"],["car","Car"],["climate","Climate"],["phone","Phone"],["settings","Settings"],
+["themes","Themes"],["home","Home"],["menu","Main menu"],["search","Search apps"],["allApps","All apps · long-press to add to the dock"],
+["live","Demo data"],["outside","outside"],["kmh","km/h"],["battery","Battery"],["fuel","Fuel"],["km","km"],
+["nowPlaying","Now playing"],["noMsg","No new messages"],["power","Power"],["fan","Fan"],["ac","A/C"],["recirc","Recirc"],
+["locked","Locked"],["unlocked","Unlocked"],["closeWin","Close windows"],["ventWin","Vent windows"],["trunk","Boot"],["mirrors","Mirrors"],
+["defrost","Defrost"],["more","More"],["windows","Windows"],["fl","Front left"],["fr","Front right"],["rl","Rear left"],["rr","Rear right"],
+["closed","Closed"],["open","Open"],["closeAll","Close all"],["vent","Vent"],["openAll","Open all"],["sunroof","Sunroof"],
+["doors","Doors and locks"],["allClosed","All closed"],["folded","Folded"],["out","Out"],["comfort","Comfort"],
+["shD","Heated seat · driver"],["shP","Heated seat · passenger"],["svD","Cooled seat · driver"],["svP","Cooled seat · passenger"],
+["wheel","Heated wheel"],["dfF","Front defrost"],["dfR","Rear defrost"],["driving","Driving"],["source","Power source"],
+["mode","Drive mode"],["eco","Eco"],["normal","Normal"],["sport","Sport"],["regen","Regenerative braking"],["std","Standard"],["high","High"],
+["status","Status"],["odo","Odometer"],["range","Total range"],["inside","Inside"],["v12","12 V battery"],["cons","Consumption"],
+["tyres","Tyres"],["driver","Driver"],["passenger","Passenger"],["auto","Auto"],["carBt","Car Bluetooth"],["calls","Calls"],["messages","Messages"],
+["link","iPhone link"],["linkOn","Connected to iPhone"],["linkOff","Off"],["on","On"],["off","Off"],
+["msgs","Messages and alerts"],["clear","Clear all"],["simCall","Simulate a call"],["answer","Answer"],["decline","Decline"],
+["setup","Setup"],["behaviour","Behaviour"],["theme","Theme"],["lang","Language"],
+["s1","Home button over apps"],["s1d","A round Home button on top of every app opens the main menu"],
+["s2","Hide the stock home screen"],["s2d","OpenDrive opens whenever BYD's home screen appears"],
+["s3","Open when the car starts"],["s3d","At start-up and when the screen wakes"],
+["s4","iPhone link"],["s4d","iPhone messages and calls over Bluetooth"],
+["apple","Liquid Glass · Apple style"],["unique","Unique"],["notDriving","Not while driving"],
+["back","Back"],["warmer","Warmer"],["cooler","Cooler"],["linkSteps","On your iPhone: Settings → Bluetooth → tap “OpenDrive” under Other Devices → Pair → Allow notifications."],
+["demoApp","This is where the app would open. The round Home button floats over every app: tap it to come back to the main menu, or drag it anywhere."],
+["finish","Finish setup"],["left","left"],["fix","Fix"],
+["fixToast","In the car this opens the Android setting"],["about","OpenDrive is open source (MIT). Not affiliated with BYD or Apple. This page is a preview with simulated car data."],
+["st1d","Allow “Display over other apps”"],["st2","Replace the stock home screen"],["st2d","Turn on OpenDrive under Accessibility"],
+["st3","Messages, calls and music"],["st3d","Allow notification access"],["gSub","20 themes for the BYD Seal 05 screen, each with its own welcome screen, door screen and reverse camera. Tap a theme to try it: everything on the screen works."],["gTour","▶  Play the tour"],["gTry","Tap to try"],["gAppleSub","Real refraction, like iOS 26"],["gUniqueSub","Each one has its own style"],["gFoot","Tip: turn your phone sideways. On the car screen, ‹ › flips through the themes, the door button opens a door, R puts the car in reverse to show the camera, and ☷ comes back here. The car data on this page is simulated."],
+["welcome1","Good morning"],["welcome2","Good afternoon"],["welcome3","Good evening"],["ready","Ready to drive"],
+["doorOpen","Door open"],["doorFL","Front left door"],["doorFR","Front right door"],["doorRL","Rear left door"],["doorRR","Rear right door"],["doorTRUNK","Boot"],["doorHOOD","Bonnet"],
+["revTitle","Rear camera"],["revCheck","Check around the car"],["sensors","Parking sensors"],["screens","Screens"],
+["sw1","Welcome screen"],["sw1d","A short animation in your theme when the car starts"],["sw2","Door screen"],["sw2d","Shows which door, the boot or the bonnet is open"],
+["sw3","Rear camera in reverse"],["sw3d","Shows the rear camera with guide lines while in R"],["try1","Show welcome screen"],["try2","Show door screen"],["try3","Show reverse camera"],
+["tryDoors","Try it: open a door"],["close","Close"],
+["pinned","added to the dock"],["unpinned","removed from the dock"],
+].forEach(([k,e])=>{T[k]=e});
 const LS={get:(k,d)=>{try{const v=localStorage.getItem("od2."+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem("od2."+k,JSON.stringify(v))}catch(e){}}};
-let lang=LS.get("lang","en");
-const t=k=>T[lang][k]||T.en[k]||k;
+const t=k=>T[k]||k;
 
 /* ================================================================ icons */
 const P={home:"M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",dash:"M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z",
@@ -285,15 +340,17 @@ const I=n=>F[n]?`<svg class="i f" viewBox="0 0 24 24"><path d="${F[n]}"/></svg>`
 /* ================================================================ simulated car */
 const car={speed:0,gear:"D",battery:78,ev:98,fuel:64,fuelRange:610,odo:12480,out:33,tyres:[250,252,248,251],
   clim:{on:true,drv:22,pas:22,fan:3,comp:true,rec:false},
-  v:{WINDOW_FL:0,WINDOW_FR:0,WINDOW_RL:0,WINDOW_RR:0,SUNROOF:0,LOCK:1,TRUNK:0,MIRROR_FOLD:0,
+  v:{DOOR_FL:0,DOOR_FR:0,DOOR_RL:0,DOOR_RR:0,HOOD:0,WINDOW_FL:0,WINDOW_FR:0,WINDOW_RL:0,WINDOW_RR:0,SUNROOF:0,LOCK:1,TRUNK:0,MIRROR_FOLD:0,
      SEAT_HEAT_DRIVER:0,SEAT_HEAT_PASS:0,SEAT_VENT_DRIVER:2,SEAT_VENT_PASS:0,WHEEL_HEAT:0,DEFROST_FRONT:0,DEFROST_REAR:0,AC_AUTO:1,
      ENERGY_MODE:0,DRIVE_MODE:1,REGEN:0,INSIDE_TEMP:24,VOLTAGE_12V:14,CONSUMPTION:138}};
 const WIN=["WINDOW_FL","WINDOW_FR","WINDOW_RL","WINDOW_RR"];
 const PARKED_ONLY=["TRUNK","MIRROR_FOLD"];
 const t0=Date.now();
 const SHOT=/[?&]shot/.test(location.search);if(SHOT)document.documentElement.classList.add("shot");
-function simTick(){const s=SHOT?7:(Date.now()-t0)/1000;car.speed=Math.max(0,55+40*Math.sin(s/9)+12*Math.sin(s/2.3));car.gear=car.speed<1?"P":"D";car.battery=Math.max(5,car.battery-car.speed/2e6);car.ev=Math.round(car.battery*1.25)}
-function setV(k,v){if(PARKED_ONLY.includes(k)&&car.speed>=1){toast(t("notDriving"));return}car.v[k]=v;refresh()}
+let REV=false;
+function simTick(){if(REV){car.speed=3;car.gear="R";return}const s=SHOT?7:(Date.now()-t0)/1000;car.speed=Math.max(0,55+40*Math.sin(s/9)+12*Math.sin(s/2.3));car.gear=car.speed<1?"P":"D";car.battery=Math.max(5,car.battery-car.speed/2e6);car.ev=Math.round(car.battery*1.25)}
+const OPENINGS=["DOOR_FL","DOOR_FR","DOOR_RL","DOOR_RR","TRUNK","HOOD"];
+function setV(k,v){if(PARKED_ONLY.includes(k)&&car.speed>=1){toast(t("notDriving"));return}car.v[k]=v;refresh();if(OPENINGS.includes(k))doorCheck(v===1)}
 let media={title:"Midnight City",artist:"M83",playing:true};
 let notices=[];
 const nowTime=()=>new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
@@ -360,11 +417,13 @@ function sample(x,y,ch){
   return(blurData[i]*(1-fx)+blurData[i+4]*fx)*(1-fy)+(blurData[j]*(1-fx)+blurData[j+4]*fx)*fy}
 function sdf(px,py,w,h,r){const qx=Math.abs(px-w/2)-(w/2-r),qy=Math.abs(py-h/2)-(h/2-r);return Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-r}
 function offsetIn(el){let x=0,y=0,e=el;while(e&&e!==stage){x+=e.offsetLeft;y+=e.offsetTop;const p=e.offsetParent;let s=e.parentElement;while(s&&s!==p){x-=s.scrollLeft;y-=s.scrollTop;s=s.parentElement}if(p)x-=0;e=p}return[x,y]}
+function posIn(el){let x=0,y=0;for(let e=el;e&&e!==stage;e=e.offsetParent){x+=e.offsetLeft;y+=e.offsetTop}
+  for(let a=el.parentElement;a&&a!==stage;a=a.parentElement){x-=a.scrollLeft;y-=a.scrollTop}if(el.id==="banner")x-=el.offsetWidth/2;return[x,y]}
 function glassPanel(el){
   if(!blurData)return;
   const w=el.offsetWidth,h=el.offsetHeight;if(w<4||h<4)return;
   let cv=el.querySelector(":scope>canvas.lg");if(!cv){cv=document.createElement("canvas");cv.className="lg";el.prepend(cv)}
-  const sr=stage.getBoundingClientRect(),rc=el.getBoundingClientRect(),X=(rc.left-sr.left)/scale,Y=(rc.top-sr.top)/scale;
+  const [X,Y]=posIn(el);
   const key=[X|0,Y|0,w,h,cur.id].join();if(cv.dataset.k===key)return;cv.dataset.k=key;
   const q=.5,cw=Math.max(2,Math.round(w*q)),ch=Math.max(2,Math.round(h*q));
   if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
@@ -381,7 +440,7 @@ function glassPanel(el){
   ctx.putImageData(img,0,0)}
 let glassQueued=false;
 function glassAll(){if(glassQueued)return;glassQueued=true;requestAnimationFrame(()=>{glassQueued=false;if(!cur||!cur.isGlass)return;
-  document.querySelectorAll("#stage .panel").forEach(p=>{if(p.offsetParent!==null)glassPanel(p)})})}
+  document.querySelectorAll("#stage .panel").forEach(p=>{if(p.offsetParent!==null&&!p.closest("#rev"))glassPanel(p)})})}
 
 /* ================================================================ theme */
 let cur=null;
@@ -395,7 +454,7 @@ function applySkin(id){
   set("--btn",s.style==="brutal"?"#fff":(s.style==="outline"||s.style==="hud")?rgba(s.acc,.10):rgba(s.ink,s.light?.08:.12));
   set("--sheen",s.light?.30:.10);
   const sharp=["hud","terminal","carbon","synthwave","lcd"].includes(s.id);
-  stage.className=(stage.classList.contains("portrait")?"portrait ":"")+`st-${s.style} ${s.font} ${s.caps?"caps":""} ${s.glow===1?"glow":""} ${s.glow===2?"shadow":""} ${s.cut?"cut":""} ${sharp?"sharp":""} ${s.corner<=8?"sq":""} ${(s.gauge==="segment"||s.gauge==="digital")?"segm":""}`;
+  stage.className=(stage.classList.contains("welcoming")?"welcoming ":"")+`st-${s.style} ${s.font} ${s.caps?"caps":""} ${s.glow===1?"glow":""} ${s.glow===2?"shadow":""} ${s.cut?"cut":""} ${sharp?"sharp":""} ${s.corner<=8?"sq":""} ${(s.gauge==="segment"||s.gauge==="digital")?"segm":""}`;
   document.querySelector("meta[name=theme-color]").content=s.bg.slice(0,7);
   drawWall();renderAll()}
 function drawWall(){
@@ -404,20 +463,20 @@ function drawWall(){
   document.querySelectorAll("canvas.lg").forEach(c=>c.remove());glassAll()}
 
 /* ================================================================ speedometer, drawn per theme */
-let gk={};
-function buildGauge(){
-  const s=cur,host=document.getElementById("gaugeHost");if(!host)return;
+let GK={};
+function buildGauge(hostId="gaugeHost",p="g"){
+  const s=cur,host=document.getElementById(hostId);if(!host)return;
   const ink=rgba(s.ink),track=rgba(s.ink,.10);let h="";
   if(s.gauge==="arc"||s.gauge==="ring"){
     const full=s.gauge==="ring",R=90,w=full?14:11,C=2*Math.PI*R,len=full?C:C*.75,rot=full?-90:135;
     let ticks="";if(!full)for(let i=0;i<=27;i++){const a=(135+270*i/27)*Math.PI/180,r1=R-w*1.9,r2=r1-6;ticks+=`<line x1="${100+r1*Math.cos(a)}" y1="${100+r1*Math.sin(a)}" x2="${100+r2*Math.cos(a)}" y2="${100+r2*Math.sin(a)}" stroke="${rgba(s.ink,i%3?.14:.35)}" stroke-width="${i%3?1:2}" stroke-linecap="round"/>`}
-    h=`<svg viewBox="0 0 200 200"><defs><linearGradient id="gg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="${rgba(s.cool)}"/><stop offset=".6" stop-color="${rgba(s.acc)}"/><stop offset="1" stop-color="${rgba(full?s.cool:s.warm)}"/></linearGradient></defs>
+    h=`<svg viewBox="0 0 200 200"><defs><linearGradient id="${p}g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="${rgba(s.cool)}"/><stop offset=".6" stop-color="${rgba(s.acc)}"/><stop offset="1" stop-color="${rgba(full?s.cool:s.warm)}"/></linearGradient></defs>
       <circle cx="100" cy="100" r="${R}" fill="none" stroke="${track}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${len} ${C}" transform="rotate(${rot} 100 100)"/>
       ${full?`<circle cx="100" cy="100" r="${R-w*2.2}" fill="none" stroke="${rgba(s.ink,.06)}" stroke-width="1"/>`:""}${ticks}
-      ${s.glow===1?`<circle id="gGlow" cx="100" cy="100" r="${R}" fill="none" stroke="${rgba(s.acc,.25)}" stroke-width="${w*2.2}" stroke-linecap="round" stroke-dasharray="0 ${C}" transform="rotate(${rot} 100 100)"/>`:""}
-      <circle id="gArc" cx="100" cy="100" r="${R}" fill="none" stroke="url(#gg)" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="0 ${C}" transform="rotate(${rot} 100 100)"/></svg>
-      <div class="gnum"><span class="big" id="gSpeed" style="font-size:96px">0</span><span class="lbl" data-t="kmh"></span></div>`;
-    gk={kind:"arc",len,C};
+      ${s.glow===1?`<circle id="${p}Glow" cx="100" cy="100" r="${R}" fill="none" stroke="${rgba(s.acc,.25)}" stroke-width="${w*2.2}" stroke-linecap="round" stroke-dasharray="0 ${C}" transform="rotate(${rot} 100 100)"/>`:""}
+      <circle id="${p}Arc" cx="100" cy="100" r="${R}" fill="none" stroke="url(#${p}g)" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="0 ${C}" transform="rotate(${rot} 100 100)"/></svg>
+      <div class="gnum"><span class="big" id="${p}Speed" style="font-size:96px">0</span><span class="lbl" data-t="kmh"></span></div>`;
+    GK[p]={kind:"arc",len,C};
   }else if(s.gauge==="needle"){
     let ticks="";const R=94;for(let i=0;i<=36;i++){const a=(150+240*i/36)*Math.PI/180,maj=i%4==0,r1=R*.95,r2=R*(maj?.82:.89);
       ticks+=`<line x1="${100+r1*Math.cos(a)}" y1="${100+r1*Math.sin(a)}" x2="${100+r2*Math.cos(a)}" y2="${100+r2*Math.sin(a)}" stroke="${maj?ink:rgba(s.ink,.45)}" stroke-width="${maj?2.5:1.2}"/>`;
@@ -425,25 +484,25 @@ function buildGauge(){
     const ra=R*.86,a1=(150+240*.8)*Math.PI/180,a2=(150+240)*Math.PI/180;
     h=`<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="${R}" fill="${rgba(s.ink,.05)}" stroke="${rgba(s.acc,.55)}" stroke-width="2"/>
       <path d="M${100+ra*Math.cos(a1)} ${100+ra*Math.sin(a1)}A${ra} ${ra} 0 0 1 ${100+ra*Math.cos(a2)} ${100+ra*Math.sin(a2)}" fill="none" stroke="${rgba(s.warm,.8)}" stroke-width="6"/>${ticks}
-      <g id="gNeedle"><line x1="100" y1="113" x2="100" y2="15" stroke="${rgba(s.warm,.35)}" stroke-width="9" stroke-linecap="round"/><line x1="100" y1="113" x2="100" y2="15" stroke="${rgba(s.warm)}" stroke-width="3.5" stroke-linecap="round"/></g>
+      <g id="${p}Needle"><line x1="100" y1="113" x2="100" y2="15" stroke="${rgba(s.warm,.35)}" stroke-width="9" stroke-linecap="round"/><line x1="100" y1="113" x2="100" y2="15" stroke="${rgba(s.warm)}" stroke-width="3.5" stroke-linecap="round"/></g>
       <circle cx="100" cy="100" r="9" fill="${ink}"/><circle cx="100" cy="100" r="4" fill="${rgba(s.bg)}"/></svg>
-      <div class="gnum" style="top:64%"><span class="big" id="gSpeed" style="font-size:46px">0</span><span class="lbl" data-t="kmh"></span></div>`;
-    gk={kind:"needle"};
+      <div class="gnum" style="top:64%"><span class="big" id="${p}Speed" style="font-size:46px">0</span><span class="lbl" data-t="kmh"></span></div>`;
+    GK[p]={kind:"needle"};
   }else{
-    h=`<div class="gnum" style="position:static"><span class="big" id="gSpeed" style="font-size:150px;${s.gauge==="segment"?"font-weight:700":""}">0</span><span class="lbl" data-t="kmh"></span>
-      <svg viewBox="0 0 330 30" style="width:330px;height:30px;margin-top:14px" id="gBar"></svg></div>`;
-    gk={kind:s.gauge};
+    h=`<div class="gnum" style="position:static"><span class="big" id="${p}Speed" style="font-size:150px;${s.gauge==="segment"?"font-weight:700":""}">0</span><span class="lbl" data-t="kmh"></span>
+      <svg viewBox="0 0 330 30" style="width:330px;height:30px;margin-top:14px" id="${p}Bar"></svg></div>`;
+    GK[p]={kind:s.gauge};
   }
   host.innerHTML=h;texts(host)}
-function updateGauge(){
-  const s=cur,f=Math.min(1,car.speed/180),el=document.getElementById("gSpeed");if(!el)return;el.textContent=Math.round(car.speed);
-  if(gk.kind==="arc"){const v=`${gk.len*f} ${gk.C}`;document.getElementById("gArc").setAttribute("stroke-dasharray",v);const g=document.getElementById("gGlow");if(g)g.setAttribute("stroke-dasharray",v)}
-  else if(gk.kind==="needle")document.getElementById("gNeedle").setAttribute("transform",`rotate(${240*f-120} 100 100)`);
+function updateGauge(p="g",v=car.speed){
+  const s=cur,gk=GK[p]||{},f=Math.min(1,v/180),el=document.getElementById(p+"Speed");if(!el)return;el.textContent=Math.round(v);
+  if(gk.kind==="arc"){const v=`${gk.len*f} ${gk.C}`;document.getElementById(p+"Arc").setAttribute("stroke-dasharray",v);const g=document.getElementById(p+"Glow");if(g)g.setAttribute("stroke-dasharray",v)}
+  else if(gk.kind==="needle")document.getElementById(p+"Needle").setAttribute("transform",`rotate(${240*f-120} 100 100)`);
   else{let h="";
     if(gk.kind==="segment"){const n=30,gap=3,w=(330-gap*(n-1))/n;for(let i=0;i<n;i++){const tt=(i+.5)/n,col=tt>.85?s.warm:tt>.65?s.cool:s.acc,hh=30*(.45+.55*tt);h+=`<rect x="${i*(w+gap)}" y="${30-hh}" width="${w}" height="${hh}" fill="${tt<=f?rgba(col):rgba(s.ink,.10)}"/>`}}
     else{h=`<line x1="0" y1="10" x2="330" y2="10" stroke="${rgba(s.ink,.4)}"/>`;for(let i=0;i<=36;i++){const x=330*i/36,m=i%6==0;h+=`<line x1="${x}" y1="10" x2="${x}" y2="${m?22:16}" stroke="${rgba(s.ink,m?.8:.35)}"/>`}
       h+=`<rect x="0" y="6" width="${330*f}" height="4" fill="${rgba(s.acc,.18)}"/><line x1="${330*f}" y1="0" x2="${330*f}" y2="30" stroke="${rgba(s.acc)}" stroke-width="3"/>`}
-    document.getElementById("gBar").innerHTML=h}}
+    document.getElementById(p+"Bar").innerHTML=h}}
 
 /* ================================================================ pages */
 const APPS=[["Maps","map","#34c759","#0a84ff"],["Waze","map","#33ccff","#0a7cff"],["Music","music","#ff375f","#d70a53"],["Spotify","music","#1ed760","#128c3f"],["YouTube","video","#ff3b30","#b3001b"],
@@ -526,7 +585,8 @@ function renderCar(){
      <div class="panel"><div class="sec" data-t="driving"></div><div class="col" style="gap:12px"><span class="lbl" data-t="source"></span>${seg(["EV","HEV"],v.ENERGY_MODE,"set:ENERGY_MODE")}
        <span class="lbl" data-t="mode"></span>${seg([t("eco"),t("normal"),t("sport")],v.DRIVE_MODE,"set:DRIVE_MODE")}<span class="lbl" data-t="regen"></span>${seg([t("std"),t("high")],v.REGEN,"set:REGEN")}</div></div></div>
    <div class="col"><div class="panel"><div class="row"><div class="sec grow" data-t="doors"></div><span class="lbl" style="margin-bottom:12px" data-t="allClosed"></span></div><div class="tiles">
-     ${tile(locked?"lock":"unlock",t(locked?"locked":"unlocked"),"tog:LOCK",locked)}${tile("trunk",t("trunk"),"tog:TRUNK",v.TRUNK===1,t(v.TRUNK?"open":"closed"))}${tile("mirror",t("mirrors"),"tog:MIRROR_FOLD",v.MIRROR_FOLD===1,t(v.MIRROR_FOLD?"folded":"out"))}</div></div>
+     ${tile(locked?"lock":"unlock",t(locked?"locked":"unlocked"),"tog:LOCK",locked)}${tile("trunk",t("trunk"),"tog:TRUNK",v.TRUNK===1,t(v.TRUNK?"open":"closed"))}${tile("mirror",t("mirrors"),"tog:MIRROR_FOLD",v.MIRROR_FOLD===1,t(v.MIRROR_FOLD?"folded":"out"))}</div>
+     <span class="lbl" style="display:block;margin:14px 0 8px">${t("tryDoors")}</span><div class="row" style="flex-wrap:wrap;gap:8px">${["DOOR_FL","DOOR_FR","DOOR_RL","DOOR_RR","HOOD"].map(k=>`<span class="pill ${v[k]?"on":""}" data-a="opening:${k}">${t("door"+k.replace("DOOR_",""))}</span>`).join("")}</div></div>
      <div class="panel"><div class="sec" data-t="comfort"></div><div class="tiles" style="grid-template-columns:1fr 1fr">${level("heat",t("shD"),"SEAT_HEAT_DRIVER")}${level("heat",t("shP"),"SEAT_HEAT_PASS")}${level("fan",t("svD"),"SEAT_VENT_DRIVER")}${level("fan",t("svP"),"SEAT_VENT_PASS")}</div>
        <div class="tiles" style="margin-top:10px">${tile("wheel",t("wheel"),"tog:WHEEL_HEAT",v.WHEEL_HEAT===1)}${tile("defrost",t("dfF"),"tog:DEFROST_FRONT",v.DEFROST_FRONT===1)}${tile("defrost",t("dfR"),"tog:DEFROST_REAR",v.DEFROST_REAR===1)}</div></div>
      <div class="panel"><div class="sec" data-t="status"></div><div class="kv"><div><span class="lbl" data-t="odo"></span><b>${car.odo.toLocaleString()} km</b></div><div><span class="lbl" data-t="range"></span><b data-b="range"></b></div>
@@ -542,7 +602,7 @@ function renderClimate(){
    <div class="tiles" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px">${level("heat",t("shD"),"SEAT_HEAT_DRIVER")}${level("fan",t("svD"),"SEAT_VENT_DRIVER")}${level("fan",t("svP"),"SEAT_VENT_PASS")}${level("heat",t("shP"),"SEAT_HEAT_PASS")}</div></div></div>`}
 function renderPhone(){
   const linkOn=LS.get("link",true);
-  qs("#p-phone").innerHTML=`<div class="${stage.classList.contains("portrait")?"col":"row"}" style="flex:1;align-items:stretch;gap:14px;min-height:0">
+  qs("#p-phone").innerHTML=`<div class="row" style="flex:1;align-items:stretch;gap:14px;min-height:0">
    <div class="col" style="flex:.9;gap:14px;min-height:0"><div class="hdr" style="margin:0"><h1 data-t="phone"></h1></div>
     <div class="panel"><div class="col" style="gap:14px"><div class="row"><span style="color:var(--acc)">${I("bt")}</span><div class="col grow"><span class="lbl" data-t="carBt"></span><b style="font-size:18px;font-weight:500">iPhone</b></div><span class="pill">82%</span></div>
      <div class="tiles" style="grid-template-columns:1fr 1fr">${tile("call",t("calls"),"noop")}${tile("msg",t("messages"),"go:phone")}</div>
@@ -559,7 +619,9 @@ function renderSettings(){
   qs("#p-settings").innerHTML=`<div class="scroll"><div class="hdr"><h1 data-t="settings"></h1></div><div class="cols">
    <div class="col"><div class="panel"><div class="sec" data-t="setup"></div>${step("s_overlay",t("s1"),t("st1d"))}${step("s_guard",t("st2"),t("st2d"))}${step("s_notif",t("st3"),t("st3d"))}</div>
     <div class="panel" data-a="go:themes" style="cursor:pointer" aria-label="${t("themes")}"><div class="row">${I("palette")}<div class="col grow"><span class="lbl" data-t="theme"></span><b style="font-size:18px;font-weight:500">${cur.name}</b></div><span style="color:var(--dim)">${I("chev")}</span></div></div>
-    <div class="panel"><div class="sec" data-t="lang"></div>${seg(["English","ไทย"],lang==="th"?1:0,"lang")}</div></div>
+    <div class="panel"><div class="sec" data-t="screens"></div>
+     ${[["p_welcome","sw1","sw1d","welcome","try1"],["p_door","sw2","sw2d","door","try2"],["p_rev","sw3","sw3d","rev","try3"]].map(([k,a,b,w,tr])=>`<div class="set" data-a="pref:${k}"><div class="grow"><b>${t(a)}</b><span>${t(b)}</span></div>${sw(k,true)}</div>
+       <span class="pill" style="margin:0 0 10px;color:var(--acc)" data-a="show:${w}">${t(tr)}</span>`).join("")}</div></div>
    <div class="col"><div class="panel"><div class="sec" data-t="behaviour"></div>
      <div class="set" data-a="pref:p_float"><div class="grow"><b data-t="s1"></b><span data-t="s1d"></span></div>${sw("p_float",true)}</div>
      <div class="set" data-a="pref:p_guard"><div class="grow"><b data-t="s2"></b><span data-t="s2d"></span></div>${sw("p_guard",true)}</div>
@@ -639,14 +701,18 @@ function act(a){
   case"winq":{const open=WIN.some(w=>car.v[w]>0);WIN.forEach(w=>car.v[w]=open?0:20);refresh();break}
   case"sun":setV("SUNROOF",[0,50,100][+x]);break;
   case"skin":applySkin(x);placeBar();break;
-  case"lang":lang=+x?"th":"en";LS.set("lang",lang);renderAll();renderGallery();break;
   case"pref":LS.set(x,!LS.get(x,true));refresh();break;
   case"fix":LS.set(x,true);toast(t("fixToast"));refresh();break;
   case"link":LS.set("link",!!+x);refresh();break;
-  case"simcall":postNotice({app:"Phone",title:"Mom",text:lang==="th"?"สายเรียกเข้า…":"Incoming call…",call:true});break;
+  case"simcall":postNotice({app:"Phone",title:"Mom",text:"Incoming call…",call:true});break;
   case"dismiss":notices=notices.filter(n=>n.id!==x);qs("#banner").classList.remove("show");renderNoticeLists();renderDock();if(page==="phone")refresh();break;
   case"clearall":notices=[];renderDock();refresh();break;
   case"hidebanner":qs("#banner").classList.remove("show");break;
+  case"welcome-skip":hideWelcome();break;
+  case"door-close":closeDoors();break;
+  case"rev-close":hideRev();break;
+  case"show":if(x==="welcome")showWelcome();else if(x==="door")setV("DOOR_FL",1);else showRev();break;
+  case"opening":setV(x,car.v[x]?0:1);break;
   }}
 let longT=0,longFired=false;
 stage.addEventListener("pointerdown",e=>{const el=e.target.closest("[data-long]");longFired=false;clearTimeout(longT);if(el)longT=setTimeout(()=>{longFired=true;act(el.dataset.long)},550)});
@@ -660,48 +726,119 @@ function openApp(n){const a=APPS.find(x=>x[0]===n);qs("#appName").innerHTML=`${a
 const fab=qs("#fab");fab.innerHTML=`<svg viewBox="0 0 24 24"><path fill="#fff" d="M10.6 3.2a2.2 2.2 0 0 1 2.8 0l6.8 5.6c.5.4.8 1 .8 1.7V19a2 2 0 0 1-2 2h-3.6a1 1 0 0 1-1-1v-4.6a1 1 0 0 0-1-1h-2.8a1 1 0 0 0-1 1V20a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2v-8.5c0-.7.3-1.3.8-1.7z"/></svg>`;
 {let sx,sy,ox,oy,moved=false,down=false;const pos=LS.get("fab",[30,300]);fab.style.left=pos[0]+"px";fab.style.top=pos[1]+"px";
 fab.addEventListener("pointerdown",e=>{down=true;moved=false;sx=e.clientX;sy=e.clientY;ox=fab.offsetLeft;oy=fab.offsetTop;try{fab.setPointerCapture(e.pointerId)}catch(_){}fab.style.transform="scale(.9)"});
-fab.addEventListener("pointermove",e=>{if(!down)return;const dx=(e.clientX-sx)/scale,dy=(e.clientY-sy)/scale;if(Math.abs(dx)+Math.abs(dy)>8)moved=true;if(moved){fab.style.left=Math.max(0,Math.min(stage.offsetWidth-68,ox+dx))+"px";fab.style.top=Math.max(0,Math.min(stage.offsetHeight-68,oy+dy))+"px"}});
+fab.addEventListener("pointermove",e=>{if(!down)return;const dx=(turned?e.clientY-sy:e.clientX-sx)/scale,dy=(turned?sx-e.clientX:e.clientY-sy)/scale;if(Math.abs(dx)+Math.abs(dy)>8)moved=true;if(moved){fab.style.left=Math.max(0,Math.min(stage.offsetWidth-68,ox+dx))+"px";fab.style.top=Math.max(0,Math.min(stage.offsetHeight-68,oy+dy))+"px"}});
 fab.addEventListener("pointerup",()=>{if(!down)return;down=false;fab.style.transform="";if(moved)LS.set("fab",[fab.offsetLeft,fab.offsetTop]);else{qs("#appview").classList.remove("show");go("menu")}});}
+
+/* ================================================================ welcome, doors, reverse camera */
+let wTimer=0,wRaf=0;
+function showWelcome(){
+  const w=qs("#welcome");clearTimeout(wTimer);cancelAnimationFrame(wRaf);w.classList.remove("out");
+  const h=new Date().getHours();qs("#wHello").textContent=t(h<12?"welcome1":h<18?"welcome2":"welcome3");
+  qs("#wPills").innerHTML=`<span class="pill">${Math.round(car.battery)}%</span><span class="pill">${car.ev+car.fuelRange} ${t("km")}</span><span class="pill">${car.out}°</span>`;
+  stage.classList.add("welcoming");w.classList.add("show");buildGauge("wGauge","w");texts(w);updateGauge("w",0);glassAll();setTimeout(glassAll,80);
+  const t0=performance.now();
+  const anim=now=>{const k=(now-t0-350)/1700;const f=k<0?0:k>1?0:Math.sin(Math.PI*k)**.8;updateGauge("w",180*f);if(k<=1)wRaf=requestAnimationFrame(anim)};wRaf=requestAnimationFrame(anim);
+  wTimer=setTimeout(hideWelcome,2900)}
+function hideWelcome(){const w=qs("#welcome");if(!w.classList.contains("show"))return;clearTimeout(wTimer);cancelAnimationFrame(wRaf);w.classList.add("out");
+  setTimeout(()=>{w.classList.remove("show","out");stage.classList.remove("welcoming");glassAll()},430)}
+
+function doorCheck(opened){const any=OPENINGS.some(o=>car.v[o]);
+  if(any&&(opened||qs("#door").classList.contains("show"))&&LS.get("p_door",true))showDoor();else if(!any)qs("#door").classList.remove("show")}
+function showDoor(){
+  const d=qs("#door"),first=!d.classList.contains("show"),v=car.v,ink=rgba(cur.ink),wa=rgba(cur.warm);
+  if(first){
+    const door=(k,x,y,side)=>`<line class="dl" id="dl-${k}" x1="${x}" y1="${y}" x2="${x}" y2="${y+42}" stroke="${rgba(cur.ink,.5)}" stroke-width="7" stroke-linecap="round" style="transform-origin:${x}px ${y}px"/><path class="dz" id="dz-${k}" d="M${x} ${y} L${x} ${y+42} A42 42 0 0 ${side>0?0:1} ${x+side*36} ${y+21} Z" fill="${rgba(cur.warm,.14)}" opacity="0"/>`;
+    qs("#doorCar").innerHTML=`<path d="M60 4C100 4 112 18 112 52v158c0 30-16 36-52 36S8 240 8 210V52C8 18 20 4 60 4z" fill="${rgba(cur.ink,.08)}" stroke="${rgba(cur.ink,.5)}" stroke-width="2"/>
+      <rect x="24" y="78" width="72" height="98" rx="12" fill="${rgba(cur.ink,.12)}"/><rect x="22" y="52" width="76" height="20" rx="7" fill="${rgba(cur.cool,.28)}"/><rect x="26" y="192" width="68" height="13" rx="6" fill="${rgba(cur.cool,.2)}"/>
+      <rect class="dz" id="dz-HOOD" x="22" y="9" width="76" height="38" rx="12" fill="${wa}" opacity="0"/><rect class="dz" id="dz-TRUNK" x="24" y="210" width="72" height="30" rx="10" fill="${wa}" opacity="0"/>
+      ${door("DOOR_FL",8,80,-1)}${door("DOOR_FR",112,80,1)}${door("DOOR_RL",8,128,-1)}${door("DOOR_RR",112,128,1)}`;
+    qs("#doorIcon").innerHTML=`<svg class="i" viewBox="0 0 24 24" style="width:44px;height:44px"><path d="${P.warn}"/></svg>`;
+    d.classList.add("show");texts(d);setTimeout(glassAll,30)}
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    ["DOOR_FL","DOOR_RL"].forEach(k=>{const e=qs("#dl-"+k);e.style.transform=v[k]?"rotate(58deg)":"";e.setAttribute("stroke",v[k]?wa:rgba(cur.ink,.5));qs("#dz-"+k).setAttribute("opacity",v[k]?1:0)});
+    ["DOOR_FR","DOOR_RR"].forEach(k=>{const e=qs("#dl-"+k);e.style.transform=v[k]?"rotate(-58deg)":"";e.setAttribute("stroke",v[k]?wa:rgba(cur.ink,.5));qs("#dz-"+k).setAttribute("opacity",v[k]?1:0)});
+    ["HOOD","TRUNK"].forEach(k=>qs("#dz-"+k).setAttribute("opacity",v[k]?.6:0))}));
+  qs("#doorList").innerHTML=OPENINGS.filter(o=>v[o]).map(o=>`<li><i></i>${t("door"+o.replace("DOOR_",""))}</li>`).join("")}
+function closeDoors(){OPENINGS.forEach(o=>car.v[o]=0);qs("#door").classList.remove("show");if(page==="car"||page==="dash")refresh()}
+
+let revRaf=0,revT0=0;
+function showRev(){REV=true;car.gear="R";car.speed=3;const r=qs("#rev");r.classList.add("show");texts(r);qs(".rclose").innerHTML=I("close");revT0=performance.now();
+  const sens=qs("#revSens");let h="";for(let ring=0;ring<3;ring++)for(let i=0;i<4;i++){const R=58+ring*26,a0=(150-i*30-27)*Math.PI/180,a1=(150-i*30-3)*Math.PI/180,cx=130,cy=-10;
+    h+=`<path id="rs-${ring}-${i}" d="M${cx+R*Math.cos(a0)} ${cy+R*Math.sin(a0)} A${R} ${R} 0 0 1 ${cx+R*Math.cos(a1)} ${cy+R*Math.sin(a1)}" fill="none" stroke-width="${11-ring*2}" stroke-linecap="round"/>`}
+  sens.innerHTML=`<rect x="85" y="-40" width="90" height="55" rx="16" fill="rgba(255,255,255,.25)"/>`+h;
+  cancelAnimationFrame(revRaf);const loop=now=>{drawCam(now);revRaf=requestAnimationFrame(loop)};revRaf=requestAnimationFrame(loop);liveTick()}
+function hideRev(){REV=false;cancelAnimationFrame(revRaf);qs("#rev").classList.remove("show");simTick();liveTick()}
+const sensCol=d=>d<=40?"#ff3b30":d<=80?"#ff9500":d<=150?"#ffcc00":"#34c759";
+function drawCam(now){
+  const c=qs("#revCam"),x=c.getContext("2d"),W=1280,H=720,hz=300,k=Math.min(1,(now-revT0)/9000),dist=220-185*(1-Math.pow(1-k,2)),p=1-(dist-35)/185;
+  let g=x.createLinearGradient(0,0,0,hz);g.addColorStop(0,"#6b7078");g.addColorStop(1,"#4a4e55");x.fillStyle=g;x.fillRect(0,0,W,hz);
+  x.fillStyle="rgba(0,0,0,.12)";for(let i=0;i<9;i++)x.fillRect(i*160+40,0,4,hz);
+  g=x.createLinearGradient(0,hz,0,H);g.addColorStop(0,"#3b3e43");g.addColorStop(1,"#202225");x.fillStyle=g;x.fillRect(0,hz,W,H-hz);
+  x.strokeStyle="rgba(255,255,255,.75)";x.lineWidth=7;x.beginPath();x.moveTo(120,H);x.lineTo(470,hz);x.moveTo(1160,H);x.lineTo(810,hz);x.stroke();
+  const cw=330+560*p,ch=cw*.46,cb=hz+70+300*p,cx=W/2-cw/2+Math.sin(now/1400)*6;
+  x.fillStyle="rgba(0,0,0,.35)";x.beginPath();x.ellipse(W/2,cb+6,cw*.55,22+20*p,0,0,7);x.fill();
+  x.fillStyle="#2b3038";rrect(x,cx,cb-ch,cw,ch,cw*.08);x.fill();
+  x.fillStyle="#5b6a7a";rrect(x,cx+cw*.14,cb-ch*.98,cw*.72,ch*.34,cw*.05);x.fill();
+  x.fillStyle="#e0262b";rrect(x,cx+cw*.03,cb-ch*.56,cw*.2,ch*.12,8);x.fill();rrect(x,cx+cw*.77,cb-ch*.56,cw*.2,ch*.12,8);x.fill();
+  x.fillStyle="#f2f2f2";rrect(x,cx+cw*.39,cb-ch*.36,cw*.22,ch*.15,4);x.fill();
+  x.fillStyle="#111";x.fillRect(cx+cw*.06,cb-ch*.06,cw*.18,ch*.12);x.fillRect(cx+cw*.76,cb-ch*.06,cw*.18,ch*.12);
+  g=x.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,W*.75);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,.65)");x.fillStyle=g;x.fillRect(0,0,W,H);
+  // guide lines: red, yellow, green
+  const near=410,far=150,top=hz+40,bands=["#ff3b30","#ffcc00","#34c759"],ed=(f,sd)=>[W/2+sd*(near+(far-near)*f),H+(top-H)*f];
+  [-1,1].forEach(sd=>{for(let i=0;i<3;i++){const a=ed(i/3,sd),b=ed((i+1)/3,sd);x.lineCap="round";
+    x.strokeStyle="rgba(0,0,0,.4)";x.lineWidth=13;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke();
+    x.strokeStyle=bands[i];x.lineWidth=7;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke();
+    x.lineWidth=6;x.beginPath();x.moveTo(b[0],b[1]);x.lineTo(b[0]-sd*40,b[1]);x.stroke()}});
+  x.fillStyle="rgba(255,255,255,.7)";x.font="600 20px -apple-system,system-ui,sans-serif";x.textAlign="center";x.fillText("REAR",W/2,40);
+  // sensors
+  const ds=[dist*1.5+20,dist,dist*1.08,dist*1.35+10].map(Math.round);
+  ds.forEach((d,i)=>{for(let ring=0;ring<3;ring++){const e=document.getElementById(`rs-${ring}-${i}`);if(!e)continue;const on=ring===0||d<=[999,150,80][ring];
+    e.setAttribute("stroke",on?sensCol(d):"rgba(255,255,255,.15)");e.setAttribute("opacity",ring===0?1:.75)}});
+  qs("#revDist").textContent=Math.min(...ds)+" cm"}
+
+function closeOverlays(){hideRev();OPENINGS.forEach(o=>car.v[o]=0);qs("#door").classList.remove("show")}
 
 /* ================================================================ fit the car screen to this device */
 let scale=1;
+let turned=false;
 function fit(){
-  const vw=innerWidth,vh=innerHeight,portrait=stage.classList.contains("portrait"),W=portrait?720:1280,H=portrait?1280:720;
-  scale=Math.min(vw/W,vh/H);stage.style.transform=`translate(${(vw-W*scale)/2}px,${(vh-H*scale)/2}px) scale(${scale})`}
-function rotate(){const p=stage.classList.toggle("portrait");LS.set("portrait",p);fit();drawWall();renderAll();placeBar()}
+  const vw=innerWidth,vh=innerHeight,W=1280,H=720;turned=vh>vw;
+  if(turned){scale=Math.min(vh/W,vw/H);stage.style.transform=`translate(${(vw+H*scale)/2}px,${(vh-W*scale)/2}px) rotate(90deg) scale(${scale})`}
+  else{scale=Math.min(vw/W,vh/H);stage.style.transform=`translate(${(vw-W*scale)/2}px,${(vh-H*scale)/2}px) scale(${scale})`}}
 addEventListener("resize",()=>{fit();glassAll()});
 document.addEventListener("scroll",()=>glassAll(),true);
 new ResizeObserver(()=>glassAll()).observe(document.getElementById("content"));
 
 /* ================================================================ start */
-if(!SHOT&&LS.get("portrait",innerHeight>innerWidth))stage.classList.add("portrait");
 fit();
 applySkin(LS.get("skin","glass-dark"));
 setInterval(liveTick,500);setInterval(tickClock,5000);
-setTimeout(()=>postNotice({app:"LINE",title:"Nok",text:lang==="th"?"เจอกันที่ร้านกาแฟนะ ☕️":"See you at the café ☕️"},false),300);
+setTimeout(()=>postNotice({app:"LINE",title:"Nok",text:"See you at the café ☕️"},false),300);
 let greeted=SHOT;
-function greet(){if(greeted)return;greeted=true;setTimeout(()=>postNotice({app:"Messages",title:"Mom",text:lang==="th"?"ถึงไหนแล้ว? กินข้าวเย็นหนึ่งทุ่มนะ":"Are you on the way? Dinner is at 7"}),2500)}
+function greet(){if(greeted)return;greeted=true;setTimeout(()=>postNotice({app:"Messages",title:"Mom",text:"Are you on the way? Dinner is at 7"}),2500)}
 
 /* ================================================================ gallery of all themes + theme bar */
 const gal=qs("#gallery"),bar=qs("#bar");let tourT=0;
 function renderGallery(){
-  qs("#gSub").textContent=t("gSub");qs("#gTour").textContent=t("gTour");qs("#gLang").textContent=lang==="th"?"English":"ไทย";
+  qs("#gSub").textContent=t("gSub");qs("#gTour").textContent=t("gTour");
   qs("#gH1").innerHTML=`${t("apple")}<small>${t("gAppleSub")}</small>`;qs("#gH2").innerHTML=`${t("unique")}<small>${t("gUniqueSub")}</small>`;qs("#gFoot").textContent=t("gFoot");
   const card=s=>`<div class="gc" data-skin="${s.id}"><img src="themes/${s.id}.jpg" alt="${s.name}" loading="lazy"><div><i style="background:${rgba(s.acc)}"></i><b>${s.name}</b><span>${t("gTry")} ›</span></div></div>`;
   qs("#ggApple").innerHTML=SKINS.filter(s=>s.apple).map(card).join("");qs("#ggUnique").innerHTML=SKINS.filter(s=>!s.apple).map(card).join("")}
-function placeBar(){bar.classList.toggle("top",stage.classList.contains("portrait"));qs("#barName").textContent=cur?cur.name:""}
+function placeBar(){qs("#barName").textContent=cur?cur.name:""}
 function showGallery(){stopTour();gal.classList.remove("hide");gal.scrollTop=0;document.querySelector("meta[name=theme-color]").content="#0a0a10"}
-function openTheme(id){gal.classList.add("hide");qs("#appview").classList.remove("show");if(page==="themes")page="dash";applySkin(id);placeBar();greet()}
+function openTheme(id){gal.classList.add("hide");qs("#appview").classList.remove("show");closeOverlays();if(page==="themes")page="dash";applySkin(id);placeBar();if(LS.get("p_welcome",true))showWelcome();greet()}
 function step(d){const i=SKINS.findIndex(s=>s.id===cur.id);openTheme(SKINS[(i+d+SKINS.length)%SKINS.length].id)}
 function stopTour(){clearInterval(tourT);tourT=0;bar.querySelector('[data-k=play]').classList.remove("on");bar.querySelector('[data-k=play]').textContent="▶"}
-function startTour(){stopTour();bar.querySelector('[data-k=play]').classList.add("on");bar.querySelector('[data-k=play]').textContent="❚❚";tourT=setInterval(()=>step(1),4500)}
+function startTour(){stopTour();bar.querySelector('[data-k=play]').classList.add("on");bar.querySelector('[data-k=play]').textContent="❚❚";tourT=setInterval(()=>step(1),6500)}
 gal.addEventListener("click",e=>{const c=e.target.closest(".gc");if(c){openTheme(c.dataset.skin);return}
-  if(e.target.closest("#gTour")){openTheme(SKINS[0].id);startTour()}
-  if(e.target.closest("#gLang")){lang=lang==="th"?"en":"th";LS.set("lang",lang);renderGallery();renderAll()}});
+  if(e.target.closest("#gTour")){openTheme(SKINS[0].id);startTour()}});
 bar.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;
   if(k==="grid")showGallery();else if(k==="prev"){stopTour();step(-1)}else if(k==="next"){stopTour();step(1)}
-  else if(k==="play"){tourT?stopTour():(step(1),startTour())}else if(k==="rot")rotate()});
-stage.addEventListener("pointerdown",()=>{if(tourT)stopTour()},true);
+  else if(k==="play"){tourT?stopTour():(step(1),startTour())}
+  else if(k==="door"){stopTour();const open=OPENINGS.some(o=>car.v[o]);if(open)closeDoors();else setV("DOOR_FL",1)}
+  else if(k==="rev"){stopTour();REV?hideRev():showRev()}});
+stage.addEventListener("pointerdown",e=>{if(tourT&&!e.target.closest("#bar"))stopTour()},true);
+bar.querySelector("[data-k=door]").innerHTML=I("car");
 renderGallery();placeBar();
 if(SHOT)gal.classList.add("hide");else document.querySelector("meta[name=theme-color]").content="#0a0a10";
 </script>

@@ -15,7 +15,14 @@ trackers, no ads and no internet permission.
 | Car | Each window up / down, close all / vent / open all, sunroof and sunshade, lock, boot, mirrors, heated and cooled seats, heated wheel, defrost, EV / HEV, Eco / Normal / Sport, regenerative braking, odometer, 12 V, tyres |
 | Climate | Both temperatures, fan, A/C, recirculation, auto, defrost, seats |
 | Phone | The phone connected to the car's Bluetooth, calls and messages, incoming-call banner with Answer / Decline, iPhone link |
-| Settings | Setup checklist, themes, behaviour switches, vehicle diagnostics |
+| Settings | Setup checklist, themes, screens, behaviour switches, vehicle diagnostics |
+
+**Welcome, door and reverse screens.** Each one is drawn in the current theme:
+- **Welcome screen** when the car starts: the theme's speedometer sweeps up and back, with a greeting, charge and range.
+- **Door screen** when a door, the boot or the bonnet opens: the car from above with the open parts swung out.
+- **Rear camera** in R: the live camera with red / yellow / green guide lines and the parking sensors. OpenDrive comes to the front in R even when another app is open. If the head unit does not share its camera with other apps, OpenDrive says so and the car's own camera screen is used instead.
+
+Each can be turned off, and tried, in **Settings → Screens** (the camera choice and mirror switch are there too).
 
 **20 themes.** 10 in an Apple-like Liquid Glass style: the wallpaper is blurred and bent at the
 panel edges by a real refraction shader (Android 13+; older Android versions get frosted glass
@@ -78,7 +85,7 @@ be corrected for your firmware. Use the controls at your own risk.
 ## Try it on an iPhone (or any browser)
 
 `web-preview/index.html` is the same interface drawn at car-screen size, with simulated data,
-all 20 themes and the floating Home button. Open it in Safari; it fits portrait and landscape.
+all 20 themes, the welcome, door and reverse screens, and the floating Home button. Open it in Safari; it always shows the car's sideways screen.
 
 ## Build it yourself
 
