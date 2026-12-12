@@ -1,0 +1,94 @@
+package io.github.opendrive.launcher.apps
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
+import io.github.opendrive.launcher.Prefs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
+
+data class AppEntry(
+    val key: String, // "package/activity"
+    val packageName: String,
+    val label: String,
+    val icon: ImageBitmap,
+)
+
+class AppRepository(private val context: Context, private val prefs: Prefs) {
+
+    private val _apps = MutableStateFlow<List<AppEntry>>(emptyList())
+    val apps: StateFlow<List<AppEntry>> = _apps
+
+    private val _pinned = MutableStateFlow<List<String>>(emptyList())
+    val pinned: StateFlow<List<String>> = _pinned
+
+    suspend fun load() = withContext(Dispatchers.IO) {
+        val pm = context.packageManager
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val list = pm.queryIntentActivities(intent, PackageManager.MATCH_ALL)
+            .filter { it.activityInfo.packageName != context.packageName }
+            .mapNotNull { ri ->
+                try {
+                    val ai = ri.activityInfo
+                    AppEntry(
+                        key = "${ai.packageName}/${ai.name}",
+                        packageName = ai.packageName,
+                        label = ri.loadLabel(pm).toString(),
+                        icon = ri.loadIcon(pm).toBitmap(144, 144).asImageBitmap(),
+                    )
+                } catch (t: Throwable) {
+                    null
+                }
+            }
+            .distinctBy { it.key }
+            .sortedBy { it.label.lowercase() }
+        _apps.value = list
+        _pinned.value = prefs.pinned ?: defaultPins(list).also { prefs.pinned = it }
+    }
+
+    private fun defaultPins(list: List<AppEntry>): List<String> {
+        val preferred = listOf(
+            "com.google.android.apps.maps", "com.waze", "com.spotify.music",
+            "com.google.android.apps.youtube.music", "com.google.android.youtube",
+            "com.joox.android", "com.android.chrome", "org.videolan.vlc",
+            "com.android.settings", "com.android.vending",
+        )
+        val byPkg = list.groupBy { it.packageName }
+        val picks = preferred.mapNotNull { byPkg[it]?.firstOrNull()?.key }.toMutableList()
+        for (a in list) {
+            if (picks.size >= 8) break
+            if (a.key !in picks) picks += a.key
+        }
+        return picks.take(8)
+    }
+
+    /** Returns true if the app is now pinned. */
+    fun togglePin(key: String): Boolean {
+        val cur = _pinned.value.toMutableList()
+        val nowPinned = if (key in cur) { cur.remove(key); false } else { cur.add(key); true }
+        _pinned.value = cur
+        prefs.pinned = cur
+        return nowPinned
+    }
+
+    fun launch(entry: AppEntry) {
+        val (pkg, cls) = entry.key.split('/', limit = 2)
+        val i = Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_LAUNCHER)
+            .setComponent(ComponentName(pkg, cls))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        try {
+            context.startActivity(i)
+        } catch (t: Throwable) {
+            context.packageManager.getLaunchIntentForPackage(pkg)?.let {
+                runCatching { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
+        }
+    }
+}

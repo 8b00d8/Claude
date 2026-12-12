@@ -1,0 +1,170 @@
+package io.github.opendrive.launcher.vehicle
+
+import android.content.Context
+
+/**
+ * Reads BYD DiLink's built-in vehicle API (android.hardware.bydauto.*), the same interface
+ * third-party car launchers use for speed, battery and climate.
+ *
+ * The API is undocumented. Class, method and constant names below come from public community
+ * reverse engineering and can differ between firmware versions, so every value is looked up
+ * through several candidate names and is allowed to be missing. Use Settings → Vehicle
+ * diagnostics in the app to see exactly what your car exposes.
+ */
+class BydAutoSource private constructor(private val context: Context) : VehicleSource {
+
+    override val kind = VehicleState.Source.BYD
+
+    private val speed = device(SPEED)
+    private val stats = device(STATISTIC)
+    private val ac = device(AC)
+    private val gearbox = device(GEARBOX)
+    private val tyre = device(TYRE)
+    private val sensor = device(SENSOR)
+
+    private val acClass = Reflect.findClass(AC)
+    private val areaMain = acClass?.let { Reflect.intConst(it, "AC_TEMPERATURE_MAIN", "AC_TEMP_MAIN") } ?: 1
+    private val areaDeputy = acClass?.let { Reflect.intConst(it, "AC_TEMPERATURE_DEPUTY", "AC_TEMP_DEPUTY") } ?: 2
+    private val areaOut = acClass?.let { Reflect.intConst(it, "AC_TEMPERATURE_OUT", "AC_TEMP_OUT") } ?: 4
+    private val ctrlSource = acClass?.let {
+        Reflect.intConst(it, "AC_CTRL_SOURCE_UI_KEY", "AC_CTRL_SOURCE_VOICE", "AC_CTRL_SOURCE_APP")
+    } ?: 0
+    private val unitC = acClass?.let { Reflect.intConst(it, "AC_TEMPERATURE_UNIT_OC", "AC_TEMP_UNIT_C") } ?: 1
+
+    private val gearNames: Map<Int, String> = Reflect.findClass(GEARBOX)?.let {
+        Reflect.constantsWithPrefix(it, "GEARBOX_AUTO_MODE_")
+    } ?: emptyMap()
+
+    private fun device(name: String): Any? =
+        Reflect.findClass(name)?.let { Reflect.instance(it, context) }
+
+    val isAvailable: Boolean get() = speed != null || stats != null || ac != null
+
+    override fun read(): VehicleState {
+        val spd = speed?.let { Reflect.number(it, listOf("getCurrentSpeed", "getSpeed", "getVehicleSpeed")) }
+
+        val soc = stats?.let { Reflect.number(it, listOf("getElecPercentageValue", "getSOCValue", "getElecPercentage")) }
+        val evRange = stats?.let { Reflect.number(it, listOf("getElecDrivingRangeValue", "getEVDrivingRangeValue", "getElecDrivingRange")) }
+        val fuel = stats?.let { Reflect.number(it, listOf("getFuelPercentageValue", "getFuelPercentage")) }
+        val fuelRange = stats?.let { Reflect.number(it, listOf("getFuelDrivingRangeValue", "getFuelDrivingRange")) }
+        val odo = stats?.let { Reflect.number(it, listOf("getTotalMileageValue", "getTotalMileage", "getMileageValue")) }
+
+        val gearRaw = gearbox?.let { Reflect.number(it, listOf("getGearboxAutoModeType", "getGearboxMode", "getGear")) }?.toInt()
+
+        val outside = ac?.let { Reflect.number(it, listOf("getTemprature", "getTemperature"), areaOut) }
+            ?: sensor?.let { Reflect.number(it, listOf("getTemperatureValue", "getOutCarTemperature", "getOutsideTemperature")) }
+
+        val tyres = tyre?.let { t ->
+            val cls = t.javaClass
+            listOf(
+                Reflect.intConst(cls, "TYRE_LEFT_FRONT", "TYRE_POSITION_LEFT_FRONT", "LEFT_FRONT") ?: 1,
+                Reflect.intConst(cls, "TYRE_RIGHT_FRONT", "TYRE_POSITION_RIGHT_FRONT", "RIGHT_FRONT") ?: 2,
+                Reflect.intConst(cls, "TYRE_LEFT_REAR", "TYRE_POSITION_LEFT_REAR", "LEFT_REAR") ?: 3,
+                Reflect.intConst(cls, "TYRE_RIGHT_REAR", "TYRE_POSITION_RIGHT_REAR", "RIGHT_REAR") ?: 4,
+            ).map { area ->
+                Reflect.number(t, listOf("getTyrePressureValue", "getTyrePressure"), area)
+                    ?.toFloat()?.takeIf { it in 50f..450f }
+            }
+        } ?: emptyList()
+
+        return VehicleState(
+            source = kind,
+            speedKmh = spd?.toFloat()?.takeIf { it in 0f..300f },
+            gear = gearRaw?.let(::gearLabel),
+            batteryPct = soc?.toFloat()?.takeIf { it in 0f..100f },
+            evRangeKm = evRange?.toInt()?.takeIf { it in 0..2000 },
+            fuelPct = fuel?.toFloat()?.takeIf { it in 0f..100f },
+            fuelRangeKm = fuelRange?.toInt()?.takeIf { it in 0..2000 },
+            odometerKm = odo?.toInt()?.takeIf { it in 0..2_000_000 },
+            outsideTempC = outside?.toFloat()?.takeIf { it in -50f..70f },
+            tyresKpa = tyres,
+            climate = readClimate(),
+        )
+    }
+
+    private fun gearLabel(raw: Int): String? {
+        gearNames[raw]?.let { return it.removePrefix("GEARBOX_AUTO_MODE_").take(2) }
+        return when (raw) { // fallback guess
+            1 -> "P"; 2 -> "R"; 3 -> "N"; 4 -> "D"; 5 -> "S"
+            else -> null
+        }
+    }
+
+    private fun readClimate(): ClimateState {
+        val a = ac ?: return ClimateState()
+        val on = Reflect.number(a, listOf("getAcStartState", "getAcPowerState"))
+        val drv = Reflect.number(a, listOf("getTemprature", "getTemperature"), areaMain)
+        val pas = Reflect.number(a, listOf("getTemprature", "getTemperature"), areaDeputy)
+        val fan = Reflect.number(a, listOf("getAcWindLevel", "getWindLevel"))
+        val comp = Reflect.number(a, listOf("getAcCompressorMode", "getCompressorMode"))
+        val cycle = Reflect.number(a, listOf("getAcCycleMode", "getCycleMode"))
+        return ClimateState(
+            on = on?.let { it.toInt() == 1 },
+            driverTempC = drv?.toFloat()?.takeIf { it in 10f..40f },
+            passengerTempC = pas?.toFloat()?.takeIf { it in 10f..40f },
+            fanLevel = fan?.toInt()?.takeIf { it in 0..10 },
+            compressorOn = comp?.let { it.toInt() == 1 },
+            // BYD: cycle mode 0 = fresh air, 1 = recirculation (community notes)
+            recirculation = cycle?.let { it.toInt() == 1 },
+        )
+    }
+
+    override fun setClimatePower(on: Boolean) {
+        val a = ac ?: return
+        if (on) Reflect.call(a, "start", intArrayOf(ctrlSource), intArrayOf())
+        else Reflect.call(a, "stop", intArrayOf(ctrlSource), intArrayOf())
+    }
+
+    override fun setTemperature(driver: Boolean, celsius: Float) {
+        val a = ac ?: return
+        val area = if (driver) areaMain else areaDeputy
+        val v = celsius.toInt()
+        Reflect.call(
+            a, "setAcTemperature",
+            intArrayOf(area, v, ctrlSource, unitC),
+            intArrayOf(ctrlSource, area, v),
+            intArrayOf(area, v),
+        )
+    }
+
+    override fun setFanLevel(level: Int) {
+        val a = ac ?: return
+        Reflect.call(a, "setAcWindLevel", intArrayOf(ctrlSource, level), intArrayOf(level))
+    }
+
+    override fun setCompressor(on: Boolean) {
+        val a = ac ?: return
+        val v = if (on) 1 else 0
+        Reflect.call(a, "setAcCompressorMode", intArrayOf(ctrlSource, v), intArrayOf(v))
+    }
+
+    override fun setRecirculation(on: Boolean) {
+        val a = ac ?: return
+        val v = if (on) 1 else 0
+        Reflect.call(a, "setAcCycleMode", intArrayOf(ctrlSource, v), intArrayOf(v))
+    }
+
+    companion object {
+        const val PKG = "android.hardware.bydauto"
+        const val SPEED = "$PKG.speed.BYDAutoSpeedDevice"
+        const val STATISTIC = "$PKG.statistic.BYDAutoStatisticDevice"
+        const val AC = "$PKG.ac.BYDAutoAcDevice"
+        const val GEARBOX = "$PKG.gearbox.BYDAutoGearboxDevice"
+        const val TYRE = "$PKG.tyre.BYDAutoTyreDevice"
+        const val SENSOR = "$PKG.sensor.BYDAutoSensorDevice"
+        const val ENERGY = "$PKG.energy.BYDAutoEnergyDevice"
+        const val BODYWORK = "$PKG.bodywork.BYDAutoBodyworkDevice"
+        const val CHARGING = "$PKG.charging.BYDAutoChargingDevice"
+        const val INSTRUMENT = "$PKG.instrument.BYDAutoInstrumentDevice"
+
+        /** Every interface the diagnostics screen probes. */
+        val ALL = listOf(SPEED, STATISTIC, AC, GEARBOX, TYRE, SENSOR, ENERGY, BODYWORK, CHARGING, INSTRUMENT)
+
+        fun createIfAvailable(context: Context): BydAutoSource? =
+            try {
+                BydAutoSource(context.applicationContext).takeIf { it.isAvailable }
+            } catch (t: Throwable) {
+                null
+            }
+    }
+}
