@@ -37,6 +37,9 @@ class HomeGuardService : AccessibilityService() {
         val target = when {
             pkg in stockHomes -> if (prefs.replaceHome) MainActivity.PAGE_DASH else return
             isSettingsApp(pkg) -> {
+                // a redirect screen (deep link / trampoline) comes first; the real page follows right after
+                val cls = event.className?.toString().orEmpty().lowercase()
+                if ("deeplink" in cls || "trampoline" in cls || "homepage" in cls && "deeplink" in cls) return
                 if (!prefs.replaceSettings || System.currentTimeMillis() < prefs.allowSystemUntil) {
                     android.util.Log.i("OpenDriveGuard", "$pkg allowed (replace=${prefs.replaceSettings})")
                     return
