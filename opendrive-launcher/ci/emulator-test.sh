@@ -21,13 +21,14 @@ tap() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
   local b
-  b=$(python3 - "$1" <<'PY'
+  b=$(python3 - "$@" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
-want = sys.argv[1]
-for n in ET.parse("ui.xml").iter("node"):
-    if want in (n.get("content-desc"), n.get("text")):
-        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
-        print((x1 + x2) // 2, (y1 + y2) // 2); break
+want = sys.argv[1]; last = len(sys.argv) > 2
+hits = [n for n in ET.parse("ui.xml").iter("node") if want in (n.get("content-desc"), n.get("text"))]
+if hits:
+    n = hits[-1] if last else hits[0]
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+    print((x1 + x2) // 2, (y1 + y2) // 2)
 PY
 )
   if [ -n "$b" ]; then adb shell input tap $b; echo "tapped $1 at $b"; else echo "NOT FOUND: $1"; fi
@@ -37,7 +38,8 @@ adb shell am start -n $PKG/.MainActivity
 shot 01-home 8
 shot 02-home-later 6
 tap "Settings";  shot 03-settings
-tap "Vehicle diagnostics" ; tap "Open"; shot 04-diagnostics-or-settings
+adb shell input swipe 700 900 700 200 300; sleep 1
+tap "Open" last; shot 04-diagnostics
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1
 tap "All apps";  shot 05-all-apps

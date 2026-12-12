@@ -87,7 +87,7 @@ fun HomeScreen(
         val landscape = maxWidth > maxHeight
         val gap = 16.dp
         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-            StatusRow(car, actions.openSettings)
+            StatusRow(car, actions.openSettings, if (landscape) null else actions.openDrawer)
             if (landscape) {
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(gap)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
@@ -113,7 +113,7 @@ fun HomeScreen(
 // ---------------------------------------------------------------- status row
 
 @Composable
-private fun StatusRow(car: VehicleState, openSettings: () -> Unit) {
+private fun StatusRow(car: VehicleState, openSettings: () -> Unit, openDrawer: (() -> Unit)?) {
     val ctx = LocalContext.current
     var now by remember { mutableStateOf(Date()) }
     LaunchedEffect(Unit) {
@@ -125,8 +125,11 @@ private fun StatusRow(car: VehicleState, openSettings: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(timeFmt.format(now), fontSize = 34.sp, fontWeight = FontWeight.SemiBold, color = C.Text)
         Spacer(Modifier.width(16.dp))
-        Text(dateFmt.format(now), style = MaterialTheme.typography.bodyLarge, color = C.Dim)
-        Spacer(Modifier.weight(1f))
+        Text(
+            dateFmt.format(now), style = MaterialTheme.typography.bodyLarge, color = C.Dim,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(12.dp))
         car.outsideTempC?.let {
             Chip(Icons.Rounded.Thermostat, "${stringResource(R.string.outside)} ${it.roundToInt()}°", C.Text)
             Spacer(Modifier.width(10.dp))
@@ -138,6 +141,10 @@ private fun StatusRow(car: VehicleState, openSettings: () -> Unit) {
         }
         Chip(Icons.Rounded.DirectionsCar, label, color)
         Spacer(Modifier.width(10.dp))
+        if (openDrawer != null) {
+            RoundIcon(Icons.Rounded.Apps, stringResource(R.string.all_apps), onClick = openDrawer)
+            Spacer(Modifier.width(10.dp))
+        }
         RoundIcon(Icons.Rounded.Settings, stringResource(R.string.settings), onClick = openSettings)
     }
 }
@@ -396,6 +403,7 @@ private fun ClimateBar(c: ClimateState, a: ClimateActions, openDrawer: () -> Uni
     Panel(Modifier.fillMaxWidth(), padding = 12.dp) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val compact = maxWidth < 980.dp
+            val showApps = maxWidth >= 760.dp
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -411,7 +419,9 @@ private fun ClimateBar(c: ClimateState, a: ClimateActions, openDrawer: () -> Uni
                 ToggleChip(Icons.Rounded.AcUnit, stringResource(R.string.ac), c.compressorOn == true, enabled, C.Cool, compact, a.compressor)
                 ToggleChip(Icons.Rounded.Autorenew, stringResource(R.string.recirc), c.recirculation == true, enabled, C.Accent, compact, a.recirc)
                 TempControl(stringResource(R.string.passenger), c.passengerTempC, enabled, compact) { a.temp(false, it) }
-                RoundIcon(Icons.Rounded.Apps, stringResource(R.string.all_apps), 60, background = C.CardHi, onClick = openDrawer)
+                if (showApps) {
+                    RoundIcon(Icons.Rounded.Apps, stringResource(R.string.all_apps), 60, background = C.CardHi, onClick = openDrawer)
+                }
             }
         }
     }
