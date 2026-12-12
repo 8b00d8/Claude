@@ -122,7 +122,7 @@ object Reflect {
             val value = try {
                 when (val r = m.invoke(target)) {
                     is IntArray -> r.joinToString()
-                    else -> r.toString()
+                    else -> r?.toString() ?: "null"
                 }
             } catch (t: Throwable) {
                 "⚠ " + (t.cause?.javaClass?.simpleName ?: t.javaClass.simpleName)
