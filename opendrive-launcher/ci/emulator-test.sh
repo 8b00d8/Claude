@@ -52,7 +52,7 @@ theme() { # open the theme list and pick one by name
 adb shell am start -n $PKG/.MainActivity
 shot 01-dashboard-glass-dark 10
 # a message arriving: shows the banner and lands in the phone card
-adb shell cmd notification post -S bigtext -t "Mom" msg1 "Are you on the way? Dinner is at 7"
+adb shell "cmd notification post -S bigtext -t 'Mom' msg1 'Are you on the way? Dinner is at 7'"
 shot 02-message-banner 3
 tap "Home";      shot 03-main-menu 3
 tap "Car";       shot 04-car 3
@@ -72,9 +72,12 @@ theme "Liquid Glass Dark"
 tap "Settings"; sleep 1; tap "Vehicle diagnostics"; shot 12-diagnostics 6
 tap "Dashboard"
 # another app in front: the floating Home button must be there, and open the main menu
-adb shell am start -a android.settings.SETTINGS
+# (not the Settings app: Android hides every third-party overlay on top of Settings)
+adb shell am start -a android.intent.action.SHOW_ALARMS
 shot 13-other-app-with-home-button 4
-tap "Home"; shot 14-home-button-opened-menu 4
+d=$(adb shell wm density | grep -oE "[0-9]+" | tail -1); c=$((24 + 34 * d / 160)); cy=$((300 + 34 * d / 160))
+adb shell input tap $c $cy; echo "tapped floating Home at $c,$cy"
+shot 14-home-button-opened-menu 4
 # the stock home screen must never stay: press Home and OpenDrive should be back
 adb shell cmd package set-home-activity com.google.android.apps.nexuslauncher/.NexusLauncherActivity 2>/dev/null || true
 adb shell input keyevent KEYCODE_HOME

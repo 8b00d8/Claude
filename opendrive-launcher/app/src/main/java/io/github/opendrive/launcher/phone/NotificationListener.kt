@@ -1,6 +1,7 @@
 package io.github.opendrive.launcher.phone
 
 import android.app.Notification
+import android.app.NotificationManager
 import android.content.pm.PackageManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -35,7 +36,14 @@ class NotificationListener : NotificationListenerService() {
         val call = n.category == Notification.CATEGORY_CALL
         if (sbn.isOngoing && !call) return // music players, navigation, downloads...
         if (n.category == Notification.CATEGORY_TRANSPORT || n.category == Notification.CATEGORY_PROGRESS) return
+        if (!call && sbn.packageName in SYSTEM) return
         val ex = n.extras ?: return
+        if (ex.getInt(Notification.EXTRA_PROGRESS_MAX) > 0 || ex.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE)) return
+        // quiet notifications (keyboard hints, sync status, "downloading"...) are not messages
+        if (!call) {
+            val r = NotificationListenerService.Ranking()
+            if (currentRanking?.getRanking(sbn.key, r) == true && r.importance < NotificationManager.IMPORTANCE_DEFAULT) return
+        }
         val title = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
         val text = (ex.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: ex.getCharSequence(Notification.EXTRA_TEXT))
             ?.toString()?.trim().orEmpty()
@@ -68,6 +76,8 @@ class NotificationListener : NotificationListenerService() {
 
     companion object {
         private const val ID = "a:"
+        /** Android itself, the status bar and app stores: never messages. */
+        private val SYSTEM = setOf("android", "com.android.systemui", "com.android.vending", "com.google.android.gms", "com.android.providers.downloads")
         @Volatile var instance: NotificationListener? = null
     }
 }
