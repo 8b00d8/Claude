@@ -105,6 +105,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("menu_bottom", true)
         set(v) = sp.edit().putBoolean("menu_bottom", v).apply()
 
+    /** An update was handed to the car to install. */
+    var updating: Boolean
+        get() = sp.getBoolean("updating", false)
+        set(v) = sp.edit().putBoolean("updating", v).apply()
+
     /** Minutes without a touch before the screensaver; 0 = never. */
     var saverMin: Int
         get() = sp.getInt("saver_min", 2)

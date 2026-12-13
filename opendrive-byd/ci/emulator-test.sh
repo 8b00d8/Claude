@@ -94,6 +94,17 @@ adb shell input keyevent KEYCODE_HOME; sleep 4
 echo "after Home button:"; top
 echo "bars back on home (want immersive.full=*):"; adb shell settings get global policy_control
 shot 31-home-after-link 1; show 31-home-after-link
+# one-tap update: OpenDrive downloads the published version and the car's connection installs it;
+# OpenDrive must close and open again by itself
+echo "=== update test"
+echo "pid before: $(adb shell pidof $PKG)"; echo "installed: $(adb shell dumpsys package $PKG | grep -m1 lastUpdateTime)"
+adb shell am start -n $PKG/.MainActivity --es page launcher --ez force_update true >/dev/null; sleep 4
+for k in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 5; done
+echo "pid after: $(adb shell pidof $PKG)"; echo "installed: $(adb shell dumpsys package $PKG | grep -m1 lastUpdateTime)"
+echo "install log: $(adb shell cat /data/local/tmp/opendrive-update.log 2>&1)"
+top
+adb logcat -d -s OpenDriveCar:I | grep "update" | tail -3
+shot 33-after-update 1; show 33-after-update
 # the car starting: its own home comes up; OpenDrive must take its place by itself
 echo "usage access:"; adb shell appops get $PKG GET_USAGE_STATS
 adb shell am start -n com.google.android.apps.nexuslauncher/.NexusLauncherActivity >/dev/null 2>&1; sleep 6

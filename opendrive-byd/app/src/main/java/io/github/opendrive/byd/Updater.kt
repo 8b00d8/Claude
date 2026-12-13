@@ -31,6 +31,10 @@ object Updater {
         data class UpToDate(val version: Int) : State
         data class Available(val version: Int, val url: String) : State
         data object Opened : State
+        /** Downloading inside OpenDrive, [pct] done (-1 = size unknown). */
+        data class Downloading(val pct: Int) : State
+        /** Handed to the car to install; OpenDrive restarts on the new version by itself. */
+        data object Installing : State
         data class Failed(val why: String) : State
     }
 
@@ -59,6 +63,61 @@ object Updater {
         } catch (t: Throwable) {
             State.Failed("No connection to GitHub")
         }
+    }
+
+    /** Where the car's connection reads the download from, and copies it to before installing. */
+    private const val STAGED = "/data/local/tmp/opendrive-update.apk"
+    const val LOG = "/data/local/tmp/opendrive-update.log"
+
+    /**
+     * Downloads the newest OpenDrive into OpenDrive's own folder, reporting progress, and checks it
+     * really is OpenDrive. Returns the file, or null with [onError] told why.
+     */
+    suspend fun download(c: Context, url: String, onProgress: (Int) -> Unit, onError: (String) -> Unit): java.io.File? = withContext(Dispatchers.IO) {
+        val dir = c.getExternalFilesDir(null) ?: return@withContext null.also { onError("No storage for the download") }
+        val part = java.io.File(dir, "$APK.part"); val file = java.io.File(dir, APK)
+        try {
+            var conn = URL(url).openConnection() as HttpURLConnection
+            // GitHub sends the file from another address: follow it (up to a few hops)
+            repeat(5) {
+                conn.instanceFollowRedirects = true
+                conn.connectTimeout = 15_000; conn.readTimeout = 30_000
+                conn.setRequestProperty("User-Agent", "OpenDrive-Updater")
+                val code = conn.responseCode
+                if (code in 300..399) { conn = URL(conn.getHeaderField("Location")).openConnection() as HttpURLConnection } else return@repeat
+            }
+            if (conn.responseCode != 200) { onError("GitHub answered ${conn.responseCode}"); return@withContext null }
+            val total = conn.contentLengthLong
+            var done = 0L; var last = -2
+            conn.inputStream.use { ins -> part.outputStream().use { out ->
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val n = ins.read(buf); if (n < 0) break
+                    out.write(buf, 0, n); done += n
+                    val pct = if (total > 0) (done * 100 / total).toInt() else -1
+                    if (pct != last) { last = pct; withContext(Dispatchers.Main) { onProgress(pct) } }
+                }
+            } }
+            file.delete(); part.renameTo(file)
+            val info = c.packageManager.getPackageArchiveInfo(file.absolutePath, 0)
+            if (info?.packageName != c.packageName) { onError("The download is not OpenDrive"); return@withContext null }
+            file
+        } catch (t: Throwable) {
+            onError("The download stopped: no connection to GitHub"); null
+        }
+    }
+
+    /**
+     * Installs [apk] through the car's own connection: no Chrome, no install screens. The install runs
+     * on its own in the car (OpenDrive is closed while it is replaced) and opens OpenDrive again after.
+     */
+    fun installCommands(c: Context, apk: java.io.File): List<String> {
+        val open = "am start -n ${c.packageName}/.MainActivity --es page launcher"
+        return listOf(
+            "cp '${apk.absolutePath}' $STAGED && chmod 644 $STAGED && echo staged 2>&1",
+            // in the background, after this connection has closed, so nothing waits on OpenDrive while it is replaced
+            "nohup sh -c 'sleep 2; pm install -r $STAGED > $LOG 2>&1; $open; rm -f $STAGED' < /dev/null > /dev/null 2>&1 &",
+        )
     }
 
     /**

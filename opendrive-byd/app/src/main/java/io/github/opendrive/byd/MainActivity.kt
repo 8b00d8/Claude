@@ -86,6 +86,8 @@ class MainActivity : ComponentActivity(), Actions {
         lifecycleScope.launch { Updater.check(this@MainActivity).let { if (it is Updater.State.Available) update = it } }
         Od.Accent = Od.Accents[vm.prefs.accent.coerceIn(0, Od.Accents.lastIndex)].second
         handle(intent)
+        // just updated through the car: say so
+        if (vm.prefs.updating) { vm.prefs.updating = false; toast("OpenDrive updated to version ${Updater.installedVersion(this)}") }
         showSetup = !vm.prefs.setupDone
         lifecycleScope.launch { carInfo = withContext(Dispatchers.IO) { io.github.opendrive.byd.car.CarInfo.read() } }
         // already linked to the car, but a newer OpenDrive needs more from it: ask quietly (the car trusts it already)
@@ -218,6 +220,8 @@ class MainActivity : ComponentActivity(), Actions {
         // the automatic test runs the Choose path this way
         if (i?.getBooleanExtra("link", false) == true) linkCar()
         if (i?.getBooleanExtra("saver", false) == true) saver = true
+        // the automatic test: install the published version over this one through the car's connection
+        if (i?.getBooleanExtra("force_update", false) == true) update(force = true)
         i?.getIntExtra("saver_min", -1)?.takeIf { it >= 0 }?.let { vm.prefs.saverMin = it }
         // the automatic test switches sizes this way
         i?.getIntExtra("size", -1)?.takeIf { it in Od.Sizes.indices }?.let { vm.prefs.uiSize = it; refreshSetup() }
@@ -590,8 +594,47 @@ class MainActivity : ComponentActivity(), Actions {
      * The car lets only its browser online, so OpenDrive never tries GitHub itself here: one tap
      * hands the newest APK straight to Chrome, which downloads it; tapping the download installs it.
      */
-    override fun update() {
-        val url = (update as? Updater.State.Available)?.url ?: Updater.APK_URL
+    /**
+     * One tap: OpenDrive downloads its newest version itself and the car's connection installs it,
+     * then OpenDrive opens again on the new version. Without the car's connection: Chrome, as before.
+     */
+    override fun update() = update(force = false)
+
+    private fun update(force: Boolean) {
+        if (update is Updater.State.Downloading || update is Updater.State.Installing) return
+        lifecycleScope.launch {
+            update = Updater.State.Checking
+            val found = Updater.check(this@MainActivity)
+            if (found is Updater.State.UpToDate && !force) { update = found; toast("OpenDrive is up to date"); return@launch }
+            val url = (found as? Updater.State.Available)?.url ?: Updater.APK_URL
+            if (!vm.prefs.carLinked) { chromeUpdate(url); return@launch }
+            update = Updater.State.Downloading(0)
+            val apk = Updater.download(this@MainActivity, url, onProgress = { update = Updater.State.Downloading(it) },
+                onError = { why -> runOnUiThread { toast(why) } })
+            if (apk == null) { update = found; return@launch }
+            val r = withContext(Dispatchers.IO) {
+                io.github.opendrive.byd.car.CarShell.run(this@MainActivity, Updater.installCommands(this@MainActivity, apk), allowMs = 30_000,
+                    onAsk = { runOnUiThread { longToast("The car asks \"Allow USB debugging?\": tick Always allow, then tap Allow") } })
+            }
+            android.util.Log.i("OpenDriveCar", "update: $r")
+            if (r is io.github.opendrive.byd.car.CarShell.Outcome.Done && "staged" in r.output) {
+                update = Updater.State.Installing
+                vm.prefs.updating = true
+                toast("Installing. OpenDrive closes and opens again by itself in a few seconds")
+                // still here after a minute: the install was refused; say why
+                delay(60_000)
+                val log = withContext(Dispatchers.IO) {
+                    (io.github.opendrive.byd.car.CarShell.run(this@MainActivity, listOf("cat ${Updater.LOG} 2>&1"), allowMs = 5_000)
+                        as? io.github.opendrive.byd.car.CarShell.Outcome.Done)?.output?.lines()?.lastOrNull { it.isNotBlank() && !it.startsWith("$") }
+                }
+                vm.prefs.updating = false
+                update = found
+                longToast("The update did not install${log?.let { ": $it" } ?: ""}")
+            } else chromeUpdate(url)
+        }
+    }
+
+    private fun chromeUpdate(url: String) {
         if (Updater.openDownload(this, url)) {
             update = Updater.State.Opened
             toast("Downloading the newest OpenDrive in Chrome. When it finishes, tap it to install")

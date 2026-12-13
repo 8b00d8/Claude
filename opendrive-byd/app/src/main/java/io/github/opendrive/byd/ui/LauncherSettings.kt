@@ -222,9 +222,13 @@ fun LauncherSettings(ui: Ui, a: Actions) {
                     val u = ui.update
                     Row_(Icons.Outlined.SystemUpdate, "OpenDrive updates",
                         when (u) {
-                            is Updater.State.Available -> "Version 1.0.${u.version} is ready. Tap Update: Chrome downloads it, then tap the download to install"
+                            is Updater.State.Available -> "Version 1.0.${u.version} is ready. Tap Update: OpenDrive installs it and opens again by itself"
+                            Updater.State.Checking -> "Looking for a newer version…"
+                            is Updater.State.Downloading -> if (u.pct >= 0) "Downloading… ${u.pct}%" else "Downloading…"
+                            Updater.State.Installing -> "Installing. OpenDrive closes and opens again by itself in a few seconds"
                             Updater.State.Opened -> "Tap the finished download in Chrome to install it"
-                            else -> "Version ${s.version}. Tap Update to download the newest version in Chrome"
+                            is Updater.State.UpToDate -> "Version ${s.version}. You have the newest version"
+                            else -> "Version ${s.version}. Tap Update: OpenDrive downloads and installs the newest version by itself"
                         },
                         ok = if (u is Updater.State.Available) false else null) {
                         Pill("Update") { a.update() }
