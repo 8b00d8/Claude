@@ -117,10 +117,11 @@ private fun Dashboard(ui: Ui, a: Actions) = BoxWithConstraints(Modifier.fillMaxS
 // ---------------------------------------------------------------- drive
 
 @Composable
-private fun DriveCard(car: VehicleState, modifier: Modifier) {
-    Panel(modifier, pad = 28.dp) {
+private fun DriveCard(car: VehicleState, modifier: Modifier) = BoxWithConstraints(modifier) {
+    // a short card (large screen size) gets smaller margins and numbers, and the gear as a badge
+    val small = maxHeight < 340.dp
+    Panel(Modifier.fillMaxSize(), pad = if (small) 18.dp else 28.dp) {
       BoxWithConstraints(Modifier.fillMaxSize()) {
-        // a short card gets smaller numbers so everything stays inside it
         val tight = maxHeight < 430.dp
         val footer = maxHeight >= 360.dp
         Column(Modifier.fillMaxSize()) {
@@ -130,15 +131,25 @@ private fun DriveCard(car: VehicleState, modifier: Modifier) {
             }
             Spacer(Modifier.weight(.6f))
             Row(verticalAlignment = Alignment.Bottom) {
-                T("%.0f".format(car.speedKmh ?: 0f), if (tight) 64.sp else 92.sp, weight = FontWeight.ExtraLight, spacing = (-3).sp)
+                T("%.0f".format(car.speedKmh ?: 0f), if (small) 50.sp else if (tight) 64.sp else 92.sp, weight = FontWeight.ExtraLight, spacing = (-3).sp)
                 Spacer(Modifier.width(10.dp))
-                T("km/h", 18.sp, Od.Dim, modifier = Modifier.padding(bottom = if (tight) 12.dp else 18.dp))
+                T("km/h", 18.sp, Od.Dim, modifier = Modifier.padding(bottom = if (small) 9.dp else if (tight) 12.dp else 18.dp))
+                if (small) car.gear?.let { g ->
+                    Spacer(Modifier.width(14.dp))
+                    Box(
+                        Modifier.padding(bottom = 8.dp).size(34.dp).clip(RoundedCornerShape(10.dp))
+                            .background(if (g == "R") Od.Red else Od.Accent),
+                        contentAlignment = Alignment.Center,
+                    ) { T(g, 16.sp, Color.White, FontWeight.SemiBold) }
+                }
             }
-            Spacer(Modifier.height(if (tight) 8.dp else 14.dp))
-            GearRow(car.gear)
+            if (!small) {
+                Spacer(Modifier.height(if (tight) 8.dp else 14.dp))
+                GearRow(car.gear)
+            }
             // this drive, counted by OpenDrive from the car's speed
             car.trip?.let { t ->
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(if (small) 6.dp else 10.dp))
                 val parts = listOf("%.1f km".format(t.km), "${t.minutes} min") +
                     (if (t.avgKmh > 0) listOf("avg %.0f km/h".format(t.avgKmh)) else emptyList())
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -148,8 +159,8 @@ private fun DriveCard(car: VehicleState, modifier: Modifier) {
                 }
             }
             Spacer(Modifier.weight(1f))
-            car.batteryPct?.let { Level("Battery", it, car.evRangeKm, Od.Green); Spacer(Modifier.height(if (tight) 8.dp else 16.dp)) }
-            car.fuelPct?.let { Level("Fuel", it, car.fuelRangeKm, Od.Amber); Spacer(Modifier.height(if (tight) 8.dp else 16.dp)) }
+            car.batteryPct?.let { Level("Battery", it, car.evRangeKm, Od.Green); Spacer(Modifier.height(if (small) 4.dp else if (tight) 8.dp else 16.dp)) }
+            car.fuelPct?.let { Level("Fuel", it, car.fuelRangeKm, Od.Amber); Spacer(Modifier.height(if (small) 0.dp else if (tight) 8.dp else 16.dp)) }
             if (footer) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(Od.Line))
             Spacer(Modifier.height(12.dp))
