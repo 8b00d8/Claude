@@ -177,7 +177,17 @@ adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.x
 echo "screen texts:"; python3 -c "import xml.etree.ElementTree as E;print([n.get('text') for n in E.parse('ui.xml').iter('node') if n.get('text')])" 2>/dev/null
 tap "Always allow from this computer" 2>/dev/null; sleep 1; tap "Allow" 2>/dev/null; sleep 8
 echo "home after:"; adb shell cmd role get-role-holders android.app.role.HOME
-adb logcat -d -s OpenDriveCar:I | grep -v "^-" | tail -5
+shot 30-car-report 1; show 30-car-report
+adb logcat -d -s OpenDriveCar:I | grep -v "^-" | cut -c 33- | tail -40
+echo "secure settings permission:"; adb shell dumpsys package $PKG | grep -i "WRITE_SECURE_SETTINGS"
+tap "OK" 2>/dev/null; sleep 2
+echo "bars on OpenDrive home (want immersive.full=*):"; adb shell settings get global policy_control
+adb shell am start -a android.intent.action.SHOW_ALARMS >/dev/null; sleep 3
+echo "bars inside another app (want null):"; adb shell settings get global policy_control
+adb shell input keyevent KEYCODE_HOME; sleep 4
+echo "after Home button:"; top
+echo "bars back on home (want immersive.full=*):"; adb shell settings get global policy_control
+shot 31-home-after-link 1; show 31-home-after-link
 
 adb logcat -d > "$OUT/logcat.txt"
 cat "$OUT/logcat-before-sizes.txt" >> "$OUT/logcat.txt"

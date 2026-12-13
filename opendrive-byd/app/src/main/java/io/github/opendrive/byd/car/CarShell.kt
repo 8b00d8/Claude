@@ -97,7 +97,7 @@ object CarShell {
             }
             socket.soTimeout = 15_000
             val out = StringBuilder()
-            commands.forEachIndexed { i, cmd -> out.append(io.shell(i + 1, cmd)) }
+            commands.forEachIndexed { i, cmd -> out.append("$ ").append(cmd).append('\n').append(io.shell(i + 1, cmd)).append('\n') }
             return Outcome.Done(out.toString())
         } catch (t: Throwable) {
             return Outcome.Failed(t.javaClass.simpleName + (t.message?.let { ": $it" } ?: ""))
@@ -205,11 +205,12 @@ object CarShell {
 
     /** Everything else BYD's settings pages refuse to open. */
     fun extras(pkg: String) = listOf(
-        "cmd appwidget grantbind --package $pkg --user 0 2>&1",
+        // widgets: Android's own "appwidget" tool (there is no "cmd appwidget")
+        "appwidget grantbind --package $pkg --user 0 2>&1",
+        // lets OpenDrive hide the car's bars itself, only while its home is on screen (see CarBars)
+        "pm grant $pkg android.permission.WRITE_SECURE_SETTINGS 2>&1",
         "cmd notification allow_listener $pkg/$pkg.phone.NotificationListener 2>&1",
         "appops set $pkg SYSTEM_ALERT_WINDOW allow 2>&1",
-        // Android 10: the car hides its own bars whenever OpenDrive is on screen
-        "settings put global policy_control immersive.full=$pkg 2>&1",
         // and without Android's one-time "Viewing full screen" note
         "settings put secure immersive_mode_confirmations confirmed 2>&1",
     )

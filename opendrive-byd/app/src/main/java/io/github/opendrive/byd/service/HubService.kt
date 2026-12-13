@@ -109,7 +109,15 @@ class HubService : Service() {
         )
         refresh()
         // and every minute, in case DiLink swaps its home back while the screen stays on
-        scope.launch { while (true) { keepHome(); kotlinx.coroutines.delay(60_000) } }
+        scope.launch {
+            var tick = 0
+            while (true) {
+                if (tick++ % 12 == 0) keepHome()
+                // never leave the car's bars hidden over another app (say OpenDrive was closed suddenly)
+                if (!appVisible && io.github.opendrive.byd.car.CarBars.hidden(this@HubService)) io.github.opendrive.byd.car.CarBars.set(this@HubService, false)
+                kotlinx.coroutines.delay(5_000)
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

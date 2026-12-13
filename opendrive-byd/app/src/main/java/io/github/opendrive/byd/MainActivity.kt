@@ -242,6 +242,8 @@ class MainActivity : ComponentActivity(), Actions {
      * OpenDrive is on screen; they come back as soon as another app opens. Swipe from an edge to see them briefly.
      */
     private fun applyCarBars() {
+        // the car's own bars follow the system setting; the window request below covers plain Android
+        io.github.opendrive.byd.car.CarBars.set(this, vm.prefs.hideCarBars && resumed)
         val c = WindowCompat.getInsetsController(window, window.decorView)
         if (vm.prefs.hideCarBars) {
             c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -254,8 +256,12 @@ class MainActivity : ComponentActivity(), Actions {
         if (hasFocus) applyCarBars()
     }
 
+    private var resumed = false
+
     override fun onResume() {
         super.onResume()
+        resumed = true
+        HubService.setAppVisible(true)
         applyCarBars()
         lastTouch = android.os.SystemClock.elapsedRealtime()
         vm.onResume()
@@ -266,6 +272,9 @@ class MainActivity : ComponentActivity(), Actions {
     }
 
     override fun onPause() {
+        // another app is coming up: the car's bars come back for it
+        resumed = false
+        io.github.opendrive.byd.car.CarBars.set(this, false)
         vm.onPause()
         HubService.setAppVisible(false)
         super.onPause()
@@ -391,24 +400,53 @@ class MainActivity : ComponentActivity(), Actions {
             }
             linking = false
             android.util.Log.i("OpenDriveCar", r.toString())
-            when (r) {
-                is io.github.opendrive.byd.car.CarShell.Outcome.Done -> {
-                    vm.prefs.carLinked = true
-                    refreshSetup()
-                    if (setup.isHome) toast("Done: the Home button now opens OpenDrive")
-                    else longToast("The car accepted, but kept its own home. Press the Home button once, then try Choose again")
-                }
-                io.github.opendrive.byd.car.CarShell.Outcome.NotAllowed ->
-                    longToast("The car did not allow it. Tap Choose again and tap Allow when the car asks")
-                else -> {
-                    // no system connection on this car: Android's own "default home app" question
-                    longToast("This car's system connection is off. Trying Android's own home question instead")
-                    val ask = Intent().setClassName(HOME_ADDON, "$HOME_ADDON.SetDefault").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    if (runCatching { startActivity(ask) }.isFailure) toast("Update OpenDrive Home from ${Updater.PAGE}, then try again")
-                }
-            }
+            if (r is io.github.opendrive.byd.car.CarShell.Outcome.Done) vm.prefs.carLinked = true
+            refreshSetup()
+            applyCarBars()
+            report(r)
         }
     }
+
+    /** What the car allowed, in plain words, so nothing is left to guess. */
+    private fun report(r: io.github.opendrive.byd.car.CarShell.Outcome) {
+        val ok = "✓"; val no = "✗"
+        val home = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
+        val homeName = home?.activityInfo?.let { runCatching { it.loadLabel(packageManager).toString() }.getOrNull() ?: it.packageName }
+        val isHome = home?.activityInfo?.packageName in setOf(packageName, HOME_ADDON)
+        val bars = io.github.opendrive.byd.car.CarBars.canControl(this)
+        val widgets = widgetsAllowed()
+        val conn = when (r) {
+            is io.github.opendrive.byd.car.CarShell.Outcome.Done -> "$ok The car allowed OpenDrive's connection"
+            io.github.opendrive.byd.car.CarShell.Outcome.NotAllowed -> "$no The car did not allow it. Tap Choose again; when the car asks \"Allow USB debugging?\", tick Always allow and tap Allow"
+            io.github.opendrive.byd.car.CarShell.Outcome.Closed -> "$no The car's internal connection (wireless debugging) is switched off on this car"
+            is io.github.opendrive.byd.car.CarShell.Outcome.Failed -> "$no The car's connection failed: ${r.why}"
+        }
+        val text = buildString {
+            appendLine(conn); appendLine()
+            appendLine(if (isHome) "$ok Home button opens OpenDrive" else "$no Home button still opens ${homeName ?: "the car's own home"}")
+            appendLine(if (bars) "$ok The car's top bar and bottom buttons hide on OpenDrive's home" else "$no Hiding the car's bars needs the car's connection")
+            appendLine(if (widgets) "$ok Widgets from any app can be added" else "$no Widgets need the car's connection")
+            carInfo?.let { appendLine(); append("Car: ${it.model}  ·  ${it.software}  ·  Android ${it.android}") }
+        }
+        android.util.Log.i("OpenDriveCar", "report:\n$text\n${(r as? io.github.opendrive.byd.car.CarShell.Outcome.Done)?.output.orEmpty()}")
+        val d = android.app.AlertDialog.Builder(this).setTitle("Car connection").setMessage(text).setPositiveButton("OK", null)
+        if (!isHome && r !is io.github.opendrive.byd.car.CarShell.Outcome.Done) d.setNeutralButton("Ask Android instead") { _, _ ->
+            // Android's own "default home app" question, where the car offers it
+            val ask = Intent().setClassName(HOME_ADDON, "$HOME_ADDON.SetDefault").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (runCatching { startActivity(ask) }.isFailure) toast("Update OpenDrive Home from ${Updater.PAGE}, then try again")
+        }
+        d.show()
+    }
+
+    /** True when OpenDrive may place any app's widget without asking (granted by the car's connection). */
+    private fun widgetsAllowed(): Boolean = runCatching {
+        val info = io.github.opendrive.byd.ui.Widgets.providers(this).firstOrNull() ?: return@runCatching false
+        val host = io.github.opendrive.byd.ui.Widgets.host(this)
+        val id = host.allocateAppWidgetId()
+        val ok = io.github.opendrive.byd.ui.Widgets.manager(this).bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null)
+        host.deleteAppWidgetId(id)
+        ok
+    }.getOrDefault(false)
 
     private fun longToast(s: String) = android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_LONG).show()
 
