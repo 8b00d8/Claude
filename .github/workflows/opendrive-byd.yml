@@ -68,6 +68,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ -d shots ] || exit 0
+          find shots -type f -empty -delete
           TAG="opendrive-byd-screenshots-${GITHUB_REF_NAME//\//-}"
           gh release delete "$TAG" --yes --cleanup-tag || true
           gh release create "$TAG" shots/* --target "$GITHUB_SHA" --prerelease \

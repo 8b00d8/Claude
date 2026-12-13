@@ -44,7 +44,8 @@ object Byd {
     fun intentFor(c: Context, t: BydTarget, prefs: Prefs = Prefs(c)): Intent? {
         prefs.target(t.name)?.let { key -> componentIntent(c, key)?.let { return it } }
         t.action?.let { a ->
-            val i = Intent(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            // a fresh task, so the car's settings open on this page and not on whatever was shown last
+            val i = Intent(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             if (c.packageManager.resolveActivity(i, 0) != null) return i
         }
         return findApp(c, t)?.let { componentIntent(c, it) }
