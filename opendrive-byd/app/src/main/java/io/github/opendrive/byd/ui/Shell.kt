@@ -143,31 +143,31 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
 @Composable
 private fun Rail(page: Page, dock: List<Pin>, a: Actions) {
     Column(
-        Modifier.width(104.dp).fillMaxHeight().padding(vertical = 22.dp),
+        Modifier.width(104.dp).fillMaxHeight().padding(vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(44.dp).clip(CircleShape).background(Od.AccentSoft), contentAlignment = Alignment.Center) {
             Box(Modifier.size(14.dp).clip(CircleShape).background(Od.Accent))
         }
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(12.dp))
         RailItem(Icons.Outlined.Home, "Home", page == Page.HOME) { a.go(Page.HOME) }
         RailItem(Icons.Outlined.Apps, "Apps", page == Page.APPS) { a.go(Page.APPS) }
-        Box(Modifier.padding(vertical = 14.dp).width(36.dp).height(1.dp).background(Od.Line))
+        Box(Modifier.padding(vertical = 8.dp).width(36.dp).height(1.dp).background(Od.Line))
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             dock.forEach { p ->
                 Box(
-                    Modifier.padding(vertical = 5.dp).size(56.dp).clip(RoundedCornerShape(16.dp))
+                    Modifier.padding(vertical = 3.dp).size(54.dp).clip(RoundedCornerShape(16.dp))
                         .combinedClickable(onClick = { a.open(p) }, onLongClick = { a.removeFromDock(p.key) }),
                     contentAlignment = Alignment.Center,
-                ) { PinIcon(p, 46.dp) }
+                ) { PinIcon(p, 44.dp) }
             }
         }
         // always visible, below the pins
         Box(
-            Modifier.padding(vertical = 8.dp).size(48.dp).clip(CircleShape).border(1.5.dp, Od.LineHi, CircleShape)
+            Modifier.padding(vertical = 6.dp).size(46.dp).clip(CircleShape).border(1.5.dp, Od.LineHi, CircleShape)
                 .clickable { a.addToDock() },
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Outlined.Add, "Pin to side bar", tint = Od.Dim, modifier = Modifier.size(24.dp)) }
@@ -180,7 +180,7 @@ private fun Rail(page: Page, dock: List<Pin>, a: Actions) {
 @Composable
 private fun RailItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.padding(vertical = 6.dp).size(60.dp).clip(RoundedCornerShape(20.dp))
+        Modifier.padding(vertical = 4.dp).size(56.dp).clip(RoundedCornerShape(18.dp))
             .background(if (selected) Od.AccentSoft else Color.Transparent)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
