@@ -122,6 +122,7 @@ private fun DriveCard(car: VehicleState, modifier: Modifier) {
       BoxWithConstraints(Modifier.fillMaxSize()) {
         // a short card gets smaller numbers so everything stays inside it
         val tight = maxHeight < 430.dp
+        val footer = maxHeight >= 360.dp
         Column(Modifier.fillMaxSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Caption("Drive", Modifier.weight(1f))
@@ -149,7 +150,7 @@ private fun DriveCard(car: VehicleState, modifier: Modifier) {
             Spacer(Modifier.weight(1f))
             car.batteryPct?.let { Level("Battery", it, car.evRangeKm, Od.Green); Spacer(Modifier.height(if (tight) 8.dp else 16.dp)) }
             car.fuelPct?.let { Level("Fuel", it, car.fuelRangeKm, Od.Amber); Spacer(Modifier.height(if (tight) 8.dp else 16.dp)) }
-            if (maxHeight >= 360.dp) {
+            if (footer) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(Od.Line))
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.Bottom) {
