@@ -62,6 +62,8 @@ object Od {
 
     var Accent by mutableStateOf(Accents[0].second)
     val AccentSoft: Color get() = Accent.copy(alpha = .15f)
+    /** Text and icons drawn on the accent: dark on light accents (Silver, Amber), white on the others. */
+    val OnAccent: Color get() = if (Accent.red * .299f + Accent.green * .587f + Accent.blue * .114f > .62f) Color(0xFF0E1218) else Color.White
     val Green = Color(0xFF34D399)
     val Amber = Color(0xFFFFB547)
     val Red = Color(0xFFFF5A5F)

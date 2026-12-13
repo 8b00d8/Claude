@@ -103,7 +103,7 @@ private fun Small(icon: ImageVector, desc: String, size: Dp = 46.dp, onClick: ()
 @Composable
 private fun Chip(icon: ImageVector?, desc: String, active: Boolean, label: String? = null, tight: Boolean = false, onClick: () -> Unit) {
     val bg by animateColorAsState(if (active) Od.Accent else Od.CardHi, label = "chip")
-    val fg = if (active) Color.White else Od.Dim
+    val fg = if (active) Od.OnAccent else Od.Dim
     Row(
         Modifier.padding(horizontal = if (tight) 3.dp else 4.dp).height(if (tight) 44.dp else 50.dp).clip(CircleShape).background(bg).clickable(onClick = onClick)
             .semantics { contentDescription = desc }

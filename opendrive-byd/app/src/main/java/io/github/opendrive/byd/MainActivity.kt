@@ -85,10 +85,14 @@ class MainActivity : ComponentActivity(), Actions {
         // quietly look for a newer version once per start; Launcher settings shows "Install" if there is one
         lifecycleScope.launch { Updater.check(this@MainActivity).let { if (it is Updater.State.Available) update = it } }
         Od.Accent = Od.Accents[vm.prefs.accent.coerceIn(0, Od.Accents.lastIndex)].second
+        enableHomeEntry()
         handle(intent)
         // just updated through the car: say so
         if (vm.prefs.updating) { vm.prefs.updating = false; toast("OpenDrive updated to version ${Updater.installedVersion(this)}") }
-        showSetup = !vm.prefs.setupDone
+        // like a first start whenever something is still missing: every permission on one screen
+        widgetsOk = widgetsAllowed()
+        refreshSetup()
+        showSetup = !vm.prefs.setupDone || !allAllowed()
         lifecycleScope.launch { carInfo = withContext(Dispatchers.IO) { io.github.opendrive.byd.car.CarInfo.read() } }
         // already linked to the car, but a newer OpenDrive needs more from it: ask quietly (the car trusts it already)
         if (vm.prefs.carLinked) lifecycleScope.launch(Dispatchers.IO) {
@@ -147,8 +151,8 @@ class MainActivity : ComponentActivity(), Actions {
                     if (doorsShown) { delay(1800); doorsShown = false }
                 }
             }
-            BackHandler(enabled = page != Page.HOME || doorsShown || editing) {
-                if (doorsShown) dismissDoors() else if (editing) editing = false else page = Page.HOME
+            BackHandler(enabled = page != Page.HOME || doorsShown || editing || showSetup) {
+                if (showSetup) finishSetup() else if (doorsShown) dismissDoors() else if (editing) editing = false else page = Page.HOME
             }
             // fit the layout to this screen, then apply the chosen size
             BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -214,6 +218,7 @@ class MainActivity : ComponentActivity(), Actions {
             PAGE_HOME -> page = Page.HOME
             PAGE_APPS -> page = Page.APPS
             PAGE_LAUNCHER -> page = Page.LAUNCHER
+            "permissions" -> permissions()
             PAGE_CLIMATE -> page = Page.CLIMATE
             PAGE_DOORS -> { dismissedAt = null }
             PAGE_DOOR_TEST -> testDoors()
@@ -290,6 +295,7 @@ class MainActivity : ComponentActivity(), Actions {
 
     override fun onResume() {
         super.onResume()
+        widgetsOk = widgetsAllowed()
         resumed = true
         HubService.setAppVisible(true)
         applyCarBars()
@@ -314,7 +320,10 @@ class MainActivity : ComponentActivity(), Actions {
         val p = vm.prefs
         val home = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
         setup = Setup(
-            isHome = home?.activityInfo?.packageName in setOf(packageName, HOME_ADDON),
+            isHome = home?.activityInfo?.packageName == packageName,
+            linked = p.carLinked,
+            widgets = widgetsOk,
+            carLive = vm.vehicle.state.value.source == io.github.opendrive.byd.vehicle.VehicleState.Source.BYD,
             homeAddon = runCatching { packageManager.getPackageInfo(HOME_ADDON, 0) }.isSuccess,
             guard = HomeGuardService.isEnabled(this),
             overlay = Settings.canDrawOverlays(this),
@@ -363,16 +372,11 @@ class MainActivity : ComponentActivity(), Actions {
 
     override fun fix(what: String) {
         val i = when (what) {
-            "overlay" -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
-            "notifications" -> { openNotificationAccess(); return }
-            "accessibility" -> { openAccessibility(); return }
-            "home" -> { chooseHome(); return }
-            // opening at start-up: the car's connection gives it; without one, Android's usage access page
-            "start" -> {
-                if (setup.homeAddon) linkCar()
-                else if (openFirst(listOf(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))) == null) toast("This car hides that page. Tap Choose under Home button first")
-                return
-            }
+            // BYD blocks Android's own permission pages ("Multimedia system does not support this operation"):
+            // every permission comes through the car's own connection instead, all at once
+            "overlay", "notifications", "accessibility", "home", "start", "all" -> { linkCar(); return }
+            // the car's data: BYD's own "Advanced permissions" switch, in the car's settings
+            "cardata" -> { byd(BydTarget.SETTINGS); longToast("In the car's settings: Basic settings → Advanced permissions → turn on Use advanced permissions"); return }
             else -> return
         }
         runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -432,18 +436,20 @@ class MainActivity : ComponentActivity(), Actions {
     private fun linkCar() {
         if (linking) return
         linking = true
+        enableHomeEntry()
         toast("Connecting to the car…")
         lifecycleScope.launch {
             val r = withContext(Dispatchers.IO) {
                 io.github.opendrive.byd.car.CarShell.run(
                     this@MainActivity,
-                    io.github.opendrive.byd.car.CarShell.HOME + io.github.opendrive.byd.car.CarShell.extras(packageName),
+                    io.github.opendrive.byd.car.CarShell.home(packageName) + io.github.opendrive.byd.car.CarShell.extras(packageName),
                     onAsk = { runOnUiThread { longToast("The car now asks \"Allow USB debugging?\": tick Always allow, then tap Allow") } },
                 )
             }
             linking = false
             android.util.Log.i("OpenDriveCar", r.toString())
             if (r is io.github.opendrive.byd.car.CarShell.Outcome.Done) vm.prefs.carLinked = true
+            widgetsOk = widgetsAllowed()
             refreshSetup()
             applyCarBars()
             report(r)
@@ -455,7 +461,7 @@ class MainActivity : ComponentActivity(), Actions {
         val ok = "✓"; val no = "✗"
         val home = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
         val homeName = home?.activityInfo?.let { runCatching { it.loadLabel(packageManager).toString() }.getOrNull() ?: it.packageName }
-        val isHome = home?.activityInfo?.packageName in setOf(packageName, HOME_ADDON)
+        val isHome = home?.activityInfo?.packageName == packageName
         val bars = io.github.opendrive.byd.car.CarBars.canControl(this)
         val widgets = widgetsAllowed()
         val conn = when (r) {
@@ -477,13 +483,23 @@ class MainActivity : ComponentActivity(), Actions {
         }
         android.util.Log.i("OpenDriveCar", "report:\n$text\n${(r as? io.github.opendrive.byd.car.CarShell.Outcome.Done)?.output.orEmpty()}")
         val d = android.app.AlertDialog.Builder(this).setTitle("Car connection").setMessage(text).setPositiveButton("OK", null)
-        if (!isHome && r !is io.github.opendrive.byd.car.CarShell.Outcome.Done) d.setNeutralButton("Ask Android instead") { _, _ ->
-            // Android's own "default home app" question, where the car offers it
-            val ask = Intent().setClassName(HOME_ADDON, "$HOME_ADDON.SetDefault").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (runCatching { startActivity(ask) }.isFailure) toast("Update OpenDrive Home from ${Updater.PAGE}, then try again")
-        }
         d.show()
     }
+
+    /** OpenDrive's Home entry (off in the installed app, so the car's installer takes it like any app). */
+    private fun enableHomeEntry() = runCatching {
+        packageManager.setComponentEnabledSetting(
+            android.content.ComponentName(this, "$packageName.Home"),
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP,
+        )
+    }
+
+    /** Widgets allowed, checked when OpenDrive comes up and after the car's connection (not every second). */
+    private var widgetsOk = false
+
+    private fun allAllowed() = setup.let { it.linked && it.isHome && it.barsHidden && it.startAllowed && it.notifications && it.overlay && it.widgets }
+
+    override fun permissions() { refreshSetup(); showSetup = true }
 
     /** OpenDrive may see which app is in front (given by the car's connection, or by hand in Android's settings). */
     private fun usageAllowed(): Boolean = runCatching {

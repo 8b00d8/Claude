@@ -197,14 +197,18 @@ object CarShell {
 
     const val HOME_ADDON = "io.github.opendrive.byd.home"
 
-    /** Make OpenDrive Home the home app, the way Android's own settings would. */
-    val HOME = listOf(
-        "cmd package set-home-activity $HOME_ADDON/$HOME_ADDON.Home 2>&1",
-        "cmd role add-role-holder --user 0 android.app.role.HOME $HOME_ADDON 2>&1",
+    /** Make OpenDrive itself the car's Home, the way the car's own "default desktop" setting would. */
+    fun home(pkg: String) = listOf(
+        "cmd package set-home-activity $pkg/$pkg.Home 2>&1",
+        "cmd role add-role-holder --user 0 android.app.role.HOME $pkg 2>&1",
     )
 
     /** Everything else BYD's settings pages refuse to open. */
     fun extras(pkg: String) = listOf(
+        // the car's own data: every BYD permission OpenDrive declares that the car lets apps have
+        "for p in \$(dumpsys package $pkg | grep -o 'android.permission.BYDAUTO_[A-Z_]*' | sort -u); do pm grant $pkg \$p 2>/dev/null; done; echo car data",
+        // the old separate OpenDrive Home add-on is no longer needed: OpenDrive is the Home itself
+        "pm uninstall $HOME_ADDON 2>&1",
         // widgets: Android's own "appwidget" tool (there is no "cmd appwidget")
         "appwidget grantbind --package $pkg --user 0 2>&1",
         // lets OpenDrive hide the car's bars itself, only while its home is on screen (see CarBars)

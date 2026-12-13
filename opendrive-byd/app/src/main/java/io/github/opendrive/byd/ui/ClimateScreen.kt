@@ -240,7 +240,7 @@ private fun Direction(label: String, active: Boolean, onClick: () -> Unit) {
             .border(1.dp, if (active) Color.Transparent else Od.Line, CircleShape)
             .clickable(onClick = onClick).semantics { contentDescription = "Air to $label" }.padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
-    ) { T(label, 14.sp, if (active) Color.White else Od.Text, FontWeight.SemiBold) }
+    ) { T(label, 14.sp, if (active) Od.OnAccent else Od.Text, FontWeight.SemiBold) }
 }
 
 /**

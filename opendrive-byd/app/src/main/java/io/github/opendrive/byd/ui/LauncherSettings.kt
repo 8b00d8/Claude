@@ -134,14 +134,15 @@ fun LauncherSettings(ui: Ui, a: Actions) {
             }
             item {
                 Section("Home screen") {
+                    Row_(Icons.Outlined.VerifiedUser, "Permissions",
+                        "Everything OpenDrive is allowed to do, and Allow everything in one tap") {
+                        Pill("Open") { a.permissions() }
+                    }
+                    Line()
                     Row_(Icons.Outlined.Home, "Home button opens OpenDrive",
-                        when {
-                            s.isHome -> "The car's Home button brings you here"
-                            s.homeAddon -> "Tap Choose. When the car asks \"Allow USB debugging?\", tick Always allow and tap Allow"
-                            else -> "Needs the small OpenDrive Home add-on from the download page"
-                        },
+                        if (s.isHome) "OpenDrive is the car's Home" else "Tap Allow. When the car asks \"Allow USB debugging?\", tick Always allow and tap Allow",
                         ok = s.isHome) {
-                        if (s.isHome) Ok() else Pill(if (s.homeAddon) "Choose" else "Get it") { a.fix("home") }
+                        if (s.isHome) Ok() else Pill("Allow") { a.fix("home") }
                     }
                     // only where the accessibility switch could be turned on (BYD blocks that page)
                     if (s.guard) {
@@ -346,7 +347,7 @@ private fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> U
             Box(
                 Modifier.clip(CircleShape).background(if (i == selected) Od.Accent else Color.Transparent)
                     .clickable { onSelect(i) }.padding(horizontal = 18.dp, vertical = 8.dp),
-            ) { T(o, 14.sp, if (i == selected) Color.White else Od.Dim, FontWeight.SemiBold) }
+            ) { T(o, 14.sp, if (i == selected) Od.OnAccent else Od.Dim, FontWeight.SemiBold) }
         }
     }
 }

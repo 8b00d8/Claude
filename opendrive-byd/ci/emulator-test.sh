@@ -59,7 +59,7 @@ adb shell cmd notification allow_listener $PKG/$PKG.phone.NotificationListener
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell am start -n $PKG/.MainActivity
 shot 00-first-launch-setup 10
-tap "Start"
+tap "Continue"
 shot 01-home 3
 # the automatic test runs without the idle screensaver (it would cover the pictures)
 adb shell am start -n $PKG/.MainActivity --ei saver_min 0 >/dev/null; sleep 1
@@ -72,18 +72,21 @@ show 01-home; show 01s-screensaver; show 01t-after-wake
 # emulator's adbd is switched to the same, then OpenDrive's Choose path must make OpenDrive Home
 # the home app through it (answering the "Allow USB debugging?" question if the emulator asks)
 echo "=== car connection test"
-adb install -r "$(dirname "$1")/OpenDriveHome.apk" && echo "home add-on installed"
+# the old add-on is installed first: Allow everything must remove it and make OpenDrive itself the Home
+adb install -r "$(dirname "$1")/OpenDriveHome.apk" && echo "old home add-on installed"
 adb logcat -d >> "$OUT/logcat-before-sizes.txt"; adb logcat -c
-adb shell cmd role remove-role-holder android.app.role.HOME io.github.opendrive.byd.home 2>&1
+adb shell cmd role remove-role-holder android.app.role.HOME io.github.opendrive.byd 2>&1
 echo "home before:"; adb shell cmd role get-role-holders android.app.role.HOME
 adb tcpip 5555 2>&1; sleep 5; timeout 60 adb wait-for-device; sleep 5
 adb devices
 adb shell am start -n $PKG/.MainActivity --ez link true >/dev/null 2>&1; sleep 6
+echo "add-on still installed: $(adb shell pm list packages io.github.opendrive.byd.home)"
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
 echo "screen texts:"; python3 -c "import xml.etree.ElementTree as E;print([n.get('text') for n in E.parse('ui.xml').iter('node') if n.get('text')])" 2>/dev/null
 tap "Always allow from this computer" 2>/dev/null; sleep 1; tap "Allow" 2>/dev/null; sleep 8
 echo "home after:"; adb shell cmd role get-role-holders android.app.role.HOME
 shot 30-car-report 1; show 30-car-report
+echo "add-on after: [$(adb shell pm list packages io.github.opendrive.byd.home)] (want empty)"
 adb logcat -d -s OpenDriveCar:I | grep -v "^-" | cut -c 33- | tail -40
 echo "secure settings permission:"; adb shell dumpsys package $PKG | grep -i "WRITE_SECURE_SETTINGS"
 tap "OK" 2>/dev/null; sleep 2
@@ -94,6 +97,8 @@ adb shell input keyevent KEYCODE_HOME; sleep 4
 echo "after Home button:"; top
 echo "bars back on home (want immersive.full=*):"; adb shell settings get global policy_control
 shot 31-home-after-link 1; show 31-home-after-link
+adb shell am start -n $PKG/.MainActivity --es page permissions >/dev/null; shot 31p-permissions 3; show 31p-permissions
+adb shell input keyevent KEYCODE_BACK; sleep 1
 # one-tap update: OpenDrive downloads the published version and the car's connection installs it;
 # OpenDrive must close and open again by itself
 echo "=== update test"
@@ -171,27 +176,11 @@ shot 17c-home-key-without-addon 1
 adb shell am start -n $PKG/.MainActivity --es page climate >/dev/null; shot 19-climate 3
 adb shell am start -n $PKG/.MainActivity --es page home >/dev/null; sleep 2
 adb shell input swipe 1500 600 400 600 300; shot 20-home-apps-page 2
-# the OpenDrive Home add-on: chosen as the home app, the Home button must bring up OpenDrive
-HOMEAPK="$(dirname "$1")/OpenDriveHome.apk"
-if [ -f "$HOMEAPK" ]; then
-  adb install -r "$HOMEAPK" && echo "home add-on installed"
-  # the same request the Choose button makes: Android's own "default home app" question
-  adb shell am start -n io.github.opendrive.byd.home/.SetDefault
-  shot 17b-android-asks-default-home 4
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
-  echo "dialog texts:"; python3 -c "import xml.etree.ElementTree as E;print([ (n.get('text'),n.get('resource-id'),n.get('clickable')) for n in E.parse('ui.xml').iter('node') if n.get('text')])"
-  tap "OpenDrive Home"; sleep 1
-  tap "Set as default"
-  sleep 3
-  echo "role holders after tap:"; adb shell cmd role get-role-holders android.app.role.HOME
-  adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -1
-  adb shell am start -a android.intent.action.SHOW_ALARMS; sleep 3
-  adb shell input keyevent KEYCODE_HOME
-  shot 18-home-button-opens-opendrive 4
-  echo "Home button:" >> "$OUT/opened.txt"; top
-  echo "crash log after Home button:"; timeout 20 adb logcat -d -b crash | tail -40
-  timeout 20 adb logcat -d | grep -iE "FATAL|ANR in|Watchdog|system_server|lowmemorykiller" | tail -25
-fi
+# the car's Home button opens OpenDrive itself (OpenDrive is the Home, no add-on)
+adb shell am start -a android.intent.action.SHOW_ALARMS; sleep 3
+adb shell input keyevent KEYCODE_HOME; sleep 4
+echo "Home button:" >> "$OUT/opened.txt"; top
+shot 18-home-button-opens-opendrive 1
 cat "$OUT/opened.txt"
 
 # ---- screen sizes: every page at each size; the app logs each text that does not fit (OpenDriveCut)

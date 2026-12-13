@@ -2,6 +2,8 @@ package io.github.opendrive.byd.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,40 +21,59 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * First launch. OpenDrive installs with as few permissions as possible; everything else is
- * asked for here, one button each, and can be changed later in Launcher settings.
+ * Permissions: shown at start whenever something is missing (and from Launcher settings).
+ * BYD blocks Android's own permission pages, so everything is granted through the car's own
+ * connection in one go: "Allow everything", then the car asks once "Allow USB debugging?".
+ * The car's data is the one switch only the driver can turn on, in BYD's own settings.
  */
 @Composable
-fun SetupScreen(s: Setup, a: Actions) {
+fun SetupScreen(ui: Ui, a: Actions) {
+    val s = ui.setup
     Box(
         Modifier.fillMaxSize().background(Od.Bg0).background(Od.background)
             .clickable(remember { MutableInteractionSource() }, null) {},
         contentAlignment = Alignment.Center,
     ) {
-        Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).padding(32.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(end = 32.dp)) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 40.dp, vertical = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 36.dp)) {
                 Box(Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(Od.AccentSoft), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.DirectionsCar, null, tint = Od.Accent, modifier = Modifier.size(34.dp))
+                    Icon(Icons.Outlined.VerifiedUser, null, tint = Od.Accent, modifier = Modifier.size(34.dp))
                 }
                 Spacer(Modifier.height(22.dp))
-                T("Welcome to OpenDrive", 38.sp, weight = FontWeight.Light)
+                T("Permissions", 38.sp, weight = FontWeight.Light)
                 Spacer(Modifier.height(14.dp))
                 T(
-                    "Allow what you want to use. Each one opens the car's own setting; switch OpenDrive on there " +
-                        "and come back. You can change these any time in Launcher settings.",
-                    18.sp, Od.Dim, lines = 4,
+                    "Tap Allow everything. The car then asks \"Allow USB debugging?\": tick Always allow and tap Allow. " +
+                        "OpenDrive gets every permission at once through the car's own connection, the way car launchers do.",
+                    18.sp, Od.Dim, lines = 5,
                 )
                 Spacer(Modifier.height(28.dp))
-                Pill("Start") { a.finishSetup() }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Pill("Allow everything") { a.fix("all") }
+                    Spacer(Modifier.width(14.dp))
+                    Pill("Continue", false) { a.finishSetup() }
+                }
             }
-            Panel(Modifier.fillMaxWidth(.55f), pad = 26.dp) {
-                Column {
-                    Step(Icons.Outlined.Home, "Home button opens OpenDrive",
-                        if (s.homeAddon) "Tap Choose. When the car asks \"Allow USB debugging?\", tick Always allow and tap Allow"
-                        else "Install the small OpenDrive Home add-on, then come back",
-                        s.isHome, if (s.homeAddon) "Choose" else "Get it") { a.fix("home") }
+            Panel(Modifier.fillMaxWidth(.56f), pad = 22.dp) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Step(Icons.Outlined.Link, "Car connection", "The car's own connection that gives OpenDrive the rest", s.linked)
                     Gap()
-                    Step(Icons.Outlined.RadioButtonChecked, "Floating Home button", "Appear over other apps", s.overlay) { a.fix("overlay") }
+                    Step(Icons.Outlined.Home, "Home button opens OpenDrive", "OpenDrive is the car's Home", s.isHome)
+                    Gap()
+                    Step(Icons.Outlined.Fullscreen, "Hide the car's bars", "Its clock and buttons hide on OpenDrive's home", s.barsHidden)
+                    Gap()
+                    Step(Icons.Outlined.PowerSettingsNew, "Open when the car starts", "Takes the place of the car's own home", s.startAllowed)
+                    Gap()
+                    Step(Icons.Outlined.Widgets, "Widgets", "Any app's widget on your home", s.widgets)
+                    Gap()
+                    Step(Icons.Outlined.MusicNote, "Song names and messages", "Notification access", s.notifications)
+                    Gap()
+                    Step(Icons.Outlined.RadioButtonChecked, "Floating Home button", "Appear over other apps", s.overlay)
+                    Gap()
+                    Step(Icons.Outlined.DirectionsCar, "Car data",
+                        if (s.carLive) "Speed, battery, doors and climate, live from the car"
+                        else "In the car's settings: Basic settings → Advanced permissions → Use advanced permissions",
+                        s.carLive, "Open") { a.fix("cardata") }
                 }
             }
         }
@@ -60,10 +81,10 @@ fun SetupScreen(s: Setup, a: Actions) {
 }
 
 @Composable
-private fun Gap() = Box(Modifier.padding(start = 62.dp, top = 14.dp, bottom = 14.dp).fillMaxWidth().height(1.dp).background(Od.Line))
+private fun Gap() = Box(Modifier.padding(start = 62.dp, top = 9.dp, bottom = 9.dp).fillMaxWidth().height(1.dp).background(Od.Line))
 
 @Composable
-private fun Step(icon: ImageVector, title: String, sub: String, done: Boolean, button: String = "Allow", onAllow: () -> Unit) {
+private fun Step(icon: ImageVector, title: String, sub: String, done: Boolean, button: String? = null, onAllow: () -> Unit = {}) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Od.CardHi), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = Od.Text, modifier = Modifier.size(22.dp))
@@ -71,9 +92,10 @@ private fun Step(icon: ImageVector, title: String, sub: String, done: Boolean, b
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f)) {
             T(title, 18.sp, weight = FontWeight.Medium, lines = 2)
-            T(sub, 14.sp, Od.Dim, lines = 3)
+            T(sub, 14.sp, Od.Dim, lines = 2)
         }
         if (done) Icon(Icons.Outlined.CheckCircle, "Done", tint = Od.Green, modifier = Modifier.size(28.dp))
-        else Pill(button, false, onAllow)
+        else if (button != null) Pill(button, false, onAllow)
+        else Icon(Icons.Outlined.Cancel, "Not yet", tint = Od.Amber, modifier = Modifier.size(28.dp))
     }
 }

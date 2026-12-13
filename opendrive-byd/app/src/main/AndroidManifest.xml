@@ -10,6 +10,138 @@
     <!-- Also from the car's connection: which app is in front, so the car's own home can be replaced when the car starts -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- The car's own data (speed, battery, doors, climate...): BYD's permission names. The car's
+         connection grants those it lets apps have ("Allow everything") -->
+    <uses-permission android:name="android.permission.BYDAUTO_AC_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_AC_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_AC_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_ADAS_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_ADAS_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_AUDIO_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_AUDIO_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_AUDIO_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_AUX_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_AUX_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_BIGDATA_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_BLUETOOTH_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_BLUETOOTH_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_BMS_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_BMS_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_BODYWORK_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_BODYWORK_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_BODYWORK_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_CHARGING_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_CHARGING_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_CHARGING_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_COLLISION_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_COLLISION_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_CPUTEMPRATURE_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_DOOR_LOCK_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_DOOR_LOCK_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_DOOR_LOCK_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_DTC_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_DTC_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_ENERGY_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_ENERGY_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_ENERGY_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_ENGINE_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_ENGINE_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_ENGINE_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_FUNCNOTICE_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_FUNCNOTICE_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_GB_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_GEARBOX_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_GEARBOX_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_INSTRUMENT_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_INSTRUMENT_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_INSTRUMENT_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_LIGHT_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_LIGHT_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_LIGHT_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_LOCATION_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_LOCATION_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_MOTOR_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_MOTOR_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_MOTOR_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_MQTT_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_MQTT_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_MULTIMEDIA_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_MULTIMEDIA_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_MULTIMEDIA_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_OTA_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_OTA_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_OTA_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_PANORAMA_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_PANORAMA_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_PANORAMA_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_PHONE_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_PHONE_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_PM2P5_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_PM2P5_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_PM2P5_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_POWER_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_POWER_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_POWER_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_QCFS_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_QCFS_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_RADAR_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_RADAR_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_RADAR_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_RADIO_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_RADIO_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_REAR_VIEW_MIRROR_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_REAR_VIEW_MIRROR_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_REAR_VIEW_MIRROR_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_REMINDER_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_REMINDER_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_RESCUE_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_RESCUE_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_RSE_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_RSE_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SAFETY_BELT_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SAFETY_BELT_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SAFETY_BELT_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SEAT_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SEAT_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SEAT_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SECURITY_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SENSOR_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SENSOR_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SENSOR_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SETTING_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SETTING_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SETTING_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SIGNAL_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SPECIAL_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SPECIAL_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SPEED_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SPEED_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SPEED_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SRS_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SRS_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_SRS_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_STATISTIC_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_STATISTIC_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_STATISTIC_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_TEST_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_TEST_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_TIME_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_TIME_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_TIME_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_TYRE_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_TYRE_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_TYRE_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_VEHICLE_DATA_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_VEHICLE_DATA_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_VEHICLEHEALTH_COMMON" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_VEHICLEHEALTH_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_VERSION_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_VERSION_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_VIDEO_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_VIDEO_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_WIPER_GET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_WIPER_SET" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.BYDAUTO_YUN_GET" tools:ignore="ProtectedPermissions" />
     <!-- Checking GitHub for a newer version -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -40,6 +172,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- OpenDrive is the car's Home: one app, no add-on. Switched on by OpenDrive itself when it first
+             starts, and chosen as the Home through the car's own connection ("Allow everything") -->
+        <activity-alias
+            android:name=".Home"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
 
         <service
             android:name=".service.HubService"

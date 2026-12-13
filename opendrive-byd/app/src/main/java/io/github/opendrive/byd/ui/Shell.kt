@@ -85,6 +85,8 @@ interface Actions {
     /** Checks GitHub for a newer OpenDrive, or installs the one found. */
     fun update()
     fun finishSetup()
+    /** The permissions screen (shown on its own at start whenever something is missing). */
+    fun permissions()
     /** Wipes OpenDrive back to a fresh install: settings, shortcuts, trips and its permissions. */
     fun resetAll()
     /** Home board: start or stop arranging; move or resize, remove, add, or go back to the first layout. */
@@ -143,6 +145,11 @@ data class Setup(
     val size: Int = 2,
     /** The OpenDrive Home add-on is installed. */
     val homeAddon: Boolean = false,
+    /** The car allowed OpenDrive's connection (everything else is granted through it). */
+    val linked: Boolean = false,
+    val widgets: Boolean = false,
+    /** Live data from the car (BYD's Advanced permissions on). */
+    val carLive: Boolean = false,
     val themeMode: Int = 0,
     val showClimate: Boolean = true,
     val hideCarBars: Boolean = true,
@@ -188,7 +195,7 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
         }
         }
         Banner(banner, Modifier.align(Alignment.TopCenter))
-        AnimatedVisibility(ui.showSetup, enter = fadeIn(), exit = fadeOut()) { SetupScreen(ui.setup, a) }
+        AnimatedVisibility(ui.showSetup, enter = fadeIn(), exit = fadeOut()) { SetupScreen(ui, a) }
         AnimatedVisibility(ui.saver && ui.doors == null, enter = fadeIn(tween(1200)), exit = fadeOut(tween(250))) { Screensaver(ui) }
         AnimatedVisibility(ui.doors != null, enter = fadeIn(), exit = fadeOut()) {
             DoorAlert(ui.doors ?: emptyMap(), ui.doorArt, a)

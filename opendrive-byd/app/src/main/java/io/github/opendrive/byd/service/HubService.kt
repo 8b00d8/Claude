@@ -73,8 +73,8 @@ class HubService : Service() {
             val home = packageManager.resolveActivity(
                 Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY,
             )?.activityInfo?.packageName
-            if (home == io.github.opendrive.byd.car.CarShell.HOME_ADDON) return@launch
-            val r = io.github.opendrive.byd.car.CarShell.run(this@HubService, io.github.opendrive.byd.car.CarShell.HOME, allowMs = 5000)
+            if (home == packageName) return@launch
+            val r = io.github.opendrive.byd.car.CarShell.run(this@HubService, io.github.opendrive.byd.car.CarShell.home(packageName), allowMs = 5000)
             android.util.Log.i("OpenDriveCar", "home was $home, set again: $r")
         }
     }

@@ -145,13 +145,13 @@ internal fun DriveCard(car: VehicleState, modifier: Modifier) = BoxWithConstrain
                 T("%.0f".format(car.speedKmh ?: 0f), if (small) 50.sp else if (tight) 64.sp else 92.sp, weight = FontWeight.ExtraLight, spacing = (-3).sp)
                 Spacer(Modifier.width(10.dp))
                 T("km/h", 18.sp, Od.Dim, modifier = Modifier.padding(bottom = if (small) 9.dp else if (tight) 12.dp else 18.dp))
-                if (small) car.gear?.let { g ->
+                if (small) car.gear?.takeIf { it.isNotBlank() }?.let { g ->
                     Spacer(Modifier.width(14.dp))
                     Box(
                         Modifier.padding(bottom = 8.dp).size(34.dp).clip(RoundedCornerShape(10.dp))
                             .background(if (g == "R") Od.Red else Od.Accent),
                         contentAlignment = Alignment.Center,
-                    ) { T(g, 16.sp, Color.White, FontWeight.SemiBold) }
+                    ) { T(g, 16.sp, Od.OnAccent, FontWeight.SemiBold) }
                 }
             }
             if (!small) {
@@ -222,7 +222,7 @@ private fun GearRow(gear: String?) {
             val on = g == gear
             val bg by animateColorAsState(if (on) (if (g == "R") Od.Red else Od.Accent) else Od.CardHi, label = "gear")
             Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(bg), contentAlignment = Alignment.Center) {
-                T(g, 18.sp, if (on) Color.White else Od.Faint, FontWeight.SemiBold)
+                T(g, 18.sp, if (on) Od.OnAccent else Od.Faint, FontWeight.SemiBold)
             }
         }
     }
@@ -304,7 +304,7 @@ fun Pill(text: String, filled: Boolean = true, onClick: () -> Unit) {
     Box(
         Modifier.clip(CircleShape).background(if (filled) Od.Accent else Od.CardHi)
             .clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 10.dp),
-    ) { T(text, 15.sp, if (filled) Color.White else Od.Text, FontWeight.SemiBold) }
+    ) { T(text, 15.sp, if (filled) Od.OnAccent else Od.Text, FontWeight.SemiBold) }
 }
 
 // ---------------------------------------------------------------- messages
