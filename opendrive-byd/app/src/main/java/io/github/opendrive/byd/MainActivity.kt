@@ -49,7 +49,6 @@ class MainActivity : ComponentActivity(), Actions {
     private var picking by mutableStateOf<Picking?>(null)
     private var tileKeys by mutableStateOf<List<String>>(emptyList())
     private var update by mutableStateOf<Updater.State>(Updater.State.Idle)
-    private var updateFile: java.io.File? = null
 
     /** Door alert: shown while true; [dismissedAt] remembers what was open when it was closed by hand. */
     private var doorsShown by mutableStateOf(false)
@@ -57,8 +56,8 @@ class MainActivity : ComponentActivity(), Actions {
     /** "Try it": pretend openings, in place of the car's. */
     private var trial by mutableStateOf<Map<Ctl, Boolean>?>(null)
 
-    private val askBt = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    /** First launch: the setup screen asks for each permission, one button each. */
+    private var showSetup by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,11 +67,7 @@ class MainActivity : ComponentActivity(), Actions {
         lifecycleScope.launch { Updater.check(this@MainActivity).let { if (it is Updater.State.Available) update = it } }
         Od.Accent = Od.Accents[vm.prefs.accent.coerceIn(0, Od.Accents.lastIndex)].second
         handle(intent)
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-            askBt.launch(Manifest.permission.BLUETOOTH_CONNECT)
-        }
+        showSetup = !vm.prefs.setupDone
 
         setContent {
             val car by vm.vehicle.state.collectAsStateWithLifecycle()
@@ -106,7 +101,7 @@ class MainActivity : ComponentActivity(), Actions {
                 Ui(
                     car = car, media = media, apps = apps, dock = dock, tiles = tiles, pinned = pinned, notices = notices,
                     phone = phone, doorArt = doorArt, doors = if (doorsShown) doors else null,
-                    setup = setup, targets = targets, dataMode = vm.prefs.dataMode, update = update,
+                    setup = setup, targets = targets, dataMode = vm.prefs.dataMode, update = update, showSetup = showSetup,
                 ),
                 banner, this,
             )
@@ -259,27 +254,20 @@ class MainActivity : ComponentActivity(), Actions {
     override fun update() {
         when (val u = update) {
             is Updater.State.Available -> {
-                if (!Updater.canInstall(this)) {
-                    toast("Allow OpenDrive to install updates, then come back and tap Install again")
-                    Updater.askInstallPermission(this)
-                    return
-                }
-                lifecycleScope.launch {
-                    update = Updater.State.Downloading(0)
-                    val f = Updater.download(this@MainActivity, u.url) { p -> runOnUiThread { update = Updater.State.Downloading(p) } }
-                    if (f == null) { update = Updater.State.Failed("Download failed. Try again"); return@launch }
-                    updateFile = f
-                    update = if (Updater.install(this@MainActivity, f)) Updater.State.Installing else Updater.State.Failed("Android would not open the installer")
-                    delay(8000)
-                    if (update == Updater.State.Installing) update = u
-                }
+                update = if (Updater.openDownload(this, u.url)) Updater.State.Opened else Updater.State.Failed("Could not open the browser")
+                toast("When the download finishes, tap it to install the update")
             }
-            Updater.State.Checking, is Updater.State.Downloading -> {}
+            Updater.State.Checking -> {}
             else -> lifecycleScope.launch {
                 update = Updater.State.Checking
                 update = Updater.check(this@MainActivity)
             }
         }
+    }
+
+    override fun finishSetup() {
+        vm.prefs.setupDone = true
+        showSetup = false
     }
 
     private fun setTile(index: Int, key: String) {

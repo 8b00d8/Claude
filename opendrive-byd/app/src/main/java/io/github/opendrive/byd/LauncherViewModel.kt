@@ -63,9 +63,6 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     @SuppressLint("MissingPermission")
     private fun connectedPhone(): String? = runCatching {
         val c = getApplication<Application>()
-        if (Build.VERSION.SDK_INT >= 31 &&
-            c.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
-        ) return null
         c.getSystemService(BluetoothManager::class.java)?.adapter?.bondedDevices?.firstOrNull { d ->
             runCatching { d.javaClass.getMethod("isConnected").invoke(d) as Boolean }.getOrDefault(false)
         }?.name

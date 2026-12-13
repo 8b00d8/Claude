@@ -55,7 +55,9 @@ adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
 adb shell cmd notification allow_listener $PKG/$PKG.phone.NotificationListener
 
 adb shell am start -n $PKG/.MainActivity
-shot 01-home 10
+shot 00-first-launch-setup 10
+tap "Start"
+shot 01-home 3
 adb shell "cmd notification post -S bigtext -t 'Mom' msg1 'Are you on the way? Dinner is at 7'"
 shot 02-home-message 3
 

@@ -11,7 +11,9 @@ android {
     defaultConfig {
         applicationId = "io.github.opendrive.byd"
         minSdk = 26
-        targetSdk = 34
+        // Android 10 target: fewer permissions for the car's installer to object to,
+        // and the app still runs on newer head units
+        targetSdk = 29
         // CI numbers every build, so the in-app updater can tell a newer one apart
         val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionCode = build

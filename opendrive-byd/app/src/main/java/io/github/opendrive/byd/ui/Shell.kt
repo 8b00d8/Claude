@@ -78,6 +78,7 @@ interface Actions {
     fun setAccent(index: Int)
     /** Checks GitHub for a newer OpenDrive, or installs the one found. */
     fun update()
+    fun finishSetup()
 }
 
 /** Everything a screen shows. */
@@ -99,6 +100,7 @@ data class Ui(
     val targets: Map<BydTarget, String?>,
     val dataMode: io.github.opendrive.byd.Prefs.DataMode,
     val update: io.github.opendrive.byd.Updater.State = io.github.opendrive.byd.Updater.State.Idle,
+    val showSetup: Boolean = false,
 )
 
 data class Setup(
@@ -133,6 +135,7 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
             }
         }
         Banner(banner, Modifier.align(Alignment.TopCenter))
+        AnimatedVisibility(ui.showSetup, enter = fadeIn(), exit = fadeOut()) { SetupScreen(ui.setup, a) }
         AnimatedVisibility(ui.doors != null, enter = fadeIn(), exit = fadeOut()) {
             DoorAlert(ui.doors ?: emptyMap(), ui.doorArt, a)
         }

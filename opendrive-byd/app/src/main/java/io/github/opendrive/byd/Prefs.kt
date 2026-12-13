@@ -36,6 +36,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("door_alert", true)
         set(v) = sp.edit().putBoolean("door_alert", v).apply()
 
+    /** The first-launch setup screen has been seen. */
+    var setupDone: Boolean
+        get() = sp.getBoolean("setup_done", false)
+        set(v) = sp.edit().putBoolean("setup_done", v).apply()
+
     var floatX: Int
         get() = sp.getInt("float_x", 24)
         set(v) = sp.edit().putInt("float_x", v).apply()
