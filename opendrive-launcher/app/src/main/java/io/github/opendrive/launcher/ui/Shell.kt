@@ -46,7 +46,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-enum class Page { DASH, MENU, CAR, CLIMATE, PHONE, SETTINGS, THEMES, DIAG, WIFI, BLUETOOTH, SOUND }
+enum class Page { DASH, MENU, CAR, CLIMATE, PHONE, SETTINGS, THEMES, DIAG, WIFI, BLUETOOTH, SOUND, ENERGY }
 
 /** What the setup checklist found. */
 data class Setup(
@@ -165,6 +165,7 @@ private fun PageContent(page: Page, ui: Ui, a: Actions, prefs: io.github.opendri
             Page.WIFI -> WifiScreen(a)
             Page.BLUETOOTH -> BluetoothScreen(a)
             Page.SOUND -> SoundScreen(a)
+            Page.ENERGY -> EnergyScreen(ui, a)
         }
     }
 }

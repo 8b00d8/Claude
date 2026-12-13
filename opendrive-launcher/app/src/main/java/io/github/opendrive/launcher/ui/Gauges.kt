@@ -213,32 +213,30 @@ fun CarTopView(
     trunkOpen: Boolean = false,
 ) {
     val s = C.skin
-    Canvas(modifier) {
-        val w = size.height * .46f
-        val h = size.height
-        val left = (size.width - w) / 2
-        val body = carBody(w, h)
-        drawContext.canvas.save()
-        drawContext.canvas.translate(left, 0f)
-        drawPath(body, s.ink.copy(alpha = .08f))
-        drawPath(body, s.ink.copy(alpha = .45f), style = Stroke(2.dp.toPx()))
-        // glass roof
-        drawRoundRect(s.ink.copy(alpha = .12f), Offset(w * .16f, h * .30f), Size(w * .68f, h * .40f), androidx.compose.ui.geometry.CornerRadius(w * .12f))
-        // windscreen / rear screen
-        drawRoundRect(s.cool.copy(alpha = .25f), Offset(w * .14f, h * .2f), Size(w * .72f, h * .08f), androidx.compose.ui.geometry.CornerRadius(w * .06f))
-        drawRoundRect(s.cool.copy(alpha = .18f), Offset(w * .18f, h * .76f), Size(w * .64f, h * .05f), androidx.compose.ui.geometry.CornerRadius(w * .05f))
-        // four side windows: brighter = more open
-        val wins = listOf(
-            Offset(-w * .015f, h * .33f), Offset(w * .955f, h * .33f),
-            Offset(-w * .015f, h * .52f), Offset(w * .955f, h * .52f),
-        )
-        wins.forEachIndexed { i, o ->
-            val open = (windows.getOrNull(i) ?: 0) / 100f
-            drawRoundRect(lerpColor(s.ink.copy(alpha = .3f), s.acc, open), o, Size(w * .06f, h * .15f), androidx.compose.ui.geometry.CornerRadius(4f))
-            if ((doors.getOrNull(i) ?: 0) == 1) drawCircle(s.warm, 6.dp.toPx(), Offset(o.x + if (i % 2 == 0) -10.dp.toPx() else 14.dp.toPx(), o.y + h * .07f))
+    // the real car (white Seal 05 from above); open windows glow on its side glass
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxHeight()) {
+            SealTopView(
+                Modifier.fillMaxHeight(),
+                doors = List(4) { if ((doors.getOrNull(it) ?: 0) == 1) .7f else 0f },
+                trunk = if (trunkOpen) 1f else 0f,
+            )
+            Canvas(Modifier.matchParentSize()) {
+                val gx = size.width / 400f; val gy = size.height / 1000f
+                // side glass in the drawing's grid: x 42..58 (left) / 342..358 (right); front y 340..552, rear y 572..702
+                val glass = listOf(42f to 340f, 342f to 340f, 42f to 572f, 342f to 572f)
+                glass.forEachIndexed { i, (x, y) ->
+                    val open = (windows.getOrNull(i) ?: 0) / 100f
+                    if (open > 0f) {
+                        val len = (if (i < 2) 212f else 130f) * gy
+                        drawRoundRect(
+                            lerpColor(s.acc.copy(alpha = .5f), s.acc, open), Offset(x * gx, y * gy), Size(16f * gx, len * open.coerceAtLeast(.25f)),
+                            androidx.compose.ui.geometry.CornerRadius(4f),
+                        )
+                    }
+                }
+            }
         }
-        if (trunkOpen) drawRoundRect(s.warm, Offset(w * .25f, h * .955f), Size(w * .5f, h * .03f), androidx.compose.ui.geometry.CornerRadius(4f))
-        drawContext.canvas.restore()
     }
 }
 

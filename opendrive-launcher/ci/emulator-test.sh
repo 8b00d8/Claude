@@ -140,6 +140,11 @@ adb shell am start -a android.settings.WIFI_SETTINGS; shot 28-wifi-settings-repl
 adb shell dumpsys activity activities | grep -m3 -E "topResumedActivity|mResumedActivity" > "$OUT/top-after-wifi-settings.txt" || true
 adb shell am start -a android.settings.BLUETOOTH_SETTINGS; shot 29-bt-settings-replaced 5
 tap "Dashboard"
+# energy & charging, and the car page with the new car model, lights and convenience
+adb shell am start -n $PKG/.MainActivity --es page energy; shot 30-energy 4
+adb shell am start -n $PKG/.MainActivity --es page car; shot 31-car-model 4
+adb shell input swipe 1100 900 1100 300 400; shot 32-car-lights 2
+tap "Dashboard"
 
 adb logcat -d > "$OUT/logcat.txt"
 grep OpenDriveGuard "$OUT/logcat.txt" > "$OUT/guard.txt" || true

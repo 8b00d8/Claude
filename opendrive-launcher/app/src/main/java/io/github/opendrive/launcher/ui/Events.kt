@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -23,12 +24,15 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -176,37 +180,50 @@ fun DoorScreen(car: VehicleState, onClose: () -> Unit) {
 
 @Composable
 private fun DoorCar(car: VehicleState, modifier: Modifier) {
-    val s = C.skin
     val t = Ctl.openings.map { c ->
         animateFloatAsState(
             if (car[c] == 1) 1f else 0f,
             spring(dampingRatio = .55f, stiffness = Spring.StiffnessLow), label = c.name,
         ).value
     }
-    Canvas(modifier) {
-        val h = size.height * .9f
-        val w = h * .46f
-        translate((size.width - w) / 2, (size.height - h) / 2) {
-            val body = carBody(w, h)
-            drawPath(body, s.ink.copy(alpha = .08f))
-            drawPath(body, s.ink.copy(alpha = .5f), style = Stroke(2.dp.toPx()))
-            drawRoundRect(s.ink.copy(alpha = .12f), Offset(w * .16f, h * .30f), Size(w * .68f, h * .40f), CornerRadius(w * .12f))
-            drawRoundRect(s.cool.copy(alpha = .28f), Offset(w * .14f, h * .2f), Size(w * .72f, h * .08f), CornerRadius(w * .06f))
-            drawRoundRect(s.cool.copy(alpha = .2f), Offset(w * .18f, h * .76f), Size(w * .64f, h * .05f), CornerRadius(w * .05f))
-            // bonnet and boot light up
-            drawRoundRect(s.warm.copy(alpha = .55f * t[5]), Offset(w * .12f, h * .03f), Size(w * .76f, h * .15f), CornerRadius(w * .1f))
-            drawRoundRect(s.warm.copy(alpha = .55f * t[4]), Offset(w * .14f, h * .83f), Size(w * .72f, h * .14f), CornerRadius(w * .1f))
-            // doors swing out from their front hinge
-            val len = h * .18f
-            val hinges = listOf(Offset(0f, h * .31f) to -1f, Offset(w, h * .31f) to 1f, Offset(0f, h * .51f) to -1f, Offset(w, h * .51f) to 1f)
-            hinges.forEachIndexed { i, (p, side) ->
-                val a = Math.toRadians(60.0 * t[i])
-                val end = Offset(p.x + side * len * sin(a).toFloat(), p.y + len * cos(a).toFloat())
-                if (t[i] > .02f) drawCircle(s.warm.copy(alpha = .15f * t[i]), len, p, style = Stroke(1.5.dp.toPx()))
-                drawLine(Color.Black.copy(alpha = .25f), p, end, 9.dp.toPx(), StrokeCap.Round)
-                drawLine(lerp(s.ink.copy(alpha = .55f), s.warm, t[i]), p, end, 6.dp.toPx(), StrokeCap.Round)
-            }
+    // openings order: DOOR_FL, DOOR_FR, DOOR_RL, DOOR_RR, TRUNK, HOOD
+    Box(modifier, contentAlignment = Alignment.Center) {
+        SealTopView(
+            Modifier.fillMaxHeight(.94f),
+            doors = listOf(t[0], t[1], t[2], t[3]), trunk = t[4], hood = t[5], tone = C.skin.warm,
+        )
+    }
+}
+
+/**
+ * The white BYD Seal 05 seen from above (drawings in res/drawable/car_*.xml, made by tools/carmodel.py).
+ * [doors] = front left, front right, rear left, rear right, each 0 (shut) .. 1 (open 60°).
+ */
+@Composable
+fun SealTopView(modifier: Modifier, doors: List<Float> = listOf(0f, 0f, 0f, 0f), trunk: Float = 0f, hood: Float = 0f, tone: Color = C.skin.warm) {
+    // hinge points in the drawing's 400 x 1000 grid
+    val parts = listOf(
+        Triple(R.drawable.car_door_fl, Offset(21f, 330f), 1f),
+        Triple(R.drawable.car_door_fr, Offset(379f, 330f), -1f),
+        Triple(R.drawable.car_door_rl, Offset(24f, 562f), 1f),
+        Triple(R.drawable.car_door_rr, Offset(376f, 562f), -1f),
+    )
+    Box(modifier.aspectRatio(.4f).drawBehind {
+        // soft shadow under the car
+        drawRoundRect(Color.Black.copy(alpha = .28f), Offset(size.width * .02f, size.height * .015f), Size(size.width * .96f, size.height * .985f), CornerRadius(size.width * .3f))
+    }) {
+        Image(painterResource(R.drawable.car_body), null, Modifier.fillMaxSize())
+        parts.forEachIndexed { i, (res, hinge, dir) ->
+            Image(
+                painterResource(res), null,
+                Modifier.fillMaxSize().graphicsLayer {
+                    transformOrigin = TransformOrigin(hinge.x / 400f, hinge.y / 1000f)
+                    rotationZ = dir * 60f * doors[i]
+                },
+            )
         }
+        if (hood > .01f) Image(painterResource(R.drawable.car_hood), null, Modifier.fillMaxSize().alpha(.6f * hood), colorFilter = ColorFilter.tint(tone))
+        if (trunk > .01f) Image(painterResource(R.drawable.car_trunk), null, Modifier.fillMaxSize().alpha(.6f * trunk), colorFilter = ColorFilter.tint(tone))
     }
 }
 
@@ -254,7 +271,7 @@ fun ReverseScreen(car: VehicleState, cam: CamUi, a: Actions, onClose: () -> Unit
         // parking sensors, when the car reports them
         val radars = Ctl.radars.map { car[it] }
         if (radars.any { it != null }) {
-            Panel(Modifier.align(Alignment.TopEnd).systemBarsPadding().padding(20.dp).size(280.dp, 230.dp), padding = 16.dp) {
+            Panel(Modifier.align(Alignment.TopEnd).systemBarsPadding().padding(20.dp).size(260.dp, 340.dp), padding = 16.dp) {
                 Column {
                     Label(stringResource(R.string.rev_sensors))
                     Sensors(radars, Modifier.weight(1f).fillMaxWidth())
@@ -319,22 +336,22 @@ private fun sensorColor(cm: Int?, s: Skin): Color = when {
 @Composable
 private fun Sensors(values: List<Int?>, modifier: Modifier) {
     val s = C.skin
-    Canvas(modifier) {
-        val cx = size.width / 2
-        val carW = size.width * .36f
-        // the rear of the car, at the top
-        drawRoundRect(s.ink.copy(alpha = .25f), Offset(cx - carW / 2, -carW * .4f), Size(carW, carW * .7f), CornerRadius(carW * .2f))
-        val c = Offset(cx, carW * .1f)
-        for (ring in 0..2) {
-            val r = size.height * (.42f + ring * .2f)
-            values.forEachIndexed { i, v ->
-                val start = 150f - i * 30f - 28f
-                drawArc(
-                    sensorColor(v, s).copy(alpha = if (ring == 0) 1f else .55f - ring * .15f),
-                    startAngle = start, sweepAngle = 26f, useCenter = false,
-                    topLeft = Offset(c.x - r, c.y - r), size = Size(r * 2, r * 2),
-                    style = Stroke(10.dp.toPx() - ring * 2.dp.toPx(), cap = StrokeCap.Round),
-                )
+    BoxWithConstraints(modifier) {
+        val carH = maxHeight * .52f
+        SealTopView(Modifier.align(Alignment.TopCenter).height(carH))
+        Canvas(Modifier.fillMaxSize()) {
+            val c = Offset(size.width / 2, carH.toPx() * .97f)
+            for (ring in 0..2) {
+                val r = carH.toPx() * (.16f + ring * .14f)
+                values.forEachIndexed { i, v ->
+                    val start = 150f - i * 30f - 28f
+                    drawArc(
+                        sensorColor(v, s).copy(alpha = if (ring == 0) 1f else .55f - ring * .15f),
+                        startAngle = start, sweepAngle = 26f, useCenter = false,
+                        topLeft = Offset(c.x - r, c.y - r), size = Size(r * 2, r * 2),
+                        style = Stroke(9.dp.toPx() - ring * 2.dp.toPx(), cap = StrokeCap.Round),
+                    )
+                }
             }
         }
     }

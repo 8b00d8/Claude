@@ -116,6 +116,7 @@ class MainActivity : ComponentActivity(), Actions {
                 BackHandler(enabled = page != Page.DASH) {
                     page = when (page) {
                         Page.THEMES, Page.DIAG, Page.WIFI, Page.BLUETOOTH, Page.SOUND -> Page.SETTINGS
+                        Page.ENERGY -> Page.CAR
                         else -> Page.DASH
                     }
                 }
@@ -139,6 +140,10 @@ class MainActivity : ComponentActivity(), Actions {
             PAGE_BLUETOOTH -> page = Page.BLUETOOTH
             PAGE_SOUND -> page = Page.SOUND
             PAGE_SETTINGS -> page = Page.SETTINGS
+            PAGE_PHONE -> page = Page.PHONE
+            PAGE_CLIMATE -> page = Page.CLIMATE
+            PAGE_ENERGY -> page = Page.ENERGY
+            PAGE_CAR -> page = Page.CAR
             else -> if (i?.hasCategory(Intent.CATEGORY_HOME) == true) page = Page.DASH
         }
         if (i?.getBooleanExtra(EXTRA_WELCOME, false) == true && vm.prefs.welcome) welcome = true
@@ -320,6 +325,10 @@ class MainActivity : ComponentActivity(), Actions {
         const val PAGE_BLUETOOTH = "bluetooth"
         const val PAGE_SOUND = "sound"
         const val PAGE_SETTINGS = "settings"
+        const val PAGE_PHONE = "phone"
+        const val PAGE_CLIMATE = "climate"
+        const val PAGE_ENERGY = "energy"
+        const val PAGE_CAR = "car"
         const val EXTRA_WELCOME = "welcome"
 
         /** Brings OpenDrive to the front on the given page (from the home button, boot, wake-up). */

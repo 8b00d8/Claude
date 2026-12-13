@@ -40,6 +40,7 @@ fun MainMenu(ui: Ui, a: Actions) {
         Triple(Ic.Dashboard, R.string.dashboard, Page.DASH),
         Triple(Ic.Car, R.string.car, Page.CAR),
         Triple(Ic.Climate, R.string.climate, Page.CLIMATE),
+        Triple(Ic.Battery, R.string.energy, Page.ENERGY),
         Triple(Ic.Phone, R.string.phone, Page.PHONE),
         Triple(Ic.Wifi, R.string.wifi, Page.WIFI),
         Triple(Ic.Bluetooth, R.string.bluetooth, Page.BLUETOOTH),

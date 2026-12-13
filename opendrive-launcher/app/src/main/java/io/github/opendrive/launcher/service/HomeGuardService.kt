@@ -46,7 +46,11 @@ class HomeGuardService : AccessibilityService() {
                 }
                 settingsPage(event.className?.toString().orEmpty())
             }
-            else -> return
+            else -> carAppPage(pkg)?.takeIf {
+                prefs.replaceSettings && System.currentTimeMillis() >= prefs.allowSystemUntil &&
+                    // never cover a ringing or active call, or a call screen: the driver must be able to answer and hang up
+                    !inCall() && "call" !in event.className?.toString().orEmpty().lowercase()
+            } ?: return
         }
         val now = SystemClock.elapsedRealtime()
         if (now - last < 800) return
@@ -55,6 +59,11 @@ class HomeGuardService : AccessibilityService() {
         MainActivity.open(this, target)
     }
 
+    private fun inCall(): Boolean = runCatching {
+        val m = getSystemService(android.media.AudioManager::class.java).mode
+        m == android.media.AudioManager.MODE_RINGTONE || m == android.media.AudioManager.MODE_IN_CALL || m == android.media.AudioManager.MODE_IN_COMMUNICATION
+    }.getOrDefault(true)
+
     override fun onInterrupt() {}
 
     companion object {
@@ -62,6 +71,23 @@ class HomeGuardService : AccessibilityService() {
         fun isSettingsApp(pkg: String): Boolean {
             val p = pkg.lowercase()
             return p == "com.android.settings" || p.endsWith(".settings") || (p.contains("setting") && !p.contains("provider"))
+        }
+
+        /**
+         * The car's own phone, climate and energy apps open OpenDrive's page instead. Names vary by
+         * firmware, so they are matched loosely. The car's camera app is left alone on purpose: if
+         * OpenDrive cannot get the camera picture, taking it over would leave the driver without one.
+         */
+        fun carAppPage(pkg: String): String? {
+            val p = pkg.lowercase()
+            if (p.startsWith("io.github.opendrive") || p == "com.android.phone" || p == "com.android.server.telecom") return null
+            return when {
+                "btphone" in p || "bluetoothphone" in p || p.endsWith(".dialer") || p.endsWith(".phone") || "contacts" in p -> MainActivity.PAGE_PHONE
+                "hvac" in p || "aircondition" in p || "climate" in p || p.endsWith(".ac") || ".ac." in p -> MainActivity.PAGE_CLIMATE
+                "energy" in p || "charging" in p -> MainActivity.PAGE_ENERGY
+                "vehicle" in p && "setting" !in p -> MainActivity.PAGE_CAR
+                else -> null
+            }
         }
 
         /** Which OpenDrive page matches the settings screen that was opened. */

@@ -100,6 +100,15 @@ val SPECS: Map<Ctl, Spec> = mapOf(
     Ctl.CONSUMPTION to Spec(listOf(STATISTIC), keys = listOf(listOf("elec", "con"), listOf("consumption")), prefer = listOf("average", "hundred", "100")),
     Ctl.CHARGING to Spec(listOf(CHARGING), keys = listOf(listOf("charging", "state"), listOf("charge", "state"), listOf("charging", "status"))),
     Ctl.CHARGE_POWER to Spec(listOf(CHARGING), keys = listOf(listOf("charging", "power"), listOf("charge", "power"))),
+    Ctl.CHARGE_LIMIT to Spec(listOf(CHARGING, ENERGY, SETTING), keys = listOf(listOf("soc", "target"), listOf("charge", "target"), listOf("charging", "limit"), listOf("charge", "limit"), listOf("soc", "limit"))),
+    Ctl.DISCHARGE to Spec(listOf(CHARGING, ENERGY), keys = listOf(listOf("discharge"), listOf("vtol"), listOf("v2l"))),
+    Ctl.CHARGE_PORT to Spec(listOf(CHARGING, BODYWORK), keys = listOf(listOf("charge", "port"), listOf("charging", "port"), listOf("charge", "cover"), listOf("charging", "cap"))),
+    Ctl.AMBIENT to Spec(listOf(LIGHT, SETTING), keys = listOf(listOf("ambient", "switch"), listOf("atmosphere", "switch"), listOf("ambient"), listOf("atmosphere")), prefer = listOf("switch", "state", "onoff")),
+    Ctl.AMBIENT_LEVEL to Spec(listOf(LIGHT, SETTING), keys = listOf(listOf("ambient", "bright"), listOf("atmosphere", "bright"), listOf("ambient", "level"), listOf("atmosphere", "level"))),
+    Ctl.AMBIENT_COLOR to Spec(listOf(LIGHT, SETTING), keys = listOf(listOf("ambient", "color"), listOf("atmosphere", "color"), listOf("ambient", "colour"))),
+    Ctl.FOLLOW_HOME to Spec(listOf(LIGHT, SETTING), keys = listOf(listOf("follow", "home"), listOf("home", "light"), listOf("light", "delay"))),
+    Ctl.MIRROR_AUTO_FOLD to Spec(listOf(BODYWORK, SETTING), keys = listOf(listOf("mirror", "auto", "fold"), listOf("auto", "fold"), listOf("lock", "fold"))),
+    Ctl.AUTO_LOCK to Spec(listOf(DOORLOCK, SETTING, BODYWORK), keys = listOf(listOf("speed", "lock"), listOf("auto", "lock"), listOf("drive", "lock"))),
     Ctl.ENGINE_RPM to Spec(listOf(ENGINE), get = listOf("getEngineSpeed"), keys = listOf(listOf("engine", "speed"), listOf("rpm"))),
 )
 

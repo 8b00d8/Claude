@@ -67,6 +67,15 @@ enum class Ctl(val max: Int, val moving: Boolean = true, val readOnly: Boolean =
     ENGINE_RPM(9000, readOnly = true),
     /** Rear parking sensors, left to right: distance in cm (0 = nothing detected). */
     RADAR_RL(255, readOnly = true), RADAR_RML(255, readOnly = true), RADAR_RMR(255, readOnly = true), RADAR_RR(255, readOnly = true),
+    // energy & charging
+    CHARGE_LIMIT(100), // % the battery charges to
+    DISCHARGE(1, moving = false), // power devices from the car (V2L)
+    CHARGE_PORT(1, moving = false), // charging flap open
+    // lights & convenience (safety systems such as emergency braking are deliberately not here)
+    AMBIENT(1), AMBIENT_LEVEL(10), AMBIENT_COLOR(7),
+    FOLLOW_HOME(1), // headlights stay on for a while after locking
+    MIRROR_AUTO_FOLD(1), // fold the mirrors when locking
+    AUTO_LOCK(1), // lock the doors when driving off
     ;
 
     companion object {

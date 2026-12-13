@@ -3,6 +3,7 @@ package io.github.opendrive.launcher.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,10 +38,22 @@ fun CarScreen(ui: Ui, a: Actions) {
             left = {
                 WindowsPanel(car, a)
                 DrivingPanel(car, a)
+                Panel(Modifier.fillMaxWidth(), onClick = { a.go(Page.ENERGY) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Ic.Battery, null, tint = C.Accent)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.energy), style = MaterialTheme.typography.titleMedium, color = C.Text)
+                            Label(stringResource(R.string.energy_sub))
+                        }
+                        Icon(Ic.Chevron, null, tint = C.Dim)
+                    }
+                }
             },
             right = {
                 DoorsPanel(car, a)
                 ComfortPanel(car, a)
+                LightsPanel(car, a)
                 StatusPanel(car, a)
             },
         )

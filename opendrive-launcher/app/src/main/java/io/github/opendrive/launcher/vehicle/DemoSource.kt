@@ -26,6 +26,9 @@ class DemoSource : VehicleSource {
         put(Ctl.ENERGY_MODE, 0); put(Ctl.DRIVE_MODE, 1); put(Ctl.REGEN, 0)
         put(Ctl.HEADLIGHTS, 0); put(Ctl.INSIDE_TEMP, 24); put(Ctl.VOLTAGE_12V, 14)
         put(Ctl.CONSUMPTION, 138); put(Ctl.CHARGING, 0); put(Ctl.CHARGE_POWER, 0); put(Ctl.ENGINE_RPM, 0)
+        put(Ctl.CHARGE_LIMIT, 90); put(Ctl.DISCHARGE, 0); put(Ctl.CHARGE_PORT, 0)
+        put(Ctl.AMBIENT, 1); put(Ctl.AMBIENT_LEVEL, 6); put(Ctl.AMBIENT_COLOR, 2)
+        put(Ctl.FOLLOW_HOME, 1); put(Ctl.MIRROR_AUTO_FOLD, 1); put(Ctl.AUTO_LOCK, 1)
     }
 
     override fun set(ctl: Ctl, value: Int): Boolean {

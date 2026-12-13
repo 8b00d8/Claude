@@ -230,8 +230,8 @@
     <string name="password">Password</string>
     <string name="recents">Recents</string>
     <string name="refresh">Refresh</string>
-    <string name="replace_settings">Use OpenDrive\'s settings</string>
-    <string name="replace_settings_desc">When the car\'s settings app opens, show OpenDrive\'s own Wi-Fi, Bluetooth, sound and settings pages instead.</string>
+    <string name="replace_settings">Use OpenDrive instead of the car\'s apps</string>
+    <string name="replace_settings_desc">When the car\'s own settings, phone, climate or energy apps open, show OpenDrive\'s page instead (never during a call).</string>
     <string name="saved">Saved</string>
     <string name="search_contacts">Search contacts</string>
     <string name="searching">Searching…</string>
@@ -249,4 +249,19 @@
     <string name="wifi_sub">Networks and hotspots</string>
     <string name="wifi_toggle_note">Android only lets the car\'s system switch Wi-Fi on or off on this version.</string>
     <string name="wifi_connected_hidden">Wi-Fi network</string>
+    <string name="energy">Energy &amp; charging</string>
+    <string name="energy_sub">Battery, fuel, charge limit and powering devices</string>
+    <string name="ev_range">Electric range</string>
+    <string name="charging_now">Charging · %1$d kW</string>
+    <string name="not_charging">Not charging</string>
+    <string name="charge_limit">Charge up to</string>
+    <string name="charge_port">Charging flap</string>
+    <string name="discharge">Power devices (V2L)</string>
+    <string name="discharge_desc">Lets the car power a kettle, laptop or camping gear from its battery through the discharge adapter.</string>
+    <string name="lights_convenience">Lights &amp; convenience</string>
+    <string name="ambient">Ambient light</string>
+    <string name="follow_home">Follow-me-home lights</string>
+    <string name="ambient_brightness">Ambient brightness</string>
+    <string name="mirror_auto_fold">Fold mirrors on lock</string>
+    <string name="auto_lock">Lock when driving off</string>
 </resources>

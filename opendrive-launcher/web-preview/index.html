@@ -211,8 +211,8 @@ svg.f{fill:currentColor;stroke:none}
 #wPills .pill{font-size:18px;padding:8px 16px}
 #door{background:rgba(0,0,0,.45)}
 #door .panel{width:860px;height:470px;display:flex;align-items:center;gap:30px;padding:30px}
-#door svg{height:100%;flex:none;overflow:visible}
-#door .dl{transition:transform .8s cubic-bezier(.3,1.5,.5,1),stroke .4s;transform-box:view-box}
+#door svg{flex:none;overflow:visible}#doorCar{height:100%}
+#door .dl{transition:transform .8s cubic-bezier(.3,1.5,.5,1);transform-box:view-box}
 #door .dz{transition:opacity .5s}
 #door h2{font-size:36px;font-weight:600;margin:10px 0 14px}
 .caps #door h2{text-transform:uppercase;letter-spacing:1.5px}
@@ -228,7 +228,7 @@ svg.f{fill:currentColor;stroke:none}
 #rev .rchip{left:24px;top:24px;display:flex;align-items:center;gap:16px;padding:14px 22px 14px 14px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:rgba(10,10,14,.55)}
 #rev .rbadge{width:58px;height:58px;border-radius:calc(var(--r)*.5);background:var(--acc);color:var(--on);display:grid;place-items:center;font-size:30px;font-weight:700}
 #rev .rsens{right:24px;top:24px;width:290px;padding:16px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:rgba(10,10,14,.55)}
-#rev .rsens svg{width:100%;height:150px;display:block}
+#rev .rsens svg{width:100%;height:230px;display:block}
 #rev .rdist{font-size:30px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
 #rev .rclose{position:absolute;right:28px;bottom:96px;width:66px;height:66px}
 #rev .rchip b,#rev .rsens,#rev .rchip .lbl{color:#fff}
@@ -277,17 +277,18 @@ svg.f{fill:currentColor;stroke:none}
   <div id="appview"><div class="bar" id="appName"></div><div class="body" id="appBody"></div><div id="fab" aria-label="Home"></div></div>
   <div id="welcome" class="ov" data-a="welcome-skip"><div class="wrow"><div class="panel wg"><div class="gauge" id="wGauge"></div></div>
     <div class="col"><span class="lbl" id="wHello" style="font-size:18px"></span><div class="wname">OpenDrive</div><div class="wready" data-t="ready"></div><div class="row" id="wPills"></div></div></div></div>
-  <div id="door" class="ov"><div class="panel"><svg id="doorCar" viewBox="-55 -10 230 270"></svg>
+  <div id="door" class="ov"><div class="panel"><svg id="doorCar" viewBox="-190 -20 780 1040"></svg>
     <div class="col grow"><span id="doorIcon" style="color:var(--warm)"></span><h2 data-t="doorOpen"></h2><ul id="doorList"></ul><div><span class="bigbtn" data-a="door-close" data-t="close"></span></div></div></div></div>
   <div id="rev" class="ov"><canvas id="revCam" width="1280" height="720"></canvas>
     <div class="panel rchip"><div class="rbadge">R</div><div class="col"><b style="font-size:20px" data-t="revTitle"></b><span class="lbl" data-t="revCheck"></span></div></div>
-    <div class="panel rsens"><span class="lbl" data-t="sensors"></span><svg id="revSens" viewBox="0 0 260 150"></svg><div class="rdist" id="revDist"></div></div>
+    <div class="panel rsens"><span class="lbl" data-t="sensors"></span><svg id="revSens" viewBox="0 0 260 230"></svg><div class="rdist" id="revDist"></div></div>
     <button class="btn rclose" data-a="rev-close" aria-label="Close"></button></div>
   <div id="bar"><button data-k="grid" aria-label="All themes">☷</button><button data-k="prev" aria-label="Previous theme">‹</button><span id="barName"></span><button data-k="next" aria-label="Next theme">›</button><button data-k="play" aria-label="Tour">▶</button><span class="sep"></span><button data-k="door" aria-label="Open a door"></button><button data-k="rev" aria-label="Reverse">R</button></div>
   <div id="toast"></div>
 </div></div>
 <div id="gallery"><header><h1>OpenDrive</h1><p id="gSub"></p><div class="gbtns"><button class="main" id="gTour"></button></div></header>
 <h2 id="gH1"></h2><div class="gg" id="ggApple"></div><h2 id="gH2"></h2><div class="gg" id="ggUnique"></div><footer id="gFoot"></footer></div>
+<script src="car.svg.js"></script>
 <script>
 const SKINS = [{"id":"glass-dark","name":"Liquid Glass Dark","apple":1,"light":0,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#0b1a3a","#3a1c71","#0f5c63","#6b2f8f"],"bg":"#05070d","panel":"#1c1c2459","line":"#ffffff38","ink":"#ffffff","dim":"#ebebf599","acc":"#0a84ff","on":"#ffffff","warm":"#ff453a","cool":"#64d2ff","ok":"#30d158"},{"id":"glass-light","name":"Liquid Glass Light","apple":1,"light":1,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#a8c8ff","#ffc8e4","#c9f2e1","#fff0b3"],"bg":"#eef1f8","panel":"#ffffff70","line":"#ffffffb0","ink":"#1c1c1e","dim":"#3c3c43a0","acc":"#007aff","on":"#ffffff","warm":"#ff3b30","cool":"#32ade6","ok":"#34c759"},{"id":"clear","name":"Clear Glass","apple":1,"light":0,"style":"clear","corner":30,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":2,"border":1,"wall":"mesh","wc":["#ff6b3d","#ff2e93","#6a3dff","#00c2ff"],"bg":"#1a0a2e","panel":"#ffffff12","line":"#ffffff66","ink":"#ffffff","dim":"#ffffffc0","acc":"#ffffff","on":"#111111","warm":"#ff453a","cool":"#64d2ff","ok":"#30d158"},{"id":"tinted","name":"Tinted Glass","apple":1,"light":0,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#0d2b45","#1f6f8b","#0b3d2e","#2c1a4d"],"bg":"#06121c","panel":"#0a84ff30","line":"#8fc7ff52","ink":"#ffffff","dim":"#d6e6ffa6","acc":"#64d2ff","on":"#00182a","warm":"#ff453a","cool":"#64d2ff","ok":"#30d158"},{"id":"sunset-glass","name":"Sunset Glass","apple":1,"light":0,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#ff7e3d","#c2185b","#4a148c","#ffb74d"],"bg":"#1a0710","panel":"#2a0f1a4a","line":"#ffd2b852","ink":"#ffffff","dim":"#ffe6dcb8","acc":"#ff9f0a","on":"#1a0a00","warm":"#ff453a","cool":"#64d2ff","ok":"#30d158"},{"id":"ocean-glass","name":"Ocean Glass","apple":1,"light":0,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#003b5c","#00838f","#1a237e","#26c6da"],"bg":"#02141c","panel":"#00222e4a","line":"#b2ebf252","ink":"#ffffff","dim":"#d8f6ffb3","acc":"#5ac8fa","on":"#00202c","warm":"#ff453a","cool":"#5ac8fa","ok":"#30d158"},{"id":"graphite-glass","name":"Graphite Glass","apple":1,"light":0,"style":"glass","corner":26,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#2b2b30","#55555f","#17171a","#7a7a86"],"bg":"#0e0e10","panel":"#1c1c1e66","line":"#ffffff2e","ink":"#f5f5f7","dim":"#ebebf599","acc":"#ff9f0a","on":"#000000","warm":"#ff453a","cool":"#64d2ff","ok":"#30d158"},{"id":"starlight-glass","name":"Starlight Glass","apple":1,"light":1,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#f7e7ce","#e3cba8","#fff6e9","#d4b996"],"bg":"#f4ede2","panel":"#fffaf27a","line":"#ffffffb8","ink":"#2b2620","dim":"#2b2620a0","acc":"#b07d3a","on":"#ffffff","warm":"#c8553d","cool":"#3d84a8","ok":"#3a9a4a"},{"id":"lavender-glass","name":"Lavender Glass","apple":1,"light":1,"style":"glass","corner":30,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#c7b8ff","#ffc6e8","#b8e1ff","#e8d9ff"],"bg":"#f1eefc","panel":"#ffffff66","line":"#ffffffaa","ink":"#241a3d","dim":"#241a3da0","acc":"#7c5cff","on":"#ffffff","warm":"#ec5b7a","cool":"#3fa7e0","ok":"#34c759"},{"id":"midnight-glass","name":"Midnight Glass","apple":1,"light":0,"style":"glass","corner":28,"cut":0,"font":"sans","gauge":"arc","caps":0,"glow":0,"border":1,"wall":"mesh","wc":["#050b24","#1b2a6b","#0b1440","#3a2a7a"],"bg":"#03061a","panel":"#0b10264a","line":"#aab8ff38","ink":"#ffffff","dim":"#d0d8ffa6","acc":"#6ea8ff","on":"#06101f","warm":"#ff6b6b","cool":"#6ea8ff","ok":"#4cd98a"},{"id":"synthwave","name":"Synthwave","apple":0,"light":0,"style":"outline","corner":6,"cut":0,"font":"sans","gauge":"segment","caps":1,"glow":1,"border":1.5,"wall":"synth","wc":["#140024","#2b0a4a","#ff2bd6","#00e5ff"],"bg":"#0d0019","panel":"#1a0633b8","line":"#ff2bd6","ink":"#fdf0ff","dim":"#c99be0","acc":"#00e5ff","on":"#001018","warm":"#ff2bd6","cool":"#00e5ff","ok":"#7dff7a"},{"id":"carbon","name":"Carbon Racing","apple":0,"light":0,"style":"solid","corner":12,"cut":1,"font":"sans","gauge":"needle","caps":1,"glow":0,"border":1,"wall":"carbon","wc":["#0b0b0b","#1c1c1c"],"bg":"#0b0b0b","panel":"#141414eb","line":"#ff2d2d66","ink":"#ffffff","dim":"#9c9c9c","acc":"#ff2d2d","on":"#ffffff","warm":"#ff2d2d","cool":"#4fc3f7","ok":"#2ee66b"},{"id":"luxe","name":"Grand Tourer","apple":0,"light":0,"style":"solid","corner":18,"cut":0,"font":"serif","gauge":"needle","caps":0,"glow":0,"border":1,"wall":"vignette","wc":["#1a2238","#0a0f1c"],"bg":"#0a0f1c","panel":"#141b2ee8","line":"#c9a96e66","ink":"#f4ecdf","dim":"#b3a68c","acc":"#c9a96e","on":"#1a1206","warm":"#e07a5f","cool":"#8fb8de","ok":"#9cc59a"},{"id":"terminal","name":"Terminal","apple":0,"light":0,"style":"outline","corner":0,"cut":0,"font":"mono","gauge":"digital","caps":1,"glow":1,"border":1,"wall":"scan","wc":["#020802","#041204"],"bg":"#020802","panel":"#03100580","line":"#33ff6680","ink":"#7dff9a","dim":"#3fa858","acc":"#33ff66","on":"#001a06","warm":"#ffb000","cool":"#33ffcc","ok":"#33ff66"},{"id":"paper","name":"Paper","apple":0,"light":1,"style":"outline","corner":4,"cut":0,"font":"serif","gauge":"digital","caps":0,"glow":0,"border":2,"wall":"paper","wc":["#f3efe6","#e6dfcf"],"bg":"#f3efe6","panel":"#fbf8f1","line":"#1a1a1a","ink":"#111111","dim":"#5c5850","acc":"#111111","on":"#f3efe6","warm":"#b3261e","cool":"#1d4e89","ok":"#2e6b30"},{"id":"aurora","name":"Aurora","apple":0,"light":0,"style":"solid","corner":36,"cut":0,"font":"sans","gauge":"ring","caps":0,"glow":0,"border":1,"wall":"aurora","wc":["#04060f","#00ffa3","#7b2ff7","#00b3ff"],"bg":"#04060f","panel":"#0b0f1fb0","line":"#ffffff1c","ink":"#eefcff","dim":"#9fb7c9","acc":"#00ffa3","on":"#00140c","warm":"#ff6ec7","cool":"#00b3ff","ok":"#00ffa3"},{"id":"lcd","name":"Retro LCD","apple":0,"light":0,"style":"solid","corner":8,"cut":0,"font":"mono","gauge":"segment","caps":1,"glow":1,"border":1,"wall":"dots","wc":["#120b02","#221705"],"bg":"#120b02","panel":"#1a1205e8","line":"#ffb00047","ink":"#ffb000","dim":"#a06e00","acc":"#ffb000","on":"#1a1000","warm":"#ff5a1f","cool":"#ffd36b","ok":"#ffb000"},{"id":"hud","name":"Cyber HUD","apple":0,"light":0,"style":"hud","corner":16,"cut":1,"font":"mono","gauge":"digital","caps":1,"glow":1,"border":1,"wall":"hex","wc":["#03141a","#06262e"],"bg":"#03141a","panel":"#0421299c","line":"#00e5ff7a","ink":"#d9fbff","dim":"#5fb3c4","acc":"#00e5ff","on":"#00161c","warm":"#ff3d6e","cool":"#00e5ff","ok":"#3dffb5"},{"id":"pop","name":"Candy Pop","apple":0,"light":1,"style":"brutal","corner":18,"cut":0,"font":"sans","gauge":"ring","caps":0,"glow":0,"border":3,"wall":"confetti","wc":["#fff3b0","#ff7ac6","#5ad1ff","#7dff9a"],"bg":"#fff3b0","panel":"#ffffff","line":"#111111","ink":"#111111","dim":"#4a4a4a","acc":"#ff3ea5","on":"#ffffff","warm":"#ff4d4d","cool":"#2f9bff","ok":"#1fbf5b"},{"id":"evergreen","name":"Evergreen","apple":0,"light":0,"style":"solid","corner":28,"cut":0,"font":"serif","gauge":"ring","caps":0,"glow":0,"border":1,"wall":"topo","wc":["#0b1a12","#13301f","#2e5e3e"],"bg":"#0b1a12","panel":"#10241ad9","line":"#a8d5a038","ink":"#eef7ea","dim":"#9fbca3","acc":"#9be07a","on":"#0b1a0f","warm":"#f2a65a","cool":"#7cc8d8","ok":"#9be07a"}];
 
@@ -597,10 +598,9 @@ function renderMenu(){
     ${q?"":`<span class="lbl" style="grid-column:1/-1;padding-top:6px" data-t="allApps"></span>`}
     ${APPS.filter(a=>a[0].toLowerCase().includes(q)).map(a=>`<div class="app-i" data-a="app:${a[0]}" data-long="pin:${a[0]}" aria-label="${a[0]}">${appIco(a,76)}<span>${a[0]}${dock.includes(a[0])?" ★":""}</span></div>`).join("")}</div></div></div>`;
   const inp=qs("#q");inp.oninput=()=>{window._q=inp.value;const pos=inp.selectionStart;renderPage("menu");const n=qs("#q");n.focus();n.setSelectionRange(pos,pos)}}
-function carTop(){const v=car.v;const w=(k,x,y)=>`<rect x="${x}" y="${y}" width="7" height="38" rx="3" fill="${v[k]>0?"var(--acc)":rgba(cur.ink,.3)}" opacity="${.4+.6*(v[k]/100)}"/>`;
-  return`<svg viewBox="0 0 120 250" style="width:110px;height:230px;flex:none"><path d="M60 4C100 4 112 18 112 52v158c0 30-16 36-52 36S8 240 8 210V52C8 18 20 4 60 4z" fill="${rgba(cur.ink,.08)}" stroke="${rgba(cur.ink,.45)}" stroke-width="2"/>
-  <rect x="24" y="78" width="72" height="98" rx="12" fill="${rgba(cur.ink,.12)}"/><rect x="22" y="52" width="76" height="20" rx="7" fill="${rgba(cur.cool,.25)}"/><rect x="26" y="192" width="68" height="13" rx="6" fill="${rgba(cur.cool,.18)}"/>
-  ${w("WINDOW_FL",3,84)}${w("WINDOW_FR",110,84)}${w("WINDOW_RL",3,132)}${w("WINDOW_RR",110,132)}${v.TRUNK?`<rect x="34" y="238" width="52" height="7" rx="3" fill="var(--warm)"/>`:""}</svg>`}
+function carTop(){const v=car.v,win=[["WINDOW_FL",42,340,212],["WINDOW_FR",342,340,212],["WINDOW_RL",42,572,130],["WINDOW_RR",342,572,130]];
+  return`<svg viewBox="-120 -10 640 1020" style="width:150px;height:240px;flex:none;overflow:visible">${sealSvg("ct",{doors:["DOOR_FL","DOOR_FR","DOOR_RL","DOOR_RR"].map(k=>v[k]?.7:0),trunk:v.TRUNK,tone:"var(--warm)"})}
+  ${win.map(([k,x,y,l])=>v[k]>0?`<rect x="${x}" y="${y}" width="16" height="${l*Math.max(.25,v[k]/100)}" rx="4" fill="var(--acc)"/>`:"").join("")}</svg>`}
 function renderCar(){
   const v=car.v,locked=v.LOCK===1,names=["fl","fr","rl","rr"];
   const allSel=WIN.every(k=>v[k]===0)?0:WIN.every(k=>v[k]>0&&v[k]<=30)?1:WIN.every(k=>v[k]===100)?2:-1;
@@ -842,30 +842,30 @@ function showWelcome(){
 function hideWelcome(){const w=qs("#welcome");if(!w.classList.contains("show"))return;clearTimeout(wTimer);cancelAnimationFrame(wRaf);w.classList.add("out");
   setTimeout(()=>{w.classList.remove("show","out");stage.classList.remove("welcoming");glassAll()},430)}
 
+/* the white BYD Seal 05 from above (car.svg.js, made by tools/carmodel.py); doors swing from their hinges */
+function sealSvg(pre,o={}){const dr=o.doors||[0,0,0,0],ks=["door_fl","door_fr","door_rl","door_rr"],ids=["DOOR_FL","DOOR_FR","DOOR_RL","DOOR_RR"];
+  return`<svg x="0" y="0" width="400" height="1000" viewBox="0 0 400 1000" overflow="visible">`+CAR.defs+`<rect x="10" y="14" width="380" height="984" rx="120" fill="rgba(0,0,0,.28)"/>`+CAR.body+ks.map((k,i)=>{const [hx,hy]=CAR_HINGES[k];
+    return`<g class="dl" id="${pre}-${ids[i]}" style="transform-origin:${hx}px ${hy}px;transform:rotate(${(i%2?-1:1)*58*dr[i]}deg)">${CAR[k]}</g>`}).join("")+
+   `<path class="dz" id="${pre}-HOOD" d="${CAR.hood}" fill="${o.tone||"#ff453a"}" opacity="${o.hood?.6:0}"/><path class="dz" id="${pre}-TRUNK" d="${CAR.trunk}" fill="${o.tone||"#ff453a"}" opacity="${o.trunk?.6:0}"/></svg>`}
 function doorCheck(opened){const any=OPENINGS.some(o=>car.v[o]);
   if(any&&(opened||qs("#door").classList.contains("show"))&&LS.get("p_door",true))showDoor();else if(!any)qs("#door").classList.remove("show")}
 function showDoor(){
   const d=qs("#door"),first=!d.classList.contains("show"),v=car.v,ink=rgba(cur.ink),wa=rgba(cur.warm);
   if(first){
-    const door=(k,x,y,side)=>`<line class="dl" id="dl-${k}" x1="${x}" y1="${y}" x2="${x}" y2="${y+42}" stroke="${rgba(cur.ink,.5)}" stroke-width="7" stroke-linecap="round" style="transform-origin:${x}px ${y}px"/><path class="dz" id="dz-${k}" d="M${x} ${y} L${x} ${y+42} A42 42 0 0 ${side>0?0:1} ${x+side*36} ${y+21} Z" fill="${rgba(cur.warm,.14)}" opacity="0"/>`;
-    qs("#doorCar").innerHTML=`<path d="M60 4C100 4 112 18 112 52v158c0 30-16 36-52 36S8 240 8 210V52C8 18 20 4 60 4z" fill="${rgba(cur.ink,.08)}" stroke="${rgba(cur.ink,.5)}" stroke-width="2"/>
-      <rect x="24" y="78" width="72" height="98" rx="12" fill="${rgba(cur.ink,.12)}"/><rect x="22" y="52" width="76" height="20" rx="7" fill="${rgba(cur.cool,.28)}"/><rect x="26" y="192" width="68" height="13" rx="6" fill="${rgba(cur.cool,.2)}"/>
-      <rect class="dz" id="dz-HOOD" x="22" y="9" width="76" height="38" rx="12" fill="${wa}" opacity="0"/><rect class="dz" id="dz-TRUNK" x="24" y="210" width="72" height="30" rx="10" fill="${wa}" opacity="0"/>
-      ${door("DOOR_FL",8,80,-1)}${door("DOOR_FR",112,80,1)}${door("DOOR_RL",8,128,-1)}${door("DOOR_RR",112,128,1)}`;
+    qs("#doorCar").innerHTML=sealSvg("dc",{tone:wa});
     qs("#doorIcon").innerHTML=`<svg class="i" viewBox="0 0 24 24" style="width:44px;height:44px"><path d="${P.warn}"/></svg>`;
     d.classList.add("show");texts(d);setTimeout(glassAll,30)}
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    ["DOOR_FL","DOOR_RL"].forEach(k=>{const e=qs("#dl-"+k);e.style.transform=v[k]?"rotate(58deg)":"";e.setAttribute("stroke",v[k]?wa:rgba(cur.ink,.5));qs("#dz-"+k).setAttribute("opacity",v[k]?1:0)});
-    ["DOOR_FR","DOOR_RR"].forEach(k=>{const e=qs("#dl-"+k);e.style.transform=v[k]?"rotate(-58deg)":"";e.setAttribute("stroke",v[k]?wa:rgba(cur.ink,.5));qs("#dz-"+k).setAttribute("opacity",v[k]?1:0)});
-    ["HOOD","TRUNK"].forEach(k=>qs("#dz-"+k).setAttribute("opacity",v[k]?.6:0))}));
+    ["DOOR_FL","DOOR_FR","DOOR_RL","DOOR_RR"].forEach((k,i)=>{qs("#dc-"+k).style.transform=v[k]?`rotate(${i%2?-58:58}deg)`:""});
+    ["HOOD","TRUNK"].forEach(k=>{const e=qs("#dc-"+k);e.setAttribute("fill",wa);e.setAttribute("opacity",v[k]?.6:0)})}));
   qs("#doorList").innerHTML=OPENINGS.filter(o=>v[o]).map(o=>`<li><i></i>${t("door"+o.replace("DOOR_",""))}</li>`).join("")}
 function closeDoors(){OPENINGS.forEach(o=>car.v[o]=0);qs("#door").classList.remove("show");if(page==="car"||page==="dash")refresh()}
 
 let revRaf=0,revT0=0;
 function showRev(){REV=true;car.gear="R";car.speed=3;const r=qs("#rev");r.classList.add("show");texts(r);qs(".rclose").innerHTML=I("close");revT0=performance.now();
-  const sens=qs("#revSens");let h="";for(let ring=0;ring<3;ring++)for(let i=0;i<4;i++){const R=58+ring*26,a0=(150-i*30-27)*Math.PI/180,a1=(150-i*30-3)*Math.PI/180,cx=130,cy=-10;
+  const sens=qs("#revSens");let h="";for(let ring=0;ring<3;ring++)for(let i=0;i<4;i++){const R=26+ring*20,a0=(150-i*30-27)*Math.PI/180,a1=(150-i*30-3)*Math.PI/180,cx=130,cy=124;
     h+=`<path id="rs-${ring}-${i}" d="M${cx+R*Math.cos(a0)} ${cy+R*Math.sin(a0)} A${R} ${R} 0 0 1 ${cx+R*Math.cos(a1)} ${cy+R*Math.sin(a1)}" fill="none" stroke-width="${11-ring*2}" stroke-linecap="round"/>`}
-  sens.innerHTML=`<rect x="85" y="-40" width="90" height="55" rx="16" fill="rgba(255,255,255,.25)"/>`+h;
+  sens.innerHTML=`<svg x="105" y="0" width="50" height="125" viewBox="0 0 400 1000">${sealSvg("rc")}</svg>`+h;
   cancelAnimationFrame(revRaf);const loop=now=>{drawCam(now);revRaf=requestAnimationFrame(loop)};revRaf=requestAnimationFrame(loop);liveTick()}
 function hideRev(){REV=false;cancelAnimationFrame(revRaf);qs("#rev").classList.remove("show");simTick();liveTick()}
 const sensCol=d=>d<=40?"#ff3b30":d<=80?"#ff9500":d<=150?"#ffcc00":"#34c759";
