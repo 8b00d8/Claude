@@ -49,7 +49,7 @@ private val SHORT = mapOf(
 fun DoorAlert(doors: Map<Ctl, Boolean>, art: DoorArt?, a: Actions) {
     val open = Ctl.openings.filter { doors[it] == true }
     Box(
-        Modifier.fillMaxSize().background(Od.Bg0.copy(alpha = .94f))
+        Modifier.fillMaxSize().background(Od.Bg0).background(Od.background)
             .clickable(remember { MutableInteractionSource() }, null) {},
         contentAlignment = Alignment.Center,
     ) {
