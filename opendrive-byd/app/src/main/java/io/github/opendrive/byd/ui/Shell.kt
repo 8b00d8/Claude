@@ -171,6 +171,12 @@ data class Setup(
     val clock24: Boolean = true,
     val greeting: Boolean = true,
     val backdrop: Int = 0,
+    val saverStyle: Int = 0,
+    val saverWeather: Boolean = true,
+    val saverCar: Boolean = true,
+    val saverMedia: Boolean = true,
+    val saverDim: Int = 1,
+    val saverGlow: Boolean = true,
     /** The car's 360 camera app found on this car, or null. */
     val cameraApp: String? = null,
 )

@@ -43,6 +43,7 @@ private data class Cat(val title: String, val sub: String, val icon: androidx.co
 private val CATS = listOf(
     Cat("Look", "Style, colours, background", Icons.Outlined.Palette),
     Cat("Home & dock", "Dock, clock, cards, screensaver", Icons.Outlined.Dashboard),
+    Cat("Screensaver", "Look, brightness, what it shows", Icons.Outlined.Bedtime),
     Cat("Doors & camera", "What opens when a door opens", Icons.Outlined.SensorDoor),
     Cat("Car", "Model, data and shortcuts", Icons.Outlined.DirectionsCar),
     Cat("Permissions", "Home button, start-up, access", Icons.Outlined.VerifiedUser),
@@ -74,7 +75,7 @@ fun LauncherSettings(ui: Ui, a: Actions) {
                             T(c.title, 17.sp, if (on) Od.Text else Od.Text, if (on) FontWeight.SemiBold else FontWeight.Medium)
                             T(c.sub, 13.sp, Od.Dim)
                         }
-                        if (i == 4 && !(ui.setup.isHome && ui.setup.linked)) Box(Modifier.size(9.dp).clip(CircleShape).background(Od.Amber))
+                        if (i == 5 && !(ui.setup.isHome && ui.setup.linked)) Box(Modifier.size(9.dp).clip(CircleShape).background(Od.Amber))
                     }
                 }
             }
@@ -83,9 +84,10 @@ fun LauncherSettings(ui: Ui, a: Actions) {
             when (cat) {
                 0 -> LookPage(ui, a)
                 1 -> HomePage(ui, a)
-                2 -> DoorsPage(ui, a)
-                3 -> CarPage(ui, a)
-                4 -> PermissionsPage(ui, a)
+                2 -> SaverPage(ui, a)
+                3 -> DoorsPage(ui, a)
+                4 -> CarPage(ui, a)
+                5 -> PermissionsPage(ui, a)
                 else -> AboutPage(ui, a)
             }
             Spacer(Modifier.height(8.dp))
@@ -185,11 +187,52 @@ private fun HomePage(ui: Ui, a: Actions) {
             Pill("Reset", false) { a.boardReset() }
         }
     }
-    Section("Screensaver") {
-        Row_(Icons.Outlined.Bedtime, "Screensaver",
-            if (s.saverMin == 0) "Off" else "A dim clock after ${s.saverMin} min without a touch. Tap to wake. Never while reversing") {
+}
+
+@Composable
+private fun SaverPage(ui: Ui, a: Actions) {
+    val s = ui.setup
+    Section("When") {
+        Row_(Icons.Outlined.Bedtime, "Start after",
+            if (s.saverMin == 0) "Off" else "${s.saverMin} min without a touch. Tap anywhere to wake. Never while reversing") {
             val opts = listOf(0, 1, 2, 5, 10)
-            Segmented(listOf("Off", "1", "2", "5", "10"), opts.indexOf(s.saverMin).coerceAtLeast(0)) { a.toggle("saver_${opts[it]}") }
+            Segmented(listOf("Off", "1 min", "2", "5", "10"), opts.indexOf(s.saverMin).coerceAtLeast(0)) { a.toggle("saver_${opts[it]}") }
+        }
+        Line()
+        Row_(Icons.Outlined.PlayCircleOutline, "Preview", "See it now. Tap anywhere to come back") {
+            Pill("Preview") { a.toggle("saver_preview") }
+        }
+    }
+    Section("Look") {
+        Row_(Icons.Outlined.Watch, "Style",
+            when (s.saverStyle) {
+                1 -> "Split: the time on the left, weather and car on the right"
+                2 -> "Analog: a clock face with hands"
+                3 -> "Minimal: a small clock on pure black"
+                else -> "Clock: a large clock with the weather and the car underneath"
+            }) {
+            Segmented(SAVER_STYLES, s.saverStyle) { a.toggle("saver_style_$it") }
+        }
+        Line()
+        Row_(Icons.Outlined.Brightness4, "Brightness", "How bright the screensaver is") {
+            Segmented(listOf("Dim", "Normal", "Bright"), s.saverDim) { a.toggle("saver_dim_$it") }
+        }
+        Line()
+        Row_(Icons.Outlined.AutoAwesome, "Colour glow", "A slow, soft light in your accent colour behind the clock", onClick = { a.toggle("saver_glow") }) {
+            Toggle(s.saverGlow) { a.toggle("saver_glow") }
+        }
+    }
+    Section("What it shows") {
+        Row_(Icons.Outlined.WbSunny, "Weather", "Temperature and sky where you are", onClick = { a.toggle("saver_weather") }) {
+            Toggle(s.saverWeather) { a.toggle("saver_weather") }
+        }
+        Line()
+        Row_(Icons.Outlined.BatteryChargingFull, "Battery and fuel", "Charge, fuel and range", onClick = { a.toggle("saver_car") }) {
+            Toggle(s.saverCar) { a.toggle("saver_car") }
+        }
+        Line()
+        Row_(Icons.Outlined.MusicNote, "Now playing", "The song that is playing", onClick = { a.toggle("saver_media") }) {
+            Toggle(s.saverMedia) { a.toggle("saver_media") }
         }
     }
 }

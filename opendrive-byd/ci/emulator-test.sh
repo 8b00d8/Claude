@@ -108,9 +108,15 @@ echo "weather (from the internet, not the car):"; adb logcat -d -s OpenDriveWeat
 hold "Apps"; sleep 2; shot 40p-dock-picker 1; show 40p-dock-picker
 tap "Wi-Fi"; sleep 2; shot 40w-dock-with-wifi 1; show 40w-dock-with-wifi
 adb shell am start -n $PKG/.MainActivity --es page apps >/dev/null; shot 41-apps 3; show 41-apps
-for c in 0 1 2 3 4 5; do
+for c in 0 1 2 3 4 5 6; do
   adb shell am start -n $PKG/.MainActivity --ei settings_cat $c >/dev/null; shot 42-settings-$c 3; show 42-settings-$c
 done
+# the screensaver, in each of its looks
+for st in 0 1 2 3; do
+  adb shell am start -n $PKG/.MainActivity --ei saver_style $st --ez saver true >/dev/null; shot 47-saver-$st 3; show 47-saver-$st
+  adb shell input tap 960 540; sleep 1
+done
+adb shell am start -n $PKG/.MainActivity --ei saver_style 0 >/dev/null; sleep 1
 adb shell am start -n $PKG/.MainActivity --es page home --ei style 1 >/dev/null; shot 43-simple-dock 3; show 43-simple-dock
 adb shell am start -n $PKG/.MainActivity --ei settings_cat 1 >/dev/null; shot 43s-simple-settings 3; show 43s-simple-settings
 adb shell am start -n $PKG/.MainActivity --es page home --ei style 0 >/dev/null; sleep 2
@@ -227,7 +233,7 @@ for sz in 0 2 4; do
   adb shell am start -n $PKG/.MainActivity --es page home --ei size $sz >/dev/null; sleep 3
   shot size$sz-home 2
   adb shell am start -n $PKG/.MainActivity --es page apps >/dev/null; shot size$sz-apps 3
-  for c in 0 1 2 3 4 5; do adb shell am start -n $PKG/.MainActivity --ei settings_cat $c >/dev/null; shot size$sz-settings-$c 2; done
+  for c in 0 1 2 3 4 5 6; do adb shell am start -n $PKG/.MainActivity --ei settings_cat $c >/dev/null; shot size$sz-settings-$c 2; done
   adb shell am start -n $PKG/.MainActivity --es page home >/dev/null; sleep 2
   hold "Wi-Fi"; shot size$sz-picker 2; adb shell input keyevent KEYCODE_BACK; sleep 1
   adb shell am start -n $PKG/.MainActivity --es page door_test >/dev/null; shot size$sz-doors 3

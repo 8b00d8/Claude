@@ -146,6 +146,27 @@ class Prefs(context: Context) {
         get() = sp.getInt("backdrop", 0)
         set(v) = sp.edit().putInt("backdrop", v).apply()
 
+    /** Screensaver look: 0 Clock, 1 Split, 2 Analog, 3 Minimal. */
+    var saverStyle: Int
+        get() = sp.getInt("saver_style", 0)
+        set(v) = sp.edit().putInt("saver_style", v).apply()
+    var saverWeather: Boolean
+        get() = sp.getBoolean("saver_weather", true)
+        set(v) = sp.edit().putBoolean("saver_weather", v).apply()
+    var saverCar: Boolean
+        get() = sp.getBoolean("saver_car", true)
+        set(v) = sp.edit().putBoolean("saver_car", v).apply()
+    var saverMedia: Boolean
+        get() = sp.getBoolean("saver_media", true)
+        set(v) = sp.edit().putBoolean("saver_media", v).apply()
+    /** 0 dim, 1 normal, 2 bright. */
+    var saverDim: Int
+        get() = sp.getInt("saver_dim", 1)
+        set(v) = sp.edit().putInt("saver_dim", v).apply()
+    var saverGlow: Boolean
+        get() = sp.getBoolean("saver_glow", true)
+        set(v) = sp.edit().putBoolean("saver_glow", v).apply()
+
     /** Names under the dock icons. */
     var dockLabels: Boolean
         get() = sp.getBoolean("dock_labels", false)

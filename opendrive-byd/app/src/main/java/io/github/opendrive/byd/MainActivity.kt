@@ -249,6 +249,7 @@ class MainActivity : ComponentActivity(), Actions {
         if (i?.getBooleanExtra("link", false) == true) linkCar()
         if (i?.getBooleanExtra("saver", false) == true) saver = true
         i?.getIntExtra("style", -1)?.takeIf { it in 0..1 }?.let { vm.prefs.style = it; refreshSetup() }
+        i?.getIntExtra("saver_style", -1)?.takeIf { it in 0..3 }?.let { vm.prefs.saverStyle = it; refreshSetup() }
         // the automatic test: install the published version over this one through the car's connection
         if (i?.getBooleanExtra("force_update", false) == true) update(force = true)
         i?.getIntExtra("saver_min", -1)?.takeIf { it >= 0 }?.let { vm.prefs.saverMin = it }
@@ -362,6 +363,12 @@ class MainActivity : ComponentActivity(), Actions {
             greeting = p.greeting,
             backdrop = p.backdrop,
             dockLabels = p.dockLabels,
+            saverStyle = p.saverStyle,
+            saverWeather = p.saverWeather,
+            saverCar = p.saverCar,
+            saverMedia = p.saverMedia,
+            saverDim = p.saverDim,
+            saverGlow = p.saverGlow,
             cameraApp = targets[BydTarget.CAMERA],
             showMedia = p.showMedia,
             showMessages = p.showMessages,
@@ -426,6 +433,13 @@ class MainActivity : ComponentActivity(), Actions {
             "greeting" -> p.greeting = !p.greeting
             "backdrop_0", "backdrop_1", "backdrop_2" -> p.backdrop = what.last().digitToInt()
             "stock_home" -> { openStockHome(); return }
+            "saver_style_0", "saver_style_1", "saver_style_2", "saver_style_3" -> p.saverStyle = what.last().digitToInt()
+            "saver_dim_0", "saver_dim_1", "saver_dim_2" -> p.saverDim = what.last().digitToInt()
+            "saver_weather" -> p.saverWeather = !p.saverWeather
+            "saver_car" -> p.saverCar = !p.saverCar
+            "saver_media" -> p.saverMedia = !p.saverMedia
+            "saver_glow" -> p.saverGlow = !p.saverGlow
+            "saver_preview" -> { saver = true; return }
             "door_camera_test" -> { HubService.testDoorCamera(this); return }
             "show_media" -> p.showMedia = !p.showMedia
             "show_messages" -> p.showMessages = !p.showMessages
