@@ -610,7 +610,8 @@ class MainActivity : ComponentActivity(), Actions {
             if (!vm.prefs.carLinked) { chromeUpdate(url); return@launch }
             update = Updater.State.Downloading(0)
             val apk = Updater.download(this@MainActivity, url, onProgress = { update = Updater.State.Downloading(it) },
-                onError = { why -> runOnUiThread { toast(why) } })
+                onError = { why -> android.util.Log.i("OpenDriveCar", "update: $why"); runOnUiThread { toast(why) } })
+            android.util.Log.i("OpenDriveCar", "update: found $found, downloaded ${apk?.length()} bytes")
             if (apk == null) { update = found; return@launch }
             val r = withContext(Dispatchers.IO) {
                 io.github.opendrive.byd.car.CarShell.run(this@MainActivity, Updater.installCommands(this@MainActivity, apk), allowMs = 30_000,
