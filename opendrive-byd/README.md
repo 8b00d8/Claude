@@ -1,0 +1,48 @@
+# OpenDrive for BYD
+
+A clean, single-theme home screen for BYD DiLink head units (made on a Seal 05), built so that
+**everything it opens is the car's own BYD software**.
+
+It installs next to the older OpenDrive Launcher (`opendrive-launcher/`); the two have different
+package names (`io.github.opendrive.byd` here).
+
+## What it does
+
+- **Home**: speed, gear, battery, fuel and range read from the car; what is playing; messages;
+  eight buttons for the car's own windows: Wi-Fi, Bluetooth, Sound, Display, Climate,
+  360 camera, Energy and Vehicle.
+- **Apps** (the main menu): two settings at the top:
+  - **Settings**: the car's own BYD settings.
+  - **Launcher settings**: OpenDrive's own settings (home screen, Home button, door alert,
+    shortcuts, vehicle data).
+  Below them are the car's apps (phone, climate, camera...) and every installed app. Press and
+  hold an app to pin it to the side bar.
+- **Reverse**: OpenDrive draws nothing. The car's own reverse camera shows, and the floating
+  Home button hides while the car is in R.
+- **Door alert**: when a door, the boot or the bonnet opens while parked, OpenDrive shows the
+  car's own BYD drawings of the car with that door open, and animates them closed again. The
+  pictures are read at run time from the BYD apps already on the head unit. OpenDrive contains
+  no car pictures and draws none. If no BYD pictures are found, the alert lists what is open.
+
+## How "open the car's own window" works
+
+- Wi-Fi, Bluetooth, Sound, Display and Settings use Android's standard settings actions
+  (`Settings.ACTION_WIFI_SETTINGS` and so on). The head unit answers them with its own settings app.
+- Phone, Climate, 360 camera, Energy, Vehicle, Music, Radio and Maps are found among the
+  installed apps by package and app name, preferring BYD/DiLink apps.
+- If a button opens the wrong thing, or nothing, choose the right app in
+  **Launcher settings → Shortcuts**. Your choice always wins.
+
+## Not yet checked on a real car
+
+This was built and tested on the Android emulator only. On the car, check:
+
+- that each settings action opens BYD's page (some firmware may open a generic page);
+- that the automatic app matching finds the right BYD apps;
+- that BYD door pictures are found. **Launcher settings → Door alert** shows where they were
+  found and which picture names matched; **Try it** shows the alert.
+
+## Build
+
+GitHub Actions builds the APK (`.github/workflows/opendrive-byd.yml`) and publishes it as the
+release `opendrive-byd-<branch>`, with emulator screenshots in `opendrive-byd-screenshots-<branch>`.

@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Installs the APK on a running emulator, drives the UI and saves screenshots to shots/.
+set -u
+APK="$1"; OUT=shots; mkdir -p "$OUT"
+PKG=io.github.opendrive.byd
+
+adb wait-for-device
+adb shell settings put global window_animation_scale 0
+adb shell settings put global transition_animation_scale 0
+adb shell settings put global animator_duration_scale 0
+# Car-like screen: 1920x1080 landscape at 240 dpi
+adb shell wm size 1920x1080
+adb shell wm density 240
+adb install -r -g "$APK"
+adb logcat -c
+
+shot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; echo "captured $1"; }
+
+# Taps the centre of the first element whose content-desc or text matches $1.
+tap() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
+  local b
+  b=$(python3 - "$@" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+want = sys.argv[1]
+hits = [n for n in ET.parse("ui.xml").iter("node") if want in (n.get("content-desc"), n.get("text"))]
+if hits:
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", hits[0].get("bounds")))
+    print((x1 + x2) // 2, (y1 + y2) // 2)
+PY
+)
+  if [ -n "$b" ]; then adb shell input tap $b; echo "tapped $1 at $b"; else echo "NOT FOUND: $1"; fi
+}
+top() { adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -1 | tee -a "$OUT/opened.txt"; }
+home() { adb shell am start -n $PKG/.MainActivity --es page home >/dev/null; sleep 2; }
+
+# Permissions a driver grants once: overlay (Home button), notification access (music, messages)
+adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
+adb shell cmd notification allow_listener $PKG/$PKG.phone.NotificationListener
+
+adb shell am start -n $PKG/.MainActivity
+shot 01-home 10
+adb shell "cmd notification post -S bigtext -t 'Mom' msg1 'Are you on the way? Dinner is at 7'"
+shot 02-home-message 3
+
+tap "Apps";              shot 03-apps 3
+tap "Launcher settings"; shot 04-launcher-settings 3
+adb shell input swipe 700 900 700 300 400; shot 05-launcher-settings-more 2
+
+# the door alert, tried from Launcher settings (in the car a door opening brings it up)
+adb shell am start -n $PKG/.MainActivity --es page door_test
+shot 06-door-alert-open 4
+shot 07-door-alert-closing 6.5
+shot 07b-door-alert-closed 1.5
+
+# every button opens the car's own software: on the emulator that is Android's own Settings
+echo "--- what each button opened" > "$OUT/opened.txt"
+home; tap "Wi-Fi";     shot 08-wifi-opens-car-settings 4;  echo "Wi-Fi:" >> "$OUT/opened.txt"; top
+home; tap "Bluetooth"; shot 09-bluetooth-opens-car-settings 4; echo "Bluetooth:" >> "$OUT/opened.txt"; top
+home; tap "Sound";     shot 10-sound-opens-car-settings 4; echo "Sound:" >> "$OUT/opened.txt"; top
+home; tap "Settings";  shot 11-settings-opens-car-settings 4; echo "Settings:" >> "$OUT/opened.txt"; top
+# no climate app on the emulator: OpenDrive asks which of the car's apps to use
+home; tap "Climate";   shot 12-climate-not-on-emulator 4; echo "Climate:" >> "$OUT/opened.txt"; top
+adb shell input keyevent KEYCODE_BACK
+# another app in front: the floating Home button is there and brings OpenDrive back
+adb shell am start -a android.intent.action.SHOW_ALARMS
+shot 13-other-app-with-home-button 4
+d=$(adb shell wm density | grep -oE "[0-9]+" | tail -1); c=$((24 + 34 * d / 160)); cy=$((300 + 34 * d / 160))
+adb shell input tap $c $cy; echo "tapped floating Home at $c,$cy"
+shot 14-home-button-back 3
+cat "$OUT/opened.txt"
+
+adb logcat -d > "$OUT/logcat.txt"
+grep OpenDriveDoorArt "$OUT/logcat.txt" > "$OUT/door-art.txt" || true
+if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; then
+  echo "CRASH DETECTED"; grep -A30 "FATAL EXCEPTION" "$OUT/logcat.txt" | head -60
+  echo crash > "$OUT/RESULT.txt"
+else
+  echo "no crashes"; echo ok > "$OUT/RESULT.txt"
+fi

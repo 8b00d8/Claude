@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OpenDrive</string>
+    <string name="guard_label">OpenDrive home</string>
+    <string name="guard_desc">Opens OpenDrive whenever the car\'s stock home screen comes to the front. Only which app is in front is checked; nothing on screen is read.</string>
+    <string name="hub_channel">OpenDrive</string>
+    <string name="hub_running">OpenDrive is running</string>
+    <string name="home_button">OpenDrive home</string>
+</resources>
