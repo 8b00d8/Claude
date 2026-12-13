@@ -315,6 +315,7 @@ class MainActivity : ComponentActivity(), Actions {
             hideCarBars = p.hideCarBars,
             barsHidden = p.hideCarBars && checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED,
             menuBottom = p.menuBottom,
+            startAllowed = usageAllowed(),
             saverMin = p.saverMin,
             version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty(),
         )
@@ -348,6 +349,12 @@ class MainActivity : ComponentActivity(), Actions {
             "notifications" -> { openNotificationAccess(); return }
             "accessibility" -> { openAccessibility(); return }
             "home" -> { chooseHome(); return }
+            // opening at start-up: the car's connection gives it; without one, Android's usage access page
+            "start" -> {
+                if (setup.homeAddon) linkCar()
+                else if (openFirst(listOf(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))) == null) toast("This car hides that page. Tap Choose under Home button first")
+                return
+            }
             else -> return
         }
         runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -443,6 +450,7 @@ class MainActivity : ComponentActivity(), Actions {
             appendLine(if (isHome) "$ok Home button opens OpenDrive" else "$no Home button still opens ${homeName ?: "the car's own home"}")
             appendLine(if (bars) "$ok The car's top bar and bottom buttons hide on OpenDrive's home" else "$no Hiding the car's bars needs the car's connection")
             appendLine(if (widgets) "$ok Widgets from any app can be added" else "$no Widgets need the car's connection")
+            appendLine(if (usageAllowed()) "$ok OpenDrive opens when the car starts" else "$no Opening when the car starts needs the car's connection")
             carInfo?.let { appendLine(); append("Car: ${it.model}  ·  ${it.software}  ·  Android ${it.android}") }
         }
         android.util.Log.i("OpenDriveCar", "report:\n$text\n${(r as? io.github.opendrive.byd.car.CarShell.Outcome.Done)?.output.orEmpty()}")
@@ -454,6 +462,13 @@ class MainActivity : ComponentActivity(), Actions {
         }
         d.show()
     }
+
+    /** OpenDrive may see which app is in front (given by the car's connection, or by hand in Android's settings). */
+    private fun usageAllowed(): Boolean = runCatching {
+        @Suppress("DEPRECATION")
+        getSystemService(android.app.AppOpsManager::class.java)
+            .checkOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), packageName) == android.app.AppOpsManager.MODE_ALLOWED
+    }.getOrDefault(false)
 
     /** True when OpenDrive may place any app's widget without asking (granted by the car's connection). */
     private fun widgetsAllowed(): Boolean = runCatching {

@@ -148,8 +148,13 @@ fun LauncherSettings(ui: Ui, a: Actions) {
                         }
                     }
                     Line()
-                    Row_(Icons.Outlined.PowerSettingsNew, "Open when the car starts", "Show OpenDrive after start-up and when the screen wakes") {
-                        Toggle(s.autostart) { a.toggle("autostart") }
+                    Row_(Icons.Outlined.PowerSettingsNew, "Open when the car starts",
+                        if (s.startAllowed) "Allowed. OpenDrive replaces the car's own home when the car starts"
+                        else "Needs one permission: tap Allow, then tap Allow when the car asks") {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (s.autostart && !s.startAllowed) { Pill("Allow") { a.fix("start") }; Spacer(Modifier.width(10.dp)) }
+                            Toggle(s.autostart) { a.toggle("autostart") }
+                        }
                     }
                     Line()
                     Row_(Icons.Outlined.RadioButtonChecked, "Floating Home button",
