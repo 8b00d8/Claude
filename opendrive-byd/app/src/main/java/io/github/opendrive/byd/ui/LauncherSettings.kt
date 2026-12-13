@@ -88,6 +88,10 @@ fun LauncherSettings(ui: Ui, a: Actions) {
                         Segmented(listOf("Auto", "Light", "Dark"), s.themeMode) { a.toggle("theme_$it") }
                     }
                     Line()
+                    Row_(Icons.Outlined.ViewDay, "Menu bar", "Home, Apps, your pins and Settings: along the bottom or down the side") {
+                        Segmented(listOf("Bottom", "Side"), if (s.menuBottom) 0 else 1) { a.toggle(if (it == 0) "menu_bottom" else "menu_side") }
+                    }
+                    Line()
                     Row_(Icons.Outlined.Fullscreen, "Hide the car's bars on home",
                         "The car's clock along the top and its buttons along the bottom are hidden on this home and come back inside apps",
                         onClick = { a.toggle("hide_car_bars") }) {
@@ -119,7 +123,7 @@ fun LauncherSettings(ui: Ui, a: Actions) {
                     }
                     Line()
                     Row_(Icons.Outlined.PushPin, "Side bar",
-                        "Press and hold the empty part of the side bar to pin anything (it goes right above Settings). Press and hold a pin to remove it") {
+                        "Press and hold an empty part of the menu bar to pin anything (it goes right beside Settings). Press and hold a pin to remove it") {
                         Pill("Add", false) { a.addToDock() }
                     }
                 }

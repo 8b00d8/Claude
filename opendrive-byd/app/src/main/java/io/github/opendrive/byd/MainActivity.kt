@@ -88,6 +88,19 @@ class MainActivity : ComponentActivity(), Actions {
         handle(intent)
         showSetup = !vm.prefs.setupDone
         lifecycleScope.launch { carInfo = withContext(Dispatchers.IO) { io.github.opendrive.byd.car.CarInfo.read() } }
+        // already linked to the car, but a newer OpenDrive needs more from it: ask quietly (the car trusts it already)
+        if (vm.prefs.carLinked) lifecycleScope.launch(Dispatchers.IO) {
+            val ops = getSystemService(android.app.AppOpsManager::class.java)
+            @Suppress("DEPRECATION")
+            val usage = runCatching { ops.checkOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), packageName) }
+                .getOrDefault(android.app.AppOpsManager.MODE_ERRORED) == android.app.AppOpsManager.MODE_ALLOWED
+            val secure = checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+            if (!usage || !secure) {
+                val r = io.github.opendrive.byd.car.CarShell.run(this@MainActivity, io.github.opendrive.byd.car.CarShell.extras(packageName), allowMs = 5_000)
+                android.util.Log.i("OpenDriveCar", "update: $r")
+                withContext(Dispatchers.Main) { refreshSetup(); applyCarBars() }
+            }
+        }
         // while the app is in front, re-check permissions every second so "Allow" turns into a tick
         // as soon as the person comes back from the car's settings
         lifecycleScope.launch {
@@ -300,6 +313,8 @@ class MainActivity : ComponentActivity(), Actions {
             themeMode = p.themeMode,
             showClimate = p.showClimate,
             hideCarBars = p.hideCarBars,
+            barsHidden = p.hideCarBars && checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED,
+            menuBottom = p.menuBottom,
             saverMin = p.saverMin,
             version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty(),
         )
@@ -349,6 +364,8 @@ class MainActivity : ComponentActivity(), Actions {
             "show_media" -> p.showMedia = !p.showMedia
             "show_messages" -> p.showMessages = !p.showMessages
             "show_climate" -> p.showClimate = !p.showClimate
+            "menu_bottom" -> p.menuBottom = true
+            "menu_side" -> p.menuBottom = false
             "hide_car_bars" -> { p.hideCarBars = !p.hideCarBars; applyCarBars() }
             "saver_0", "saver_1", "saver_2", "saver_5", "saver_10" -> p.saverMin = what.substringAfter('_').toInt()
             "size_0", "size_1", "size_2", "size_3", "size_4" -> p.uiSize = what.last().digitToInt()

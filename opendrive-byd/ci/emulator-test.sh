@@ -94,6 +94,12 @@ adb shell input keyevent KEYCODE_HOME; sleep 4
 echo "after Home button:"; top
 echo "bars back on home (want immersive.full=*):"; adb shell settings get global policy_control
 shot 31-home-after-link 1; show 31-home-after-link
+# the car starting: its own home comes up; OpenDrive must take its place by itself
+echo "usage access:"; adb shell appops get $PKG GET_USAGE_STATS
+adb shell am start -n com.google.android.apps.nexuslauncher/.NexusLauncherActivity >/dev/null 2>&1; sleep 6
+echo "after the stock home came up:"; top
+adb logcat -d -s OpenDriveCar:I | grep "takes its place" | tail -2
+shot 32-bottom-menu-bar 1; show 32-bottom-menu-bar
 
 adb shell "cmd notification post -S bigtext -t 'Mom' msg1 'Are you on the way? Dinner is at 7'"
 shot 02-home-message 3

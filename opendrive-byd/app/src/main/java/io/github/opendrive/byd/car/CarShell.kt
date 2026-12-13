@@ -209,6 +209,10 @@ object CarShell {
         "appwidget grantbind --package $pkg --user 0 2>&1",
         // lets OpenDrive hide the car's bars itself, only while its home is on screen (see CarBars)
         "pm grant $pkg android.permission.WRITE_SECURE_SETTINGS 2>&1",
+        // which app is in front: when the car starts and shows its own home, OpenDrive takes its place
+        "appops set $pkg GET_USAGE_STATS allow 2>&1",
+        // not put to sleep by Android, so it is there when the car starts
+        "cmd deviceidle whitelist +$pkg 2>&1",
         "cmd notification allow_listener $pkg/$pkg.phone.NotificationListener 2>&1",
         "appops set $pkg SYSTEM_ALERT_WINDOW allow 2>&1",
         // and without Android's one-time "Viewing full screen" note

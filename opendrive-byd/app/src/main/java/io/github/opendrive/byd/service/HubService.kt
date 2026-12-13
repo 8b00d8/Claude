@@ -108,6 +108,7 @@ class HubService : Service() {
             this, homeKeyReceiver, IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS), ContextCompat.RECEIVER_EXPORTED,
         )
         refresh()
+        scope.launch { while (true) { runCatching { guardHome() }; kotlinx.coroutines.delay(1_500) } }
         // and every minute, in case DiLink swaps its home back while the screen stays on
         scope.launch {
             var tick = 0
@@ -118,6 +119,43 @@ class HubService : Service() {
                 kotlinx.coroutines.delay(5_000)
             }
         }
+    }
+
+    // ---- the car's own home coming back: when the car starts, DiLink brings up its stock home.
+    // OpenDrive watches which app is in front (permission given by the car's connection) and,
+    // whenever it is another home screen, puts OpenDrive in its place.
+
+    private var lastFg: String? = null
+    private var lastQuery = System.currentTimeMillis() - 15_000
+    private var lastBounce = 0L
+
+    private fun foreground(): String? {
+        val usm = getSystemService(android.app.usage.UsageStatsManager::class.java) ?: return lastFg
+        val now = System.currentTimeMillis()
+        val events = runCatching { usm.queryEvents(lastQuery, now) }.getOrNull() ?: return lastFg
+        val e = android.app.usage.UsageEvents.Event()
+        while (events.hasNextEvent()) {
+            events.getNextEvent(e)
+            if (e.eventType == android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND) lastFg = e.packageName
+        }
+        lastQuery = now
+        return lastFg
+    }
+
+    private val otherHomes by lazy {
+        packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), android.content.pm.PackageManager.MATCH_ALL)
+            .map { it.activityInfo.packageName }.toSet() - setOf(packageName, io.github.opendrive.byd.car.CarShell.HOME_ADDON)
+    }
+
+    private fun guardHome() {
+        val fg = foreground() ?: return
+        if (!prefs.replaceHome || appVisible || reversing || fg !in otherHomes) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastBounce < 4_000) return
+        lastBounce = now
+        android.util.Log.i("OpenDriveCar", "the car's own home ($fg) came up: OpenDrive takes its place")
+        keepHome()
+        main.post { MainActivity.open(this, MainActivity.PAGE_HOME) }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

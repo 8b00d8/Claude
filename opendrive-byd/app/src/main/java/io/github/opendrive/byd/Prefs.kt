@@ -100,6 +100,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("hide_car_bars", true)
         set(v) = sp.edit().putBoolean("hide_car_bars", v).apply()
 
+    /** The menu bar (Home, Apps, pins, Settings) along the bottom (true) or down the left side. */
+    var menuBottom: Boolean
+        get() = sp.getBoolean("menu_bottom", true)
+        set(v) = sp.edit().putBoolean("menu_bottom", v).apply()
+
     /** Minutes without a touch before the screensaver; 0 = never. */
     var saverMin: Int
         get() = sp.getInt("saver_min", 2)

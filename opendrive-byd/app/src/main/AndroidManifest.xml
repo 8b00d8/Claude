@@ -7,6 +7,8 @@
     <!-- Given by the car's own connection (never asked on screen): lets OpenDrive hide the car's
          top bar and bottom buttons while its home is showing, the same way other DiLink launchers do -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
+    <!-- Also from the car's connection: which app is in front, so the car's own home can be replaced when the car starts -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Checking GitHub for a newer version -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -71,6 +73,8 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <!-- what DiLink sends when the car wakes from standby -->
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>

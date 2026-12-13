@@ -10,6 +10,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -145,6 +146,9 @@ data class Setup(
     val themeMode: Int = 0,
     val showClimate: Boolean = true,
     val hideCarBars: Boolean = true,
+    /** The car's bars really are hidden (OpenDrive may change the setting): use the whole screen. */
+    val barsHidden: Boolean = false,
+    val menuBottom: Boolean = true,
     val saverMin: Int = 2,
     val version: String = "",
 )
@@ -152,11 +156,12 @@ data class Setup(
 @Composable
 fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
     Box(Modifier.fillMaxSize().background(Od.background)) {
-        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
+        // with the car's bars hidden, Android still keeps their strips empty: use the whole screen instead
+        val edges = if (ui.setup.barsHidden) Modifier else Modifier.windowInsetsPadding(WindowInsets.systemBars)
+        BoxWithConstraints(Modifier.fillMaxSize().then(edges)) {
         val short = maxHeight < 600.dp
-        Row(Modifier.fillMaxSize()) {
-            Rail(page, ui.dock, a)
-            Column(Modifier.weight(1f).fillMaxHeight().padding(start = 8.dp, end = 28.dp, bottom = if (short) 12.dp else 24.dp)) {
+        val content: @Composable (Modifier) -> Unit = { m ->
+            Column(m) {
                 TopBar(page, ui, if (short) 64.dp else 84.dp)
                 Box(Modifier.weight(1f)) {
                     when (page) {
@@ -169,6 +174,13 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
                 // the climate bar lives on the home screen; tapping it opens the full climate screen
                 if (ui.setup.showClimate && page == Page.HOME) ClimateBar(ui, a, Modifier.padding(top = if (short) 10.dp else 16.dp), if (short) 68.dp else 84.dp)
             }
+        }
+        if (ui.setup.menuBottom) Column(Modifier.fillMaxSize()) {
+            content(Modifier.weight(1f).fillMaxWidth().padding(start = 28.dp, end = 28.dp, bottom = if (short) 10.dp else 16.dp))
+            MenuBar(page, ui.dock, a, if (short) 72.dp else 88.dp)
+        } else Row(Modifier.fillMaxSize()) {
+            Rail(page, ui.dock, a)
+            content(Modifier.weight(1f).fillMaxHeight().padding(start = 8.dp, end = 28.dp, bottom = if (short) 12.dp else 24.dp))
         }
         }
         Banner(banner, Modifier.align(Alignment.TopCenter))
@@ -215,6 +227,47 @@ private fun Rail(page: Page, dock: List<Pin>, a: Actions) {
         Spacer(Modifier.height(4.dp))
         RailItem(Icons.Outlined.Settings, "Settings", false) { a.byd(BydTarget.SETTINGS) }
         RailItem(Icons.Outlined.Tune, "Launcher settings", page == Page.LAUNCHER) { a.go(Page.LAUNCHER) }
+    }
+}
+
+/**
+ * The menu bar along the bottom edge, where the car's own bar was: Home and Apps on the left,
+ * your pins on the right right beside Settings. Press and hold an empty part to pin something.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun MenuBar(page: Page, dock: List<Pin>, a: Actions, height: Dp) {
+    Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Od.Line))
+        Row(
+            Modifier.fillMaxWidth().height(height).background(Od.Card).padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RailItem(Icons.Outlined.Home, "Home", page == Page.HOME) { a.go(Page.HOME) }
+            Spacer(Modifier.width(8.dp))
+            RailItem(Icons.Outlined.Apps, "Apps", page == Page.APPS) { a.go(Page.APPS) }
+            Box(
+                Modifier.weight(1f).fillMaxHeight()
+                    .pointerInput(Unit) { detectTapGestures(onLongPress = { a.addToDock() }) },
+            ) {
+                Row(
+                    Modifier.align(Alignment.CenterEnd).horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    dock.forEach { p ->
+                        Box(
+                            Modifier.padding(horizontal = 5.dp).size(58.dp).clip(RoundedCornerShape(16.dp))
+                                .combinedClickable(onClick = { a.open(p) }, onLongClick = { a.removeFromDock(p.key) }),
+                            contentAlignment = Alignment.Center,
+                        ) { PinIcon(p, 46.dp) }
+                    }
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            RailItem(Icons.Outlined.Settings, "Settings", false) { a.byd(BydTarget.SETTINGS) }
+            Spacer(Modifier.width(8.dp))
+            RailItem(Icons.Outlined.Tune, "Launcher settings", page == Page.LAUNCHER) { a.go(Page.LAUNCHER) }
+        }
     }
 }
 
