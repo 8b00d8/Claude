@@ -55,6 +55,8 @@ home() { adb shell am start -n $PKG/.MainActivity --es page home >/dev/null; sle
 adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
 adb shell cmd notification allow_listener $PKG/$PKG.phone.NotificationListener
 
+# the same as OpenDrive's car connection does: no "Viewing full screen" note over the pictures
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell am start -n $PKG/.MainActivity
 shot 00-first-launch-setup 10
 tap "Start"
