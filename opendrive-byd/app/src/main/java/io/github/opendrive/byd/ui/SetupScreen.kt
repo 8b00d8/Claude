@@ -47,11 +47,15 @@ fun SetupScreen(s: Setup, a: Actions) {
             }
             Panel(Modifier.width(640.dp), pad = 26.dp) {
                 Column {
-                    Step(Icons.Outlined.Home, "Use OpenDrive as home", "Opens instead of the BYD home screen (accessibility: OpenDrive home)", s.guard) { a.fix("accessibility") }
+                    Step(Icons.Outlined.Home, "Home button opens OpenDrive",
+                        if (s.homeAddon) "Pick \"OpenDrive Home\" and tap Always"
+                        else "Install the small OpenDrive Home add-on, then come back",
+                        s.isHome, if (s.homeAddon) "Choose" else "Get it") { a.fix("home") }
                     Gap()
                     Step(Icons.Outlined.RadioButtonChecked, "Floating Home button", "Appear over other apps", s.overlay) { a.fix("overlay") }
                     Gap()
-                    Step(Icons.Outlined.Notifications, "Music and messages", "Notification access", s.notifications) { a.fix("notifications") }
+                    Step(Icons.Outlined.Notifications, "Song names and messages",
+                        "Optional: music buttons work without it. Some cars hide this switch", s.notifications) { a.fix("notifications") }
                 }
             }
         }
@@ -62,7 +66,7 @@ fun SetupScreen(s: Setup, a: Actions) {
 private fun Gap() = Box(Modifier.padding(start = 62.dp, top = 14.dp, bottom = 14.dp).fillMaxWidth().height(1.dp).background(Od.Line))
 
 @Composable
-private fun Step(icon: ImageVector, title: String, sub: String, done: Boolean, onAllow: () -> Unit) {
+private fun Step(icon: ImageVector, title: String, sub: String, done: Boolean, button: String = "Allow", onAllow: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Od.CardHi), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = Od.Text, modifier = Modifier.size(22.dp))
@@ -70,9 +74,9 @@ private fun Step(icon: ImageVector, title: String, sub: String, done: Boolean, o
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f)) {
             T(title, 18.sp, weight = FontWeight.Medium)
-            T(sub, 14.sp, Od.Dim)
+            T(sub, 14.sp, Od.Dim, lines = 2)
         }
         if (done) Icon(Icons.Outlined.CheckCircle, "Done", tint = Od.Green, modifier = Modifier.size(28.dp))
-        else Pill("Allow", false, onAllow)
+        else Pill(button, false, onAllow)
     }
 }

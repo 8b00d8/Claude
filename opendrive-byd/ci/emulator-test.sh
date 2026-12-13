@@ -104,6 +104,16 @@ home; tap "Driver warmer"; tap "Driver warmer"; tap "Fan up"; shot 15-climate-ba
 adb shell cmd uimode night no; home; shot 16-day-light-theme 4
 adb shell am start -n $PKG/.MainActivity --es page launcher; shot 16b-day-launcher-settings 3
 adb shell cmd uimode night yes; home; shot 17-night-dark-theme 4
+# the OpenDrive Home add-on: chosen as the home app, the Home button must bring up OpenDrive
+HOMEAPK="$(dirname "$1")/OpenDriveHome.apk"
+if [ -f "$HOMEAPK" ]; then
+  adb install -r "$HOMEAPK" && echo "home add-on installed"
+  adb shell cmd package set-home-activity io.github.opendrive.byd.home/.Home
+  adb shell am start -a android.intent.action.SHOW_ALARMS; sleep 3
+  adb shell input keyevent KEYCODE_HOME
+  shot 18-home-button-opens-opendrive 4
+  echo "Home button:" >> "$OUT/opened.txt"; top
+fi
 cat "$OUT/opened.txt"
 
 adb logcat -d > "$OUT/logcat.txt"

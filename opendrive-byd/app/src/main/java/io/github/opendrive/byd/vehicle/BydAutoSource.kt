@@ -11,7 +11,10 @@ import android.content.Context
  * through several candidate names and is allowed to be missing. Use Settings → Vehicle
  * diagnostics in the app to see exactly what your car exposes.
  */
-class BydAutoSource private constructor(private val context: Context) : VehicleSource {
+class BydAutoSource private constructor(app: Context) : VehicleSource {
+
+    /** Passes BYD's in-process permission checks; see [BydPermissionContext]. */
+    private val context: Context = BydPermissionContext(app)
 
     override val kind = VehicleState.Source.BYD
 
@@ -26,10 +29,8 @@ class BydAutoSource private constructor(private val context: Context) : VehicleS
     private val areaMain = acClass?.let { Reflect.intConst(it, "AC_TEMPERATURE_MAIN", "AC_TEMP_MAIN") } ?: 1
     private val areaDeputy = acClass?.let { Reflect.intConst(it, "AC_TEMPERATURE_DEPUTY", "AC_TEMP_DEPUTY") } ?: 2
     private val areaOut = acClass?.let { Reflect.intConst(it, "AC_TEMPERATURE_OUT", "AC_TEMP_OUT") } ?: 4
-    private val ctrlSource = acClass?.let {
-        Reflect.intConst(it, "AC_CTRL_SOURCE_UI_KEY", "AC_CTRL_SOURCE_VOICE", "AC_CTRL_SOURCE_APP")
-    } ?: 0
-    private val unitC = acClass?.let { Reflect.intConst(it, "AC_TEMPERATURE_UNIT_OC", "AC_TEMP_UNIT_C") } ?: 1
+    /** Who is asking: 0 = the screen buttons, the value BYD's climate accepts (measured on a car). */
+    private val ctrlSource = 0
 
     private val gearNames: Map<Int, String> = Reflect.findClass(GEARBOX)?.let {
         Reflect.constantsWithPrefix(it, "GEARBOX_AUTO_MODE_")
@@ -46,7 +47,8 @@ class BydAutoSource private constructor(private val context: Context) : VehicleS
         SPECS[c]?.let { spec -> runCatching { ControlResolver.resolve(spec, devices, c.readOnly) }.getOrNull()?.let { c to it } }
     }.toMap()
 
-    private val writable = controls.filterValues { it.setter != null }.keys
+    private val writable = controls.filterValues { it.setter != null }.keys +
+        (if (ac != null) setOf(Ctl.AC_AUTO, Ctl.DEFROST_FRONT, Ctl.DEFROST_REAR) else emptySet())
 
     val isAvailable: Boolean get() = devices.isNotEmpty()
 
@@ -96,9 +98,12 @@ class BydAutoSource private constructor(private val context: Context) : VehicleS
 
     private fun readControls(): Map<Ctl, Int> {
         val out = HashMap<Ctl, Int>()
+        // AUTO: BYD's control mode is 0 = auto, 1 = manual
+        ac?.let { a -> Reflect.number(a, listOf("getAcControlMode"))?.let { out[Ctl.AC_AUTO] = if (it.toInt() == 0) 1 else 0 } }
         for ((c, b) in controls) {
             val v = ControlResolver.read(b) ?: continue
             out[c] = when {
+                c == Ctl.AC_AUTO && Ctl.AC_AUTO in out -> continue
                 c.max == 1 && !c.readOnly -> if (v == 1) 1 else 0
                 c.max in 2..3 -> v.coerceIn(0, c.max)
                 c.max == 100 -> v.coerceIn(0, 100)
@@ -109,6 +114,15 @@ class BydAutoSource private constructor(private val context: Context) : VehicleS
     }
 
     override fun set(ctl: Ctl, value: Int): Boolean {
+        val a = ac
+        if (a != null) when (ctl) {
+            // (source, mode): 0 = auto, 1 = manual
+            Ctl.AC_AUTO -> return Reflect.call(a, "setAcControlMode", intArrayOf(ctrlSource, if (value == 1) 0 else 1))
+            // (source, state, area): area 0 = front windscreen, 1 = rear window
+            Ctl.DEFROST_FRONT -> if (Reflect.call(a, "setAcDefrostState", intArrayOf(ctrlSource, value, 0))) return true
+            Ctl.DEFROST_REAR -> if (Reflect.call(a, "setAcDefrostState", intArrayOf(ctrlSource, value, 1))) return true
+            else -> {}
+        }
         val b = controls[ctl] ?: return false
         return ControlResolver.write(b, value, ctrlSource)
     }
@@ -149,18 +163,22 @@ class BydAutoSource private constructor(private val context: Context) : VehicleS
     override fun setTemperature(driver: Boolean, celsius: Float) {
         val a = ac ?: return
         val area = if (driver) areaMain else areaDeputy
-        val v = celsius.toInt()
-        Reflect.call(
-            a, "setAcTemperature",
-            intArrayOf(area, v, ctrlSource, unitC),
-            intArrayOf(ctrlSource, area, v),
-            intArrayOf(area, v),
-        )
+        val v = celsius.toInt().coerceIn(17, 32)
+        // BYD takes a temperature in two steps: (zone, °C, source, 1) to arm it, then the same with 2
+        // half a second later to commit it. Measured on a car by the byd-thaivoice project.
+        if (Reflect.call(a, "setAcTemperature", intArrayOf(area, v, ctrlSource, 1))) {
+            Thread.sleep(500)
+            Reflect.call(a, "setAcTemperature", intArrayOf(area, v, ctrlSource, 2))
+        } else {
+            Reflect.call(a, "setAcTemperature", intArrayOf(ctrlSource, area, v), intArrayOf(area, v))
+        }
     }
 
     override fun setFanLevel(level: Int) {
         val a = ac ?: return
-        Reflect.call(a, "setAcWindLevel", intArrayOf(ctrlSource, level), intArrayOf(level))
+        // (source, level 1..7); level 0 means switch the fan off, which BYD does by stopping the climate
+        if (level <= 0) Reflect.call(a, "stop", intArrayOf(ctrlSource), intArrayOf())
+        else Reflect.call(a, "setAcWindLevel", intArrayOf(ctrlSource, level.coerceAtMost(7)), intArrayOf(level))
     }
 
     override fun setCompressor(on: Boolean) {

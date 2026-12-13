@@ -34,16 +34,12 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk OpenDriveBYD.apk
-      - name: Build the install test apps
-        working-directory: opendrive-byd/installtest
+      - name: Build the OpenDrive Home add-on
+        working-directory: opendrive-byd/home
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
-          n=1
-          for f in plain old home byd extras; do
-            case $f in plain) t=Plain;; old) t=OlderAndroid;; home) t=HomeScreen;; byd) t=BYDPermissions;; extras) t=Extras;; esac
-            cp app/build/outputs/apk/$f/release/app-$f-release.apk ../InstallTest-$n-$t.apk; n=$((n+1))
-          done
+          cp app/build/outputs/apk/release/app-release.apk ../OpenDriveHome.apk
       - uses: actions/upload-artifact@v4
         with:
           name: OpenDriveBYD-apk
@@ -58,10 +54,10 @@ jobs:
           gh release delete "opendrive-byd-screenshots-${GITHUB_REF_NAME//\//-}" --yes --cleanup-tag || true
           gh release delete "opendrive-screenshots-${GITHUB_REF_NAME//\//-}" --yes --cleanup-tag || true
           gh release delete "$TAG" --yes --cleanup-tag || true
-          gh release create "$TAG" opendrive-byd/OpenDriveBYD.apk opendrive-byd/InstallTest-*.apk \
+          gh release create "$TAG" opendrive-byd/OpenDriveBYD.apk opendrive-byd/OpenDriveHome.apk \
             --target "$GITHUB_SHA" --latest \
             --title "Download: OpenDrive BYD (new app)" \
-            --notes "Tap OpenDriveBYD.apk below to download, then open it to install. Built from ${GITHUB_SHA}. Installs next to the older OpenDrive Launcher.
+            --notes "Tap OpenDriveBYD.apk below to download, then open it to install. OpenDriveHome.apk is the small add-on that makes the car's Home button open OpenDrive. Built from ${GITHUB_SHA}. Installs next to the older OpenDrive Launcher.
 
           versionCode: ${GITHUB_RUN_NUMBER}"
       - name: Enable KVM

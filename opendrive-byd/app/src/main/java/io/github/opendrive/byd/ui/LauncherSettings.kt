@@ -81,6 +81,16 @@ fun LauncherSettings(ui: Ui, a: Actions) {
             }
             item {
                 Section("Home screen") {
+                    Row_(Icons.Outlined.Home, "Home button opens OpenDrive",
+                        when {
+                            s.isHome -> "The car's Home button brings you here"
+                            s.homeAddon -> "Choose \"OpenDrive Home\" as the home app and tap Always"
+                            else -> "Needs the small OpenDrive Home add-on from the download page"
+                        },
+                        ok = s.isHome) {
+                        if (s.isHome) Ok() else Pill(if (s.homeAddon) "Choose" else "Get it") { a.fix("home") }
+                    }
+                    Line()
                     Row_(Icons.Outlined.SwapHoriz, "Replace the stock BYD home",
                         if (s.guard) "When the BYD home screen appears, OpenDrive opens instead"
                         else "Turn on the OpenDrive home accessibility service so OpenDrive opens instead of the BYD home",

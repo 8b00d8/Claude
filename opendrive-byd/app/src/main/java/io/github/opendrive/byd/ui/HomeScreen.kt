@@ -166,17 +166,10 @@ private fun MediaCard(ui: Ui, a: Actions, modifier: Modifier) {
                 Spacer(Modifier.width(24.dp))
                 Column(Modifier.weight(1f)) {
                     when {
-                        !m.hasAccess -> {
-                            T("Music from the car", 22.sp, weight = FontWeight.Medium)
-                            Spacer(Modifier.height(4.dp))
-                            T("Allow notification access to show what is playing", 15.sp, Od.Dim, lines = 2)
-                            Spacer(Modifier.height(12.dp))
-                            Pill("Allow") { a.fix("notifications") }
-                        }
                         m.title == null -> {
-                            T("Nothing playing", 22.sp, weight = FontWeight.Medium)
+                            T(if (m.playing) "Playing" else "Music", 22.sp, weight = FontWeight.Medium)
                             Spacer(Modifier.height(4.dp))
-                            T("Tap to open the car's music", 15.sp, Od.Dim)
+                            T("Buttons below control what is playing. Tap here for the car's music", 15.sp, Od.Dim, lines = 2)
                         }
                         else -> {
                             T(m.title.orEmpty(), 24.sp, weight = FontWeight.Medium, lines = 2)

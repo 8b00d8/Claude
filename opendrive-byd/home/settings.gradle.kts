@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "InstallTest"
+rootProject.name = "OpenDriveHome"
 include(":app")

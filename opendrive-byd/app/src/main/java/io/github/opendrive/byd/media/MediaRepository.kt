@@ -1,7 +1,13 @@
 package io.github.opendrive.byd.media
 
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioManager
+import android.os.SystemClock
+import android.view.KeyEvent
 import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.session.MediaController
@@ -45,9 +51,72 @@ class MediaRepository(private val context: Context) {
     fun hasAccess(): Boolean =
         NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
 
+    // ---- without notification access (cars often hide that switch) ----
+    // Buttons press the media keys, exactly like the steering-wheel buttons; no permission is needed.
+    // Song names come from the "now playing" broadcasts many music apps send.
+    private val audio = context.getSystemService(AudioManager::class.java)
+    private var heard: NowPlaying? = null
+    private var basicOn = false
+
+    private val metaReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            val title = i.getStringExtra("track") ?: i.getStringExtra("title") ?: heard?.title
+            val artist = i.getStringExtra("artist") ?: heard?.artist
+            val playing = if (i.hasExtra("playing")) i.getBooleanExtra("playing", false) else (heard?.playing ?: false)
+            heard = NowPlaying(hasAccess = false, title = title, artist = artist, playing = playing)
+            if (controller == null) publishBasic()
+        }
+    }
+
+    private val poll = object : Runnable {
+        override fun run() {
+            if (controller == null) publishBasic()
+            main.postDelayed(this, 1500)
+        }
+    }
+
+    private fun publishBasic() {
+        val h = heard
+        val active = runCatching { audio.isMusicActive }.getOrDefault(false)
+        _state.value = NowPlaying(hasAccess = false, title = h?.title, artist = h?.artist, playing = active)
+    }
+
+    private fun startBasic() {
+        if (basicOn) return
+        basicOn = true
+        val f = IntentFilter().apply {
+            listOf(
+                "com.android.music.metachanged", "com.android.music.playstatechanged",
+                "com.spotify.music.metadatachanged", "com.spotify.music.playbackstatechanged",
+                "com.sec.android.app.music.metachanged", "com.miui.player.metachanged",
+                "com.htc.music.metachanged", "com.amazon.mp3.metachanged", "fm.last.android.metachanged",
+                "com.byd.music.metachanged", "com.byd.mediacenter.metachanged",
+            ).forEach(::addAction)
+        }
+        runCatching { context.registerReceiver(metaReceiver, f) }
+        main.post(poll)
+    }
+
+    private fun stopBasic() {
+        if (!basicOn) return
+        basicOn = false
+        runCatching { context.unregisterReceiver(metaReceiver) }
+        main.removeCallbacks(poll)
+    }
+
+    private fun key(code: Int) {
+        val t = SystemClock.uptimeMillis()
+        runCatching {
+            audio.dispatchMediaKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0))
+            audio.dispatchMediaKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0))
+        }
+        main.postDelayed({ if (controller == null) publishBasic() }, 600)
+    }
+
     fun start() {
+        startBasic()
         if (!hasAccess()) {
-            _state.value = NowPlaying(hasAccess = false)
+            publishBasic()
             return
         }
         try {
@@ -57,11 +126,12 @@ class MediaRepository(private val context: Context) {
             }
             pickController(msm.getActiveSessions(component))
         } catch (t: SecurityException) {
-            _state.value = NowPlaying(hasAccess = false)
+            publishBasic()
         }
     }
 
     fun stop() {
+        stopBasic()
         if (listening) runCatching { msm.removeOnActiveSessionsChangedListener(sessionsListener) }
         listening = false
         controller?.unregisterCallback(controllerCallback)
@@ -82,6 +152,7 @@ class MediaRepository(private val context: Context) {
 
     private fun publish() {
         val c = controller
+        if (c == null) { publishBasic(); return }
         val md = c?.metadata
         _state.value = NowPlaying(
             hasAccess = true,
@@ -97,11 +168,11 @@ class MediaRepository(private val context: Context) {
     }
 
     fun playPause() {
-        val c = controller ?: return
+        val c = controller ?: return key(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
         if (c.playbackState?.state == PlaybackState.STATE_PLAYING) c.transportControls.pause()
         else c.transportControls.play()
     }
 
-    fun next() { controller?.transportControls?.skipToNext() }
-    fun previous() { controller?.transportControls?.skipToPrevious() }
+    fun next() { controller?.transportControls?.skipToNext() ?: key(KeyEvent.KEYCODE_MEDIA_NEXT) }
+    fun previous() { controller?.transportControls?.skipToPrevious() ?: key(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }
 }

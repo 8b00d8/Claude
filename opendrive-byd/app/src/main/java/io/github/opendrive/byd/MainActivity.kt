@@ -182,7 +182,8 @@ class MainActivity : ComponentActivity(), Actions {
         val p = vm.prefs
         val home = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
         setup = Setup(
-            isHome = home?.activityInfo?.packageName == packageName,
+            isHome = home?.activityInfo?.packageName in setOf(packageName, HOME_ADDON),
+            homeAddon = runCatching { packageManager.getPackageInfo(HOME_ADDON, 0) }.isSuccess,
             guard = HomeGuardService.isEnabled(this),
             overlay = Settings.canDrawOverlays(this),
             notifications = packageName in NotificationManagerCompat.getEnabledListenerPackages(this),
@@ -224,9 +225,9 @@ class MainActivity : ComponentActivity(), Actions {
     override fun fix(what: String) {
         val i = when (what) {
             "overlay" -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
-            "notifications" -> Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+            "notifications" -> { openNotificationAccess(); return }
             "accessibility" -> { openAccessibility(); return }
-            "home" -> Intent(Settings.ACTION_HOME_SETTINGS)
+            "home" -> { chooseHome(); return }
             else -> return
         }
         runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -249,6 +250,57 @@ class MainActivity : ComponentActivity(), Actions {
         refreshSetup()
     }
 
+    /** Opens the first of [tries] the car has; returns the one that opened, or null. */
+    private fun openFirst(tries: List<Intent>): Intent? = tries.firstOrNull { i ->
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        i.resolveActivity(packageManager) != null && runCatching { startActivity(i) }.isSuccess
+    }
+
+    /**
+     * Home button. Android lets only an app with a home-screen entry be the home app, and the car's
+     * installer refuses OpenDrive with one; the small OpenDrive Home add-on carries it instead.
+     * Not installed: open its download. Installed: ask Android which home to use (it shows the
+     * choice when a new home app has been installed), or open the default-apps page.
+     */
+    private fun chooseHome() {
+        if (!setup.homeAddon) {
+            Updater.openDownload(this, "https://github.com/8b00d8/Claude/releases/latest/download/OpenDriveHome.apk")
+            toast("When OpenDriveHome.apk has downloaded, tap it to install, then come back")
+            return
+        }
+        val chooser = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val current = packageManager.resolveActivity(chooser, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+        // "android" means no default is set, so pressing Home shows the choice
+        if (current == "android" || current == null) {
+            runCatching { startActivity(chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            toast("Choose \"OpenDrive Home\" and tap Always")
+            return
+        }
+        val opened = openFirst(listOf(
+            Intent(Settings.ACTION_HOME_SETTINGS),
+            Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
+            Intent().setClassName("com.android.settings", "com.android.settings.Settings\$HomeSettingsActivity"),
+            Intent(Settings.ACTION_SETTINGS),
+        ))
+        toast(
+            if (opened == null) "This car does not show a home app choice"
+            else "Find Home app (under Apps, Default apps), choose \"OpenDrive Home\", then come back"
+        )
+    }
+
+    /** Song names and messages: the notification access page, found several ways. */
+    private fun openNotificationAccess() {
+        val opened = openFirst(listOf(
+            Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
+            Intent().setClassName("com.android.settings", "com.android.settings.Settings\$NotificationAccessSettingsActivity"),
+            Intent(Settings.ACTION_SETTINGS),
+        ))
+        toast(
+            if (opened == null) "This car hides notification access. Music buttons still work"
+            else "Turn on OpenDrive, then come back. If the car hides it, music buttons still work"
+        )
+    }
+
     /**
      * "Use OpenDrive as home" needs the accessibility switch. Some cars hide the accessibility page or
      * ignore the plain request, so try the direct page for our switch, then the list, then the
@@ -263,10 +315,7 @@ class MainActivity : ComponentActivity(), Actions {
             Intent().setClassName("com.android.settings", "com.android.settings.Settings\$AccessibilitySettingsActivity"),
             Intent(Settings.ACTION_SETTINGS),
         )
-        val opened = tries.firstOrNull { i ->
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            i.resolveActivity(packageManager) != null && runCatching { startActivity(i) }.isSuccess
-        }
+        val opened = openFirst(tries)
         when (opened) {
             null -> toast("This car does not open the accessibility page. OpenDrive still opens when the car starts.")
             tries[0] -> toast("Turn on \"OpenDrive home\", then come back")
@@ -389,6 +438,8 @@ class MainActivity : ComponentActivity(), Actions {
 
     companion object {
         const val EXTRA_PAGE = "page"
+        /** The OpenDrive Home add-on: the car's Home button lands there and it opens OpenDrive. */
+        const val HOME_ADDON = "io.github.opendrive.byd.home"
         const val PAGE_HOME = "home"
         const val PAGE_APPS = "apps"
         const val PAGE_LAUNCHER = "launcher"

@@ -19,6 +19,7 @@ class VehicleRepository(private val context: Context, private val prefs: Prefs) 
     val state: StateFlow<VehicleState> = _state.asStateFlow()
 
     @Volatile private var source: VehicleSource? = null
+    private val commands = java.util.concurrent.Executors.newSingleThreadExecutor()
     private var job: Job? = null
 
     fun reloadSource() {
@@ -60,7 +61,12 @@ class VehicleRepository(private val context: Context, private val prefs: Prefs) 
     private fun command(block: VehicleSource.() -> Unit, optimistic: (ClimateState) -> ClimateState) {
         val s = source ?: return
         _state.value = _state.value.copy(climate = optimistic(_state.value.climate))
-        try { s.block() } catch (_: Throwable) {}
+        // one at a time and off the screen's thread: the car rejects commands sent too close together,
+        // and a temperature change takes about a second
+        commands.execute {
+            try { s.block() } catch (_: Throwable) {}
+            Thread.sleep(250)
+        }
     }
 
     fun toggleClimate() {
@@ -79,7 +85,7 @@ class VehicleRepository(private val context: Context, private val prefs: Prefs) 
 
     fun changeFan(delta: Int) {
         val c = state.value.climate
-        val next = ((c.fanLevel ?: 0) + delta).coerceIn(0, c.fanMax)
+        val next = ((c.fanLevel ?: 0) + delta).coerceIn(1, c.fanMax)
         command({ setFanLevel(next) }) { it.copy(fanLevel = next) }
     }
 
@@ -103,8 +109,8 @@ class VehicleRepository(private val context: Context, private val prefs: Prefs) 
         if (!ctl.moving && !st.parked) return Refusal.MOVING
         val v = value.coerceIn(0, ctl.max)
         _state.value = st.copy(values = st.values + (ctl to v))
-        val ok = try { s.set(ctl, v) } catch (_: Throwable) { false }
-        return if (ok) null else Refusal.FAILED
+        commands.execute { try { s.set(ctl, v) } catch (_: Throwable) {}; Thread.sleep(250) }
+        return null
     }
 
     enum class Refusal { UNSUPPORTED, MOVING, FAILED }

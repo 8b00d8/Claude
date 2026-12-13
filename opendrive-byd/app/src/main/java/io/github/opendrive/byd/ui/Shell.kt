@@ -117,6 +117,8 @@ data class Setup(
     val showMedia: Boolean = true,
     val showMessages: Boolean = true,
     val accent: Int = 0,
+    /** The OpenDrive Home add-on is installed. */
+    val homeAddon: Boolean = false,
     val themeMode: Int = 0,
     val showClimate: Boolean = true,
     val version: String = "",

@@ -26,9 +26,19 @@ package names (`io.github.opendrive.byd` here).
 
 ## Installing
 
-The car's installer refuses apps it considers risky. OpenDrive therefore does not register as a
-home-screen app and does not request BYD's vehicle permissions. It takes over the home screen with
-the "OpenDrive home" accessibility service instead (Launcher settings → Replace the stock BYD home).
+The car's installer refuses apps it considers risky, so OpenDrive itself does not register as a
+home-screen app and does not request BYD's vehicle permissions. Two downloads:
+
+- **OpenDriveBYD.apk**: the app.
+- **OpenDriveHome.apk**: a tiny add-on whose only job is to be the home app; the car's Home button
+  lands there and it opens OpenDrive. Choose it as the home app when Android asks (or under
+  Settings → Apps → Default apps → Home app). If the car refuses this add-on, OpenDrive still
+  works; it opens when the car starts and the floating Home button brings it back.
+
+Climate and car data use BYD's `android.hardware.bydauto` classes through a Context wrapper that
+answers BYD's in-process permission checks (the approach the open-source byd-thaivoice project
+measured working on BYD units). Music buttons send media keys, which needs no permission; song
+names need notification access, which some cars hide.
 
 ## How "open the car's own window" works
 
