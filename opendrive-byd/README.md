@@ -10,12 +10,12 @@ package names (`io.github.opendrive.byd` here).
 
 - **Home**: speed, gear, battery, fuel and range read from the car; what is playing; messages;
   eight buttons for the car's own windows: Wi-Fi, Bluetooth, Sound, Display, Climate,
-  360 camera, Energy and Vehicle.
+  Energy and Vehicle.
 - **Apps** (the main menu): two settings at the top:
   - **Settings**: the car's own BYD settings.
   - **Launcher settings**: OpenDrive's own settings (home screen, Home button, door alert,
     shortcuts, vehicle data).
-  Below them are the car's apps (phone, climate, camera...) and every installed app. Press and
+  Below them are the car's apps (phone, climate, energy...) and every installed app. Press and
   hold an app to pin it to the side bar.
 - **Reverse**: OpenDrive draws nothing. The car's own reverse camera shows, and the floating
   Home button hides while the car is in R.
@@ -44,7 +44,7 @@ names need notification access, which some cars hide.
 
 - Wi-Fi, Bluetooth, Sound, Display and Settings use Android's standard settings actions
   (`Settings.ACTION_WIFI_SETTINGS` and so on). The head unit answers them with its own settings app.
-- Phone, Climate, 360 camera, Energy, Vehicle, Music, Radio and Maps are found among the
+- Phone, Climate, Energy, Vehicle, Music, Radio and Maps are found among the
   installed apps by package and app name, preferring BYD/DiLink apps.
 - If a button opens the wrong thing, or nothing, choose the right app in
   **Launcher settings → Shortcuts**. Your choice always wins.

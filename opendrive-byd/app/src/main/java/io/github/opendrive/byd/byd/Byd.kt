@@ -10,7 +10,7 @@ import io.github.opendrive.byd.Prefs
 /**
  * Everything OpenDrive opens is the car's own software. Settings pages are opened with Android's
  * standard settings actions, which the head unit answers with its own (BYD) settings app. The
- * car's apps (phone, climate, energy, 360 camera...) have different package names on different
+ * car's apps (phone, climate, energy...) have different package names on different
  * DiLink versions, so they are found by name; the driver can also pick the right app by hand in
  * Launcher settings, which always wins.
  */
@@ -29,7 +29,6 @@ enum class BydTarget(
     DISPLAY("Display", Settings.ACTION_DISPLAY_SETTINGS, listOf("settings"), listOf("settings")),
     PHONE("Phone", null, listOf("btphone", "bluetoothphone", "dialer", "phone", "contacts"), listOf("phone", "dialer", "telephone")),
     CLIMATE("Climate", null, listOf("hvac", "aircondition", "climate", "airconditioner", ".ac"), listOf("climate", "air condition", "a/c", "air")),
-    CAMERA("360 camera", null, listOf("avm", "panorama", "360", "camera"), listOf("panorama", "360", "camera")),
     ENERGY("Energy", null, listOf("energy", "power", "charging"), listOf("energy", "charging")),
     VEHICLE("Vehicle", null, listOf("vehiclesetting", "carsetting", "vehicle", "carcontrol", "bodywork"), listOf("vehicle", "car settings", "car control")),
     MUSIC("Music", null, listOf("music", "localmedia", "media"), listOf("music")),

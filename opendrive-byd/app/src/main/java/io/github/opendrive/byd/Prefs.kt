@@ -89,8 +89,8 @@ class Prefs(context: Context) {
         /** Eight tiles show with both cards on; twelve when the cards are hidden. */
         val DEFAULT_TILES = listOf(
             "byd:WIFI", "byd:BLUETOOTH", "byd:SOUND", "byd:DISPLAY",
-            "byd:CLIMATE", "byd:CAMERA", "byd:ENERGY", "byd:VEHICLE",
-            "byd:PHONE", "byd:MUSIC", "byd:NAVIGATION", "byd:SETTINGS",
+            "byd:CLIMATE", "byd:ENERGY", "byd:VEHICLE", "byd:PHONE",
+            "byd:MUSIC", "byd:NAVIGATION", "byd:SETTINGS", "",
         )
     }
 }

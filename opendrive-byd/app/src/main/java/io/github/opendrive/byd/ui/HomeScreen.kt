@@ -344,7 +344,6 @@ private fun detail(p: Pin, ui: Ui): String {
         BydTarget.SOUND -> "Volume & sound"
         BydTarget.DISPLAY -> "Brightness"
         BydTarget.CLIMATE -> if (c.driverTempC != null) "%.1f°".format(c.driverTempC) + (c.fanLevel?.let { "  ·  Fan $it" } ?: "") else "Air conditioning"
-        BydTarget.CAMERA -> "Panoramic view"
         BydTarget.ENERGY -> car.batteryPct?.let { "%.0f%%".format(it) + (car.evRangeKm?.let { r -> "  ·  $r km" } ?: "") } ?: "Consumption & charging"
         BydTarget.VEHICLE -> "Car settings"
         BydTarget.SETTINGS -> "The car's settings"

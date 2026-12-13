@@ -57,7 +57,6 @@ fun bydIcon(t: BydTarget): ImageVector = when (t) {
     BydTarget.DISPLAY -> Icons.Outlined.LightMode
     BydTarget.PHONE -> Icons.Outlined.Phone
     BydTarget.CLIMATE -> Icons.Outlined.AcUnit
-    BydTarget.CAMERA -> Icons.Outlined.Videocam
     BydTarget.ENERGY -> Icons.Outlined.ElectricBolt
     BydTarget.VEHICLE -> Icons.Outlined.DirectionsCar
     BydTarget.MUSIC -> Icons.Outlined.MusicNote

@@ -53,7 +53,7 @@ fun AppsScreen(ui: Ui, a: Actions) {
         item(span = { GridItemSpan(maxLineSpan) }) { Caption("The car", Modifier.padding(top = 22.dp, bottom = 6.dp, start = 4.dp)) }
         items(
             listOf(
-                BydTarget.PHONE, BydTarget.CLIMATE, BydTarget.CAMERA, BydTarget.ENERGY,
+                BydTarget.PHONE, BydTarget.CLIMATE, BydTarget.ENERGY,
                 BydTarget.VEHICLE, BydTarget.MUSIC, BydTarget.RADIO, BydTarget.NAVIGATION,
             ).filter { ui.targets.isEmpty() || ui.targets[it] != null }, // only what this car has
         ) { t ->
