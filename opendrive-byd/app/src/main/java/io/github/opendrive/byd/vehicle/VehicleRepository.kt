@@ -32,9 +32,10 @@ class VehicleRepository(private val context: Context, private val prefs: Prefs) 
     }
 
     fun start(scope: CoroutineScope) {
-        if (source == null) reloadSource()
         job?.cancel()
+        // connecting to the car's services can take a while: never on the screen's thread, so the app opens at once
         job = scope.launch(Dispatchers.Default) {
+            if (source == null) reloadSource()
             while (isActive) {
                 refresh()
                 delay(POLL_MS)

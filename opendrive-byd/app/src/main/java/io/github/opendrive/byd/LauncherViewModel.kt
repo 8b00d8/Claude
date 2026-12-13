@@ -57,7 +57,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setDataMode(mode: Prefs.DataMode) {
         prefs.dataMode = mode
-        vehicle.reloadSource()
+        viewModelScope.launch(Dispatchers.Default) { vehicle.reloadSource() }
     }
 
     @SuppressLint("MissingPermission")
