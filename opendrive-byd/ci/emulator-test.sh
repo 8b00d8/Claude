@@ -111,8 +111,12 @@ if [ -f "$HOMEAPK" ]; then
   # the same request the Choose button makes: Android's own "default home app" question
   adb shell am start -n io.github.opendrive.byd.home/.SetDefault
   shot 17b-android-asks-default-home 4
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
+  echo "dialog texts:"; python3 -c "import xml.etree.ElementTree as E;print([ (n.get('text'),n.get('resource-id'),n.get('clickable')) for n in E.parse('ui.xml').iter('node') if n.get('text')])"
   tap "Set as default"
   sleep 3
+  echo "role holders after tap:"; adb shell cmd role get-role-holders android.app.role.HOME
+  adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -1
   adb shell am start -a android.intent.action.SHOW_ALARMS; sleep 3
   adb shell input keyevent KEYCODE_HOME
   shot 18-home-button-opens-opendrive 4
