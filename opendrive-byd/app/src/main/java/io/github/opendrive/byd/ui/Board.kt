@@ -259,9 +259,10 @@ internal fun ClockCard(ui: Ui, modifier: Modifier) {
     Panel(modifier, pad = 16.dp) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val big = minOf(maxWidth.value * .30f, maxHeight.value * .46f).coerceAtLeast(18f)
+            val showDate = maxHeight > 90.dp
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 T(SimpleDateFormat(if (h24) "HH:mm" else "h:mm", Locale.getDefault()).format(Date(now)), big.sp, weight = FontWeight.ExtraLight, spacing = (-1).sp)
-                if (maxHeight > 90.dp) {
+                if (showDate) {
                     val date = SimpleDateFormat("EEEE d MMMM", Locale.ENGLISH).format(Date(now))
                     T(date + (ui.car.outsideTempC?.let { "  ·  %.0f°".format(it) } ?: ""), (big * .2f).coerceIn(12f, 20f).sp, Od.Dim)
                 }
