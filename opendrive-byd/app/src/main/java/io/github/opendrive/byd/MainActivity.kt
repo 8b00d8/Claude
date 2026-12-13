@@ -118,6 +118,7 @@ class MainActivity : ComponentActivity(), Actions {
             val light = when (setup.themeMode) { 1 -> true; 2 -> false; else -> !night }
             SideEffect {
                 Od.light = light
+                Od.simple = setup.style == 1
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = light
                     isAppearanceLightNavigationBars = light
@@ -220,6 +221,7 @@ class MainActivity : ComponentActivity(), Actions {
         // the automatic test runs the Choose path this way
         if (i?.getBooleanExtra("link", false) == true) linkCar()
         if (i?.getBooleanExtra("saver", false) == true) saver = true
+        i?.getIntExtra("style", -1)?.takeIf { it in 0..1 }?.let { vm.prefs.style = it; refreshSetup() }
         // the automatic test: install the published version over this one through the car's connection
         if (i?.getBooleanExtra("force_update", false) == true) update(force = true)
         i?.getIntExtra("saver_min", -1)?.takeIf { it >= 0 }?.let { vm.prefs.saverMin = it }
@@ -319,6 +321,7 @@ class MainActivity : ComponentActivity(), Actions {
             hideCarBars = p.hideCarBars,
             barsHidden = p.hideCarBars && checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED,
             menuBottom = p.menuBottom,
+            style = p.style,
             startAllowed = usageAllowed(),
             saverMin = p.saverMin,
             version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty(),
@@ -375,6 +378,7 @@ class MainActivity : ComponentActivity(), Actions {
             "show_media" -> p.showMedia = !p.showMedia
             "show_messages" -> p.showMessages = !p.showMessages
             "show_climate" -> p.showClimate = !p.showClimate
+            "style_0", "style_1" -> p.style = what.last().digitToInt()
             "menu_bottom" -> p.menuBottom = true
             "menu_side" -> p.menuBottom = false
             "hide_car_bars" -> { p.hideCarBars = !p.hideCarBars; applyCarBars() }

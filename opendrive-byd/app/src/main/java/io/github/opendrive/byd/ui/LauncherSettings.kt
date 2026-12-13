@@ -88,6 +88,10 @@ fun LauncherSettings(ui: Ui, a: Actions) {
                         Segmented(listOf("Auto", "Light", "Dark"), s.themeMode) { a.toggle("theme_$it") }
                     }
                     Line()
+                    Row_(Icons.Outlined.Style, "Style", if (s.style == 1) "Simple: plain and flat, no shading or outlines" else "Standard: soft shading and outlines") {
+                        Segmented(listOf("Standard", "Simple"), s.style) { a.toggle("style_$it") }
+                    }
+                    Line()
                     Row_(Icons.Outlined.ViewDay, "Menu bar", "Home, Apps, your pins and Settings: along the bottom or down the side") {
                         Segmented(listOf("Bottom", "Side"), if (s.menuBottom) 0 else 1) { a.toggle(if (it == 0) "menu_bottom" else "menu_side") }
                     }

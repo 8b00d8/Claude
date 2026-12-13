@@ -149,6 +149,8 @@ data class Setup(
     /** The car's bars really are hidden (OpenDrive may change the setting): use the whole screen. */
     val barsHidden: Boolean = false,
     val menuBottom: Boolean = true,
+    /** 0 Standard, 1 Simple. */
+    val style: Int = 0,
     /** OpenDrive may see which app is in front, so it can replace the car's home when the car starts. */
     val startAllowed: Boolean = false,
     val saverMin: Int = 2,

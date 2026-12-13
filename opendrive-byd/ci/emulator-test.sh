@@ -105,6 +105,10 @@ echo "install log: $(adb shell cat /data/local/tmp/opendrive-update.log 2>&1)"
 top
 adb logcat -d -s OpenDriveCar:I | grep "update" | tail -3
 shot 33-after-update 1; show 33-after-update
+# the Simple style, by night and by day
+adb shell am start -n $PKG/.MainActivity --es page home --ei style 1 >/dev/null; shot 34-simple-night 3; show 34-simple-night
+adb shell cmd uimode night no; sleep 2; shot 35-simple-day 3; show 35-simple-day
+adb shell cmd uimode night yes; adb shell am start -n $PKG/.MainActivity --ei style 0 >/dev/null; sleep 2
 # the car starting: its own home comes up; OpenDrive must take its place by itself
 echo "usage access:"; adb shell appops get $PKG GET_USAGE_STATS
 adb shell am start -n com.google.android.apps.nexuslauncher/.NexusLauncherActivity >/dev/null 2>&1; sleep 6

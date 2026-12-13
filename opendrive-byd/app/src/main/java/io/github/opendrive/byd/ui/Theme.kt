@@ -31,13 +31,15 @@ import androidx.compose.ui.unit.sp
 object Od {
     /** Light (day) or dark (night) palette; follows the car's day/night mode unless the driver picks one. */
     var light by mutableStateOf(false)
+    /** The Simple style: flat plain colours, no shading, no outlines, smaller corners. */
+    var simple by mutableStateOf(false)
     private fun pick(day: Long, night: Long) = Color(if (light) day else night)
 
-    val Bg0: Color get() = pick(0xFFE6EAF0, 0xFF07090C)
-    val Bg1: Color get() = pick(0xFFF2F4F7, 0xFF0E1218)
-    val Card: Color get() = pick(0xFFFFFFFF, 0xFF12161C)
-    val CardHi: Color get() = pick(0xFFEDF0F4, 0xFF181D25)
-    val Line: Color get() = pick(0x1A0E1218, 0x14FFFFFF)
+    val Bg0: Color get() = if (simple) pick(0xFFFFFFFF, 0xFF000000) else pick(0xFFE6EAF0, 0xFF07090C)
+    val Bg1: Color get() = if (simple) pick(0xFFFFFFFF, 0xFF000000) else pick(0xFFF2F4F7, 0xFF0E1218)
+    val Card: Color get() = if (simple) pick(0xFFF3F3F3, 0xFF141414) else pick(0xFFFFFFFF, 0xFF12161C)
+    val CardHi: Color get() = if (simple) pick(0xFFE9E9E9, 0xFF1E1E1E) else pick(0xFFEDF0F4, 0xFF181D25)
+    val Line: Color get() = if (simple) Color.Transparent else pick(0x1A0E1218, 0x14FFFFFF)
     val LineHi: Color get() = pick(0x2E0E1218, 0x24FFFFFF)
     val Text: Color get() = pick(0xFF0E1218, 0xFFF3F5F8)
     val Dim: Color get() = pick(0xFF5B6474, 0xFF8B95A5)
@@ -64,10 +66,10 @@ object Od {
     val Amber = Color(0xFFFFB547)
     val Red = Color(0xFFFF5A5F)
 
-    val Radius = 28.dp
-    val Shape = RoundedCornerShape(Radius)
+    val Radius: Dp get() = if (simple) 16.dp else 28.dp
+    val Shape get() = RoundedCornerShape(Radius)
 
-    val background: Brush get() = Brush.radialGradient(
+    val background: Brush get() = if (simple) androidx.compose.ui.graphics.SolidColor(Bg0) else Brush.radialGradient(
         if (light) listOf(Color(0xFFFFFFFF), Color(0xFFF2F4F7), Color(0xFFE3E7ED))
         else listOf(Color(0xFF141B26), Color(0xFF0E1218), Color(0xFF07090C)),
         center = androidx.compose.ui.geometry.Offset(900f, -200f), radius = 2200f,
@@ -90,8 +92,10 @@ fun Panel(
     var m = modifier
         .scale(if (pressed) 0.98f else 1f)
         .clip(shape)
-        .background(Brush.verticalGradient(listOf(lerpColor(color, Color.White, .025f), color)))
-        .border(1.dp, Od.Line, shape)
+        .then(
+            if (Od.simple) Modifier.background(color)
+            else Modifier.background(Brush.verticalGradient(listOf(lerpColor(color, Color.White, .025f), color))).border(1.dp, Od.Line, shape),
+        )
     if (onClick != null) m = m.clickable(interactionSource = src, indication = null, onClick = onClick)
     Box(m.padding(pad), content = content)
 }

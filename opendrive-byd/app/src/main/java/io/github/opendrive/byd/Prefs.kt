@@ -105,6 +105,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("menu_bottom", true)
         set(v) = sp.edit().putBoolean("menu_bottom", v).apply()
 
+    /** Look: 0 Standard, 1 Simple. */
+    var style: Int
+        get() = sp.getInt("style", 0)
+        set(v) = sp.edit().putInt("style", v).apply()
+
     /** An update was handed to the car to install. */
     var updating: Boolean
         get() = sp.getBoolean("updating", false)
