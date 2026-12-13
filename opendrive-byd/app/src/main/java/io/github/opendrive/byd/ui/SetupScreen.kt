@@ -48,7 +48,7 @@ fun SetupScreen(s: Setup, a: Actions) {
             Panel(Modifier.width(640.dp), pad = 26.dp) {
                 Column {
                     Step(Icons.Outlined.Home, "Home button opens OpenDrive",
-                        if (s.homeAddon) "Tap Choose, then allow OpenDrive Home as the home app"
+                        if (s.homeAddon) "Tap Choose, tap OpenDrive Home in the list, then Set as default"
                         else "Install the small OpenDrive Home add-on, then come back",
                         s.isHome, if (s.homeAddon) "Choose" else "Get it") { a.fix("home") }
                     Gap()

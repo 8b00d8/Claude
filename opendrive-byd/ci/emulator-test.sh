@@ -113,6 +113,7 @@ if [ -f "$HOMEAPK" ]; then
   shot 17b-android-asks-default-home 4
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
   echo "dialog texts:"; python3 -c "import xml.etree.ElementTree as E;print([ (n.get('text'),n.get('resource-id'),n.get('clickable')) for n in E.parse('ui.xml').iter('node') if n.get('text')])"
+  tap "OpenDrive Home"; sleep 1
   tap "Set as default"
   sleep 3
   echo "role holders after tap:"; adb shell cmd role get-role-holders android.app.role.HOME

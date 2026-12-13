@@ -25,6 +25,8 @@ public class SetDefault extends Activity {
                 RoleManager rm = getSystemService(RoleManager.class);
                 if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME)) {
                     startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_HOME), ASK);
+                    // Android lists every home app; ours has to be picked before "Set as default" works
+                    Toast.makeText(this, "Tap \"OpenDrive Home\" in the list, then \"Set as default\"", Toast.LENGTH_LONG).show();
                     return;
                 }
             } catch (Exception ignored) { }
