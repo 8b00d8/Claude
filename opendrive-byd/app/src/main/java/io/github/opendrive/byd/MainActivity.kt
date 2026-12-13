@@ -135,7 +135,7 @@ class MainActivity : ComponentActivity(), Actions {
                         phone = phone, doorArt = doorArt, doors = if (doorsShown) doors else null,
                         setup = setup, targets = targets, dataMode = vm.prefs.dataMode, update = update, showSetup = showSetup,
                     ),
-                    banner, this,
+                    banner, this@MainActivity,
                 )
                 when (val pk = picking) {
                     is Picking.Target -> PinPicker(
