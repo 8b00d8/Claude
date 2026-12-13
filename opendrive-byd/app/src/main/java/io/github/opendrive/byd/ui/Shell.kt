@@ -128,6 +128,7 @@ data class Ui(
     /** The screensaver is up. */
     val saver: Boolean = false,
     val net: Net = Net(),
+    val weather: io.github.opendrive.byd.weather.Weather? = null,
 )
 
 data class Setup(
@@ -386,7 +387,9 @@ private fun TopBar(page: Page, ui: Ui, height: Dp = 84.dp) {
             if (page == Page.HOME) T(SimpleDateFormat("EEEE d MMMM", Locale.ENGLISH).format(now), 15.sp, Od.Dim)
         }
         StatusIcons(ui)
-        ui.car.outsideTempC?.let { Spacer(Modifier.width(14.dp)); Chip(Icons.Outlined.Thermostat, "%.0f°".format(it)) }
+        val w = ui.weather
+        if (w != null) { Spacer(Modifier.width(14.dp)); Chip(weatherIcon(w), "%.0f°".format(w.tempC) + (w.place?.let { "  $it" } ?: "")) }
+        else ui.car.outsideTempC?.let { Spacer(Modifier.width(14.dp)); Chip(Icons.Outlined.Thermostat, "%.0f°".format(it)) }
         Spacer(Modifier.width(20.dp))
         T(clockText(now, ui.setup.clock24), if (short) 36.sp else 44.sp, weight = FontWeight.Light)
     }
@@ -464,3 +467,17 @@ private fun SignalBars(level: Int) {
         for (i in 1..4) Box(Modifier.width(4.dp).height((5 * i).dp).clip(RoundedCornerShape(1.dp)).background(if (i <= level) on else off))
     }
 }
+
+/** An icon for the weather. */
+fun weatherIcon(w: io.github.opendrive.byd.weather.Weather): ImageVector = when (w.code) {
+    0 -> if (w.day) Icons.Outlined.WbSunny else Icons.Outlined.NightsStay
+    1, 2 -> if (w.day) Icons.Outlined.WbCloudy else Icons.Outlined.NightsStay
+    3, 45, 48 -> Icons.Outlined.Cloud
+    in 51..67, in 80..82 -> Icons.Outlined.Umbrella
+    in 71..77, 85, 86 -> Icons.Outlined.AcUnit
+    in 95..99 -> Icons.Outlined.FlashOn
+    else -> Icons.Outlined.Thermostat
+}
+
+/** The temperature outside: the weather service's, else the car's own sensor. */
+fun Ui.outsideTemp(): Float? = weather?.tempC ?: car.outsideTempC

@@ -51,7 +51,7 @@ fun Screensaver(ui: Ui) {
             if (moving) add("%.0f km/h".format(c.speedKmh))
             c.batteryPct?.let { add("%.0f%%".format(it) + (c.evRangeKm?.let { r -> "  $r km" } ?: "")) }
             c.fuelPct?.let { add("Fuel %.0f%%".format(it) + (c.fuelRangeKm?.let { r -> "  $r km" } ?: "")) }
-            c.outsideTempC?.let { add("%.0f°".format(it)) }
+            ui.outsideTemp()?.let { add("%.0f°".format(it)) }
         }
         Column(
             Modifier.offset { IntOffset(dx.value.roundToInt(), dy.value.roundToInt()) },

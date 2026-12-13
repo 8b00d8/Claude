@@ -103,6 +103,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 1
 # ---- the new dock, the Apps page and every settings page
 echo "=== dock and settings"
 home; shot 40-dock 2; show 40-dock
+echo "weather (from the internet, not the car):"; adb logcat -d -s OpenDriveWeather:I | grep -v "^-" | tail -3
 # pin one of the car's windows (Wi-Fi) to the dock from the apps button
 hold "Apps"; sleep 2; shot 40p-dock-picker 1; show 40p-dock-picker
 tap "Wi-Fi"; sleep 2; shot 40w-dock-with-wifi 1; show 40w-dock-with-wifi

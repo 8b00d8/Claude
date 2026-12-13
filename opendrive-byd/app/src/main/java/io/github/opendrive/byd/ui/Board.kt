@@ -264,7 +264,7 @@ internal fun ClockCard(ui: Ui, modifier: Modifier) {
                 T(SimpleDateFormat(if (h24) "HH:mm" else "h:mm", Locale.getDefault()).format(Date(now)), big.sp, weight = FontWeight.ExtraLight, spacing = (-1).sp)
                 if (showDate) {
                     val date = SimpleDateFormat("EEEE d MMMM", Locale.ENGLISH).format(Date(now))
-                    T(date + (ui.car.outsideTempC?.let { "  ·  %.0f°".format(it) } ?: ""), (big * .2f).coerceIn(12f, 20f).sp, Od.Dim)
+                    T(date + (ui.weather?.let { "  ·  %.0f° %s".format(it.tempC, it.words) } ?: ui.car.outsideTempC?.let { "  ·  %.0f°".format(it) } ?: ""), (big * .2f).coerceIn(12f, 20f).sp, Od.Dim)
                 }
             }
         }

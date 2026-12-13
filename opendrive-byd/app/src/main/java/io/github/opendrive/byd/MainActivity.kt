@@ -143,6 +143,7 @@ class MainActivity : ComponentActivity(), Actions {
             val phone by vm.phoneName.collectAsStateWithLifecycle()
             val doorArt by vm.doorArt.collectAsStateWithLifecycle()
             val net by vm.net.collectAsStateWithLifecycle()
+            val weather by vm.weather.collectAsStateWithLifecycle()
             val byKey = remember(apps) { apps.associateBy { it.key } }
             val dock = remember(byKey, pinned) { pinned.mapNotNull { Pin.of(it, byKey) } }
             val tiles = remember(byKey, tileKeys) { tileKeys.map { Pin.of(it, byKey) } }
@@ -173,7 +174,7 @@ class MainActivity : ComponentActivity(), Actions {
                         car = car, media = media, apps = apps, dock = dock, tiles = tiles, pinned = pinned, notices = notices,
                         phone = phone, doorArt = doorArt, doors = if (doorsShown) doors else null,
                         setup = setup, targets = targets, dataMode = vm.prefs.dataMode, update = update, showSetup = showSetup, carInfo = carInfo,
-                        board = board, editing = editing, saver = saver, net = net,
+                        board = board, editing = editing, saver = saver, net = net, weather = weather,
                     ),
                     banner, this@MainActivity,
                 )

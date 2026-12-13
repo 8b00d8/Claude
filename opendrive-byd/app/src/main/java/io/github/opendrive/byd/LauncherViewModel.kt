@@ -34,6 +34,9 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     val phoneName = MutableStateFlow<String?>(null)
     /** Wi-Fi and mobile signal for the status icons at the top (the car's own bar is hidden). */
     val net = MutableStateFlow(io.github.opendrive.byd.ui.Net())
+    /** The weather where the car is, from the internet (null until first fetched). */
+    val weather = MutableStateFlow<io.github.opendrive.byd.weather.Weather?>(null)
+    private var weatherAt = 0L
     /** Door pictures found in the car's own BYD apps (null while still looking). */
     val doorArt = MutableStateFlow<DoorArt?>(null)
     private var phoneJob: Job? = null
@@ -55,6 +58,17 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             while (isActive) {
                 phoneName.value = connectedPhone()
                 net.value = readNet()
+                // every 20 minutes (every minute until the first answer)
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (now - weatherAt > (if (weather.value == null) 60_000L else 20 * 60_000L) || weatherAt == 0L) {
+                    weatherAt = now
+                    launch(Dispatchers.IO) {
+                        io.github.opendrive.byd.weather.Weather.fetch(getApplication())?.let {
+                            weather.value = it
+                            android.util.Log.i("OpenDriveWeather", "${it.tempC}° ${it.words} at ${it.place}")
+                        }
+                    }
+                }
                 delay(10_000)
             }
         }

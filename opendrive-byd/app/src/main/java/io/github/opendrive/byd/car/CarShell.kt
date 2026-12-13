@@ -214,6 +214,8 @@ object CarShell {
         "appwidget grantbind --package $pkg --user 0 2>&1",
         // lets OpenDrive hide the car's bars itself, only while its home is on screen (see CarBars)
         "pm grant $pkg android.permission.WRITE_SECURE_SETTINGS 2>&1",
+        // the weather where the car is (its position goes only to the weather service)
+        "pm grant $pkg android.permission.ACCESS_FINE_LOCATION 2>&1; pm grant $pkg android.permission.ACCESS_COARSE_LOCATION 2>&1",
         // which app is in front: when the car starts and shows its own home, OpenDrive takes its place
         "appops set $pkg GET_USAGE_STATS allow 2>&1",
         // not put to sleep by Android, so it is there when the car starts
