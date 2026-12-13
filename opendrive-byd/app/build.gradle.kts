@@ -18,6 +18,8 @@ android {
         val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionCode = build
         versionName = "1.0.$build"
+        // head units are ARM; leave out the PC (x86) copies of native code
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     // One fixed key for every build, so each new APK installs as an update over the last one.

@@ -47,9 +47,7 @@ fun SetupScreen(s: Setup, a: Actions) {
             }
             Panel(Modifier.width(640.dp), pad = 26.dp) {
                 Column {
-                    Step(Icons.Outlined.Home, "Home screen", "OpenDrive opens with the Home key", s.isHome) { a.fix("home") }
-                    Gap()
-                    Step(Icons.Outlined.SwapHoriz, "Replace the BYD home", "If the car won't let you pick a home app", s.guard) { a.fix("accessibility") }
+                    Step(Icons.Outlined.Home, "Use OpenDrive as home", "Opens instead of the BYD home screen (accessibility: OpenDrive home)", s.guard) { a.fix("accessibility") }
                     Gap()
                     Step(Icons.Outlined.RadioButtonChecked, "Floating Home button", "Appear over other apps", s.overlay) { a.fix("overlay") }
                     Gap()

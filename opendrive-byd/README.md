@@ -24,6 +24,12 @@ package names (`io.github.opendrive.byd` here).
   pictures are read at run time from the BYD apps already on the head unit. OpenDrive contains
   no car pictures and draws none. If no BYD pictures are found, the alert lists what is open.
 
+## Installing
+
+The car's installer refuses apps it considers risky. OpenDrive therefore does not register as a
+home-screen app and does not request BYD's vehicle permissions. It takes over the home screen with
+the "OpenDrive home" accessibility service instead (Launcher settings → Replace the stock BYD home).
+
 ## How "open the car's own window" works
 
 - Wi-Fi, Bluetooth, Sound, Display and Settings use Android's standard settings actions
