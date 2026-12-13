@@ -833,8 +833,15 @@ class MainActivity : ComponentActivity(), Actions {
 
     /** Puts a new piece in the first free spot (or the top-left corner, to be moved) and starts arranging. */
     private fun boardPlace(kind: String, size: Pair<Int, Int>) {
-        val (w, h) = size
-        val (x, y) = io.github.opendrive.byd.ui.BoardItem.freeSpot(board, w, h) ?: (0 to 0)
+        // its own size if there is room, else smaller (down to 2 x 2), so it never covers another card
+        var (w, h) = size
+        var spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(board, w, h)
+        while (spot == null && (w > 2 || h > 2)) {
+            if (w >= h && w > 2) w-- else h--
+            spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(board, w, h)
+        }
+        if (spot == null) { w = size.first; h = size.second; toast("The home is full: move or remove a card to make room") }
+        val (x, y) = spot ?: (0 to 0)
         val id = (board.maxOfOrNull { it.id } ?: 0) + 1
         saveBoard(board + io.github.opendrive.byd.ui.BoardItem(id, kind, x, y, w, h))
         editing = true

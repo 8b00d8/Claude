@@ -195,7 +195,9 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
         val wp = ui.wallpaper
         if (wp != null && ui.setup.backdrop == 3) {
             Image(wp, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-            Box(Modifier.fillMaxSize().background(if (Od.light) Color.White.copy(alpha = .35f) else Color.Black.copy(alpha = .42f)))
+            // home shows the picture; the other pages veil it more so their text stays easy to read
+            val veil = if (page == Page.HOME) 0f else .3f
+            Box(Modifier.fillMaxSize().background(if (Od.light) Color.White.copy(alpha = .35f + veil) else Color.Black.copy(alpha = .42f + veil)))
         }
         // with the car's bars hidden, Android still keeps their strips empty: use the whole screen instead
         val edges = if (ui.setup.barsHidden) Modifier else Modifier.windowInsetsPadding(WindowInsets.systemBars)

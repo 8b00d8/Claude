@@ -56,7 +56,7 @@ fun HomeScreen(ui: Ui, a: Actions) = BoxWithConstraints(Modifier.fillMaxSize()) 
         }
         Box(Modifier.fillMaxWidth().height(28.dp)) {
         if (state.currentPage == 0 && !ui.editing) Row(
-            Modifier.align(Alignment.CenterEnd).clip(CircleShape).clickable { a.boardEdit(true) }.padding(horizontal = 10.dp, vertical = 3.dp),
+            Modifier.align(Alignment.CenterEnd).clip(CircleShape).then(if (Od.backdrop == 3) Modifier.background(Od.Card) else Modifier).clickable { a.boardEdit(true) }.padding(horizontal = 10.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Outlined.Edit, null, tint = Od.Dim, modifier = Modifier.size(16.dp))
@@ -385,7 +385,7 @@ internal fun QuickTile(p: Pin?, sub: String, modifier: Modifier, onClick: () -> 
     val shape = RoundedCornerShape(24.dp)
     if (p == null) {
         Box(
-            modifier.clip(shape).then(if (Od.simple) Modifier.background(Od.Card.copy(alpha = .55f)) else Modifier.border(1.5.dp, Od.Line, shape)).combinedClickable(onClick = onClick, onLongClick = onLongClick),
+            modifier.clip(shape).then(if (Od.simple || Od.backdrop == 3) Modifier.background(Od.Card.copy(alpha = .55f)) else Modifier.border(1.5.dp, Od.Line, shape)).combinedClickable(onClick = onClick, onLongClick = onLongClick),
             contentAlignment = Alignment.Center,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
