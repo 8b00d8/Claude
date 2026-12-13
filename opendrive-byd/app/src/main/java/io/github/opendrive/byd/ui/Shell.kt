@@ -81,6 +81,8 @@ interface Actions {
     /** Checks GitHub for a newer OpenDrive, or installs the one found. */
     fun update()
     fun finishSetup()
+    /** Wipes OpenDrive back to a fresh install: settings, shortcuts, trips and its permissions. */
+    fun resetAll()
     /** Climate bar: "temp_d+", "fan-", "ac", "auto", "recirc", "power", "defrost_front", "defrost_rear", "open"... */
     fun climate(op: String)
 }

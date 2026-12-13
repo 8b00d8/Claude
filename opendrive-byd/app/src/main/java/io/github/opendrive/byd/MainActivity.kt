@@ -344,6 +344,11 @@ class MainActivity : ComponentActivity(), Actions {
             "ac" -> v.toggleCompressor()
             "recirc" -> v.toggleRecirculation()
             "fan+" -> v.changeFan(1)
+            // passenger follows the driver's temperature
+            "sync" -> {
+                val d = st.climate.driverTempC; val p = st.climate.passengerTempC
+                if (d != null && p != null && d != p) v.changeTemp(false, d - p)
+            }
             "scene_cool" -> { v.scene(VehicleRepository.Scene.COOL); toast("Cooling down") }
             "scene_warm" -> { v.scene(VehicleRepository.Scene.WARM); toast("Warming up") }
             "scene_clear" -> { v.scene(VehicleRepository.Scene.CLEAR); toast("Clearing the windscreen") }
@@ -406,6 +411,24 @@ class MainActivity : ComponentActivity(), Actions {
             update = Updater.State.Opened
             toast("Downloading the newest OpenDrive in Chrome. When it finishes, tap it to install")
         } else toast("Open Chrome and go to ${Updater.PAGE}")
+    }
+
+    /**
+     * Back to a fresh install. Android's own "clear data" for this app: every setting, shortcut and
+     * trip goes, the permissions OpenDrive was given are taken back, and Android closes OpenDrive.
+     * With OpenDrive Home as the home app, the car then opens OpenDrive again, at its first screen.
+     */
+    override fun resetAll() {
+        toast("Resetting OpenDrive…")
+        runCatching { stopService(Intent(this, io.github.opendrive.byd.service.HubService::class.java)) }
+        val am = getSystemService(android.app.ActivityManager::class.java)
+        if (am?.clearApplicationUserData() == true) return
+        // if Android refuses, at least wipe OpenDrive's own settings and start again
+        listOf("opendrive_byd", "opendrive_trips").forEach { getSharedPreferences(it, MODE_PRIVATE).edit().clear().commit() }
+        packageManager.getLaunchIntentForPackage(packageName)?.let {
+            startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        }
+        Runtime.getRuntime().exit(0)
     }
 
     override fun finishSetup() {

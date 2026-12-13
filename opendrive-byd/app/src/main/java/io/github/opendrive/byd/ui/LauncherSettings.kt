@@ -211,6 +211,19 @@ fun LauncherSettings(ui: Ui, a: Actions) {
                 }
             }
             item {
+                Section("Start again") {
+                    // two taps, so it never happens by accident
+                    var armed by remember { mutableStateOf(false) }
+                    LaunchedEffect(armed) { if (armed) { kotlinx.coroutines.delay(5000); armed = false } }
+                    Row_(Icons.Outlined.RestartAlt, "Reset OpenDrive",
+                        if (armed) "Tap again to erase everything and start OpenDrive as if it were just installed"
+                        else "Erases every setting, shortcut, home tile and trip, and takes back OpenDrive's permissions. " +
+                            "OpenDrive then opens like the first time. The Home button choice stays with OpenDrive Home") {
+                        Pill(if (armed) "Tap again to reset" else "Reset", armed) { if (armed) a.resetAll() else armed = true }
+                    }
+                }
+            }
+            item {
                 Section("About") {
                     Row_(Icons.Outlined.Info, "OpenDrive ${s.version}",
                         "Open-source launcher for BYD DiLink head units. Not made by or affiliated with BYD. " +
