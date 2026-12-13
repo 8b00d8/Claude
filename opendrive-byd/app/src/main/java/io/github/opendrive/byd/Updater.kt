@@ -18,6 +18,10 @@ import java.net.URL
 object Updater {
     private const val RELEASE = "https://api.github.com/repos/8b00d8/Claude/releases/tags/opendrive-byd-claude-wizardly-galileo-4hb0tz"
     private const val APK = "OpenDriveBYD.apk"
+    /** The download page, short enough to type into the car's browser. */
+    const val PAGE = "github.com/8b00d8/Claude/releases/latest"
+    const val PAGE_URL = "https://$PAGE"
+    const val HOME_APK_URL = "https://github.com/8b00d8/Claude/releases/latest/download/OpenDriveHome.apk"
 
     sealed interface State {
         data object Idle : State
@@ -55,9 +59,18 @@ object Updater {
         }
     }
 
-    /** Opens the new APK in the browser; it downloads, and tapping it installs the update. */
-    fun openDownload(c: Context, url: String): Boolean = runCatching {
-        c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        true
-    }.getOrDefault(false)
+    /**
+     * Opens [url] in the car's browser: Chrome first (it is what installs apps on the car), then any
+     * other browser, then whatever answers web links. Tapping the finished download installs it.
+     */
+    fun openDownload(c: Context, url: String): Boolean {
+        val view = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val browsers = c.packageManager.queryIntentActivities(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")), 0)
+            .map { it.activityInfo.packageName }.distinct()
+            .sortedBy { if (it == "com.android.chrome") 0 else if ("chrome" in it || "browser" in it) 1 else 2 }
+        for (p in browsers) {
+            if (runCatching { c.startActivity(Intent(view).setPackage(p)) }.isSuccess) return true
+        }
+        return runCatching { c.startActivity(view) }.isSuccess
+    }
 }

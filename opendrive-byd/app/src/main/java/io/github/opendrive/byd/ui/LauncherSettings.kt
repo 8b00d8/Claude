@@ -90,12 +90,13 @@ fun LauncherSettings(ui: Ui, a: Actions) {
                         ok = s.isHome) {
                         if (s.isHome) Ok() else Pill(if (s.homeAddon) "Choose" else "Get it") { a.fix("home") }
                     }
-                    Line()
-                    Row_(Icons.Outlined.SwapHoriz, "Replace the stock BYD home",
-                        if (s.guard) "When the BYD home screen appears, OpenDrive opens instead"
-                        else "Turn on the OpenDrive home accessibility service so OpenDrive opens instead of the BYD home",
-                        ok = s.guard) {
-                        if (s.guard) Toggle(s.replaceHome) { a.toggle("replace_home") } else Pill("Turn on") { a.fix("accessibility") }
+                    // only where the accessibility switch could be turned on (BYD blocks that page)
+                    if (s.guard) {
+                        Line()
+                        Row_(Icons.Outlined.SwapHoriz, "Replace the stock BYD home",
+                            "When the BYD home screen appears, OpenDrive opens instead", ok = true) {
+                            Toggle(s.replaceHome) { a.toggle("replace_home") }
+                        }
                     }
                     Line()
                     Row_(Icons.Outlined.PowerSettingsNew, "Open when the car starts", "Show OpenDrive after start-up and when the screen wakes") {
@@ -109,11 +110,8 @@ fun LauncherSettings(ui: Ui, a: Actions) {
                         if (s.overlay) Toggle(s.floating) { a.toggle("floating") } else Pill("Allow") { a.fix("overlay") }
                     }
                     Line()
-                    Row_(Icons.Outlined.Notifications, "Music and messages",
-                        if (s.notifications) "Now playing and messages are shown on the home screen" else "Needs notification access",
-                        ok = s.notifications) {
-                        if (!s.notifications) Pill("Allow") { a.fix("notifications") } else Ok()
-                    }
+                    Row_(Icons.Outlined.MusicNote, "Music",
+                        "The music card connects to the car's music app by itself; no permission needed") { Ok() }
                 }
             }
             item {
@@ -159,12 +157,13 @@ fun LauncherSettings(ui: Ui, a: Actions) {
                             is Updater.State.UpToDate -> "Version ${s.version} is the newest"
                             is Updater.State.Available -> "Version 1.0.${u.version} is ready. It downloads in the browser; tap it there to install"
                             Updater.State.Opened -> "Tap the finished download to install it"
-                            is Updater.State.Failed -> u.why
+                            is Updater.State.Failed -> "OpenDrive cannot reach GitHub on this car. Tap Open to get the newest version in Chrome (${Updater.PAGE})"
                         },
                         ok = if (u is Updater.State.Available) false else null) {
                         when (u) {
                             is Updater.State.Available -> Pill("Install") { a.update() }
                             Updater.State.Checking -> {}
+                            is Updater.State.Failed -> Pill("Open") { a.update() }
                             else -> Pill("Check", false) { a.update() }
                         }
                     }

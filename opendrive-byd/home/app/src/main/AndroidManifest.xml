@@ -15,5 +15,11 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- OpenDrive's "Choose" button: asks Android to make this the home app -->
+        <activity
+            android:name=".SetDefault"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
     </application>
 </manifest>

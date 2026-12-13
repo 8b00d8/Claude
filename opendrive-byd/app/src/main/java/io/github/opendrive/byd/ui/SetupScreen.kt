@@ -48,14 +48,11 @@ fun SetupScreen(s: Setup, a: Actions) {
             Panel(Modifier.width(640.dp), pad = 26.dp) {
                 Column {
                     Step(Icons.Outlined.Home, "Home button opens OpenDrive",
-                        if (s.homeAddon) "Pick \"OpenDrive Home\" and tap Always"
+                        if (s.homeAddon) "Tap Choose, then allow OpenDrive Home as the home app"
                         else "Install the small OpenDrive Home add-on, then come back",
                         s.isHome, if (s.homeAddon) "Choose" else "Get it") { a.fix("home") }
                     Gap()
                     Step(Icons.Outlined.RadioButtonChecked, "Floating Home button", "Appear over other apps", s.overlay) { a.fix("overlay") }
-                    Gap()
-                    Step(Icons.Outlined.Notifications, "Song names and messages",
-                        "Optional: music buttons work without it. Some cars hide this switch", s.notifications) { a.fix("notifications") }
                 }
             }
         }

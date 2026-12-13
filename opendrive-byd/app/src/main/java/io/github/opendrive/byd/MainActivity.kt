@@ -264,28 +264,16 @@ class MainActivity : ComponentActivity(), Actions {
      */
     private fun chooseHome() {
         if (!setup.homeAddon) {
-            Updater.openDownload(this, "https://github.com/8b00d8/Claude/releases/latest/download/OpenDriveHome.apk")
-            toast("When OpenDriveHome.apk has downloaded, tap it to install, then come back")
+            if (Updater.openDownload(this, Updater.HOME_APK_URL)) toast("When OpenDriveHome.apk has downloaded, tap it to install, then come back")
+            else toast("Open Chrome, go to ${Updater.PAGE} and tap OpenDriveHome.apk")
             return
         }
-        val chooser = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        val current = packageManager.resolveActivity(chooser, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
-        // "android" means no default is set, so pressing Home shows the choice
-        if (current == "android" || current == null) {
-            runCatching { startActivity(chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            toast("Choose \"OpenDrive Home\" and tap Always")
-            return
+        // The add-on asks Android itself ("Set OpenDrive Home as the default home app?"). That is
+        // Android's own question, not a Settings page, so the car's block on settings pages does not apply.
+        val ask = Intent().setClassName(HOME_ADDON, "$HOME_ADDON.SetDefault").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (runCatching { startActivity(ask) }.isFailure) {
+            toast("Update OpenDrive Home from ${Updater.PAGE}, then try again")
         }
-        val opened = openFirst(listOf(
-            Intent(Settings.ACTION_HOME_SETTINGS),
-            Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
-            Intent().setClassName("com.android.settings", "com.android.settings.Settings\$HomeSettingsActivity"),
-            Intent(Settings.ACTION_SETTINGS),
-        ))
-        toast(
-            if (opened == null) "This car does not show a home app choice"
-            else "Find Home app (under Apps, Default apps), choose \"OpenDrive Home\", then come back"
-        )
     }
 
     /** Song names and messages: the notification access page, found several ways. */
@@ -380,6 +368,11 @@ class MainActivity : ComponentActivity(), Actions {
                 toast("When the download finishes, tap it to install the update")
             }
             Updater.State.Checking -> {}
+            // the car often lets only the browser online: hand over to Chrome on the download page
+            is Updater.State.Failed -> {
+                if (Updater.openDownload(this, Updater.PAGE_URL)) toast("Tap OpenDriveBYD.apk, then tap the download to install")
+                else toast("Open Chrome and go to ${Updater.PAGE}")
+            }
             else -> lifecycleScope.launch {
                 update = Updater.State.Checking
                 update = Updater.check(this@MainActivity)

@@ -41,10 +41,12 @@ fun HomeScreen(ui: Ui, a: Actions) {
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         DriveCard(ui.car, Modifier.width(420.dp).fillMaxHeight())
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            val cards = ui.setup.showMedia || ui.setup.showMessages
+            // messages need notification access, which BYD blocks; without it the card stays hidden
+            val messages = ui.setup.showMessages && ui.setup.notifications
+            val cards = ui.setup.showMedia || messages
             if (cards) Row(Modifier.fillMaxWidth().weight(1.05f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 if (ui.setup.showMedia) MediaCard(ui, a, Modifier.weight(1.35f).fillMaxHeight())
-                if (ui.setup.showMessages) MessagesCard(ui, Modifier.weight(1f).fillMaxHeight())
+                if (messages) MessagesCard(ui, Modifier.weight(1f).fillMaxHeight())
             }
             QuickTiles(ui, a, if (cards) 2 else 3, Modifier.fillMaxWidth().weight(if (cards) 1f else 3f))
         }

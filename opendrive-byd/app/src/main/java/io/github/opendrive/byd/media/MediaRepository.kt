@@ -10,6 +10,7 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import android.graphics.Bitmap
 import android.media.MediaMetadata
+import android.media.browse.MediaBrowser
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
@@ -42,7 +43,7 @@ class MediaRepository(private val context: Context) {
     private val controllerCallback = object : MediaController.Callback() {
         override fun onMetadataChanged(metadata: MediaMetadata?) = publish()
         override fun onPlaybackStateChanged(state: PlaybackState?) = publish()
-        override fun onSessionDestroyed() = pickController(null)
+        override fun onSessionDestroyed() { controller = null; pickController(null) }
     }
 
     private val sessionsListener =
@@ -50,6 +51,65 @@ class MediaRepository(private val context: Context) {
 
     fun hasAccess(): Boolean =
         NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+
+    // ---- music apps' own media service (no permission needed) ----
+    // Music apps made for cars offer a MediaBrowserService; connecting to it gives the same controls
+    // and song details as notification access. Tried for BYD's media apps first, then a few others.
+    private val browsers = HashMap<String, MediaBrowser>()
+    private val browsed = HashMap<String, MediaController>()
+
+    private val browsedCallback = object : MediaController.Callback() {
+        override fun onMetadataChanged(metadata: MediaMetadata?) = pickController(null)
+        override fun onPlaybackStateChanged(state: PlaybackState?) = pickController(null)
+    }
+
+    private fun connectBrowsers() {
+        val services = runCatching {
+            context.packageManager.queryIntentServices(Intent("android.media.browse.MediaBrowserService"), 0)
+        }.getOrDefault(emptyList())
+            .map { ComponentName(it.serviceInfo.packageName, it.serviceInfo.name) }
+            .filter { it.packageName != context.packageName }
+            .sortedBy { c ->
+                val p = c.packageName
+                when {
+                    p == MEDIACENTER -> 0
+                    "byd" in p || "dilink" in p -> 1
+                    else -> 2
+                }
+            }
+            .distinctBy { it.packageName }
+            .take(5)
+        for (cn in services) {
+            if (cn.packageName in browsers) continue
+            lateinit var b: MediaBrowser
+            b = MediaBrowser(context, cn, object : MediaBrowser.ConnectionCallback() {
+                override fun onConnected() {
+                    runCatching {
+                        val c = MediaController(context, b.sessionToken)
+                        browsed[cn.packageName]?.unregisterCallback(browsedCallback)
+                        browsed[cn.packageName] = c
+                        c.registerCallback(browsedCallback, main)
+                    }
+                    pickController(null)
+                }
+                override fun onConnectionFailed() { browsers.remove(cn.packageName) }
+                override fun onConnectionSuspended() {
+                    browsed.remove(cn.packageName)?.unregisterCallback(browsedCallback)
+                    browsers.remove(cn.packageName)
+                    pickController(null)
+                }
+            }, null)
+            browsers[cn.packageName] = b
+            runCatching { b.connect() }.onFailure { browsers.remove(cn.packageName) }
+        }
+    }
+
+    private fun disconnectBrowsers() {
+        browsed.values.forEach { runCatching { it.unregisterCallback(browsedCallback) } }
+        browsed.clear()
+        browsers.values.forEach { runCatching { it.disconnect() } }
+        browsers.clear()
+    }
 
     // ---- without notification access (cars often hide that switch) ----
     // Buttons press the media keys, exactly like the steering-wheel buttons; no permission is needed.
@@ -105,16 +165,29 @@ class MediaRepository(private val context: Context) {
     }
 
     private fun key(code: Int) {
+        connectBrowsers() // a music app may have started since: next time the buttons go straight to it
         val t = SystemClock.uptimeMillis()
-        runCatching {
-            audio.dispatchMediaKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0))
-            audio.dispatchMediaKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0))
+        val down = KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0)
+        val up = KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0)
+        // BYD's media app, if it takes media buttons directly; otherwise Android routes the key
+        val receivers = runCatching {
+            context.packageManager.queryBroadcastReceivers(Intent(Intent.ACTION_MEDIA_BUTTON).setPackage(MEDIACENTER), 0)
+        }.getOrDefault(emptyList())
+        if (receivers.isNotEmpty()) {
+            val r = receivers.first().activityInfo
+            for (e in listOf(down, up)) runCatching {
+                context.sendBroadcast(Intent(Intent.ACTION_MEDIA_BUTTON).setClassName(r.packageName, r.name).putExtra(Intent.EXTRA_KEY_EVENT, e))
+            }
+        } else runCatching {
+            audio.dispatchMediaKeyEvent(down)
+            audio.dispatchMediaKeyEvent(up)
         }
         main.postDelayed({ if (controller == null) publishBasic() }, 600)
     }
 
     fun start() {
         startBasic()
+        connectBrowsers()
         if (!hasAccess()) {
             publishBasic()
             return
@@ -132,6 +205,7 @@ class MediaRepository(private val context: Context) {
 
     fun stop() {
         stopBasic()
+        disconnectBrowsers()
         if (listening) runCatching { msm.removeOnActiveSessionsChangedListener(sessionsListener) }
         listening = false
         controller?.unregisterCallback(controllerCallback)
@@ -139,13 +213,16 @@ class MediaRepository(private val context: Context) {
     }
 
     private fun pickController(list: List<MediaController>?) {
-        val sessions = list ?: runCatching { msm.getActiveSessions(component) }.getOrNull() ?: emptyList()
+        val fromAccess = if (listening) list ?: runCatching { msm.getActiveSessions(component) }.getOrNull() ?: emptyList() else emptyList()
+        val sessions = fromAccess + browsed.values.filter { b -> fromAccess.none { it.packageName == b.packageName } }
         val best = sessions.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+            ?: sessions.firstOrNull { it.packageName == controller?.packageName && it.playbackState != null }
+            ?: sessions.firstOrNull { it.packageName == MEDIACENTER }
             ?: sessions.firstOrNull()
         if (best?.sessionToken != controller?.sessionToken) {
-            controller?.unregisterCallback(controllerCallback)
+            controller?.let { c -> if (c !in browsed.values) c.unregisterCallback(controllerCallback) }
             controller = best
-            best?.registerCallback(controllerCallback, main)
+            if (best != null && best !in browsed.values) best.registerCallback(controllerCallback, main)
         }
         publish()
     }
@@ -155,7 +232,7 @@ class MediaRepository(private val context: Context) {
         if (c == null) { publishBasic(); return }
         val md = c?.metadata
         _state.value = NowPlaying(
-            hasAccess = true,
+            hasAccess = listening,
             title = md?.getString(MediaMetadata.METADATA_KEY_TITLE)
                 ?: md?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE),
             artist = md?.getString(MediaMetadata.METADATA_KEY_ARTIST)
@@ -175,4 +252,9 @@ class MediaRepository(private val context: Context) {
 
     fun next() { controller?.transportControls?.skipToNext() ?: key(KeyEvent.KEYCODE_MEDIA_NEXT) }
     fun previous() { controller?.transportControls?.skipToPrevious() ?: key(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }
+
+    private companion object {
+        /** BYD's own media app (music, USB, Bluetooth audio), as named by other BYD projects. */
+        const val MEDIACENTER = "com.byd.mediacenter"
+    }
 }
