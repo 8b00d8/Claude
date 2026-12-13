@@ -49,6 +49,11 @@ fun AppsScreen(ui: Ui, a: Actions) {
                     Modifier.weight(1f),
                 ) { a.toggle("stock_home") }
                 BigEntry(
+                    Icons.Outlined.Speed, "Car",
+                    "Speed, energy, tyres, doors and every reading",
+                    Modifier.weight(1f),
+                ) { a.go(Page.CAR) }
+                BigEntry(
                     Icons.Outlined.Tune, "OpenDrive settings",
                     "Look, dock, doors, permissions and updates",
                     Modifier.weight(1f),

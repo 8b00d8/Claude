@@ -52,7 +52,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-enum class Page { HOME, APPS, LAUNCHER }
+enum class Page { HOME, APPS, LAUNCHER, CAR, WALLPAPER }
 
 /** What the screens can ask the activity to do. */
 interface Actions {
@@ -95,6 +95,8 @@ interface Actions {
     fun boardRemove(id: Int)
     fun boardAdd()
     fun boardReset()
+    /** Makes [p] the wallpaper (downloaded from the web), or removes the wallpaper (null). */
+    fun wallpaper(p: io.github.opendrive.byd.wallpaper.WebPicture?)
     /** Climate bar: "temp_d+", "fan-", "ac", "auto", "recirc", "power", "defrost_front", "defrost_rear", "open"... */
     fun climate(op: String)
 }
@@ -129,6 +131,8 @@ data class Ui(
     val saver: Boolean = false,
     val net: Net = Net(),
     val weather: io.github.opendrive.byd.weather.Weather? = null,
+    /** The chosen wallpaper picture, or null. */
+    val wallpaper: androidx.compose.ui.graphics.ImageBitmap? = null,
 )
 
 data class Setup(
@@ -187,6 +191,12 @@ data class Net(val wifi: Int? = null, val cell: Int? = null)
 @Composable
 fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
     Box(Modifier.fillMaxSize().background(Od.background)) {
+        // the wallpaper, with a veil so the cards and text stay easy to read
+        val wp = ui.wallpaper
+        if (wp != null && ui.setup.backdrop == 3) {
+            Image(wp, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+            Box(Modifier.fillMaxSize().background(if (Od.light) Color.White.copy(alpha = .35f) else Color.Black.copy(alpha = .42f)))
+        }
         // with the car's bars hidden, Android still keeps their strips empty: use the whole screen instead
         val edges = if (ui.setup.barsHidden) Modifier else Modifier.windowInsetsPadding(WindowInsets.systemBars)
         BoxWithConstraints(Modifier.fillMaxSize().then(edges)) {
@@ -199,6 +209,8 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
                         Page.HOME -> HomeScreen(ui, a)
                         Page.APPS -> AppsScreen(ui, a)
                         Page.LAUNCHER -> LauncherSettings(ui, a)
+                        Page.CAR -> CarScreen(ui, a)
+                        Page.WALLPAPER -> WallpaperScreen(ui, a)
                     }
                 }
             }
@@ -385,6 +397,8 @@ private fun TopBar(page: Page, ui: Ui, height: Dp = 84.dp) {
         Page.HOME -> if (!ui.setup.greeting) "" else when (hour) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; else -> "Good evening" }
         Page.APPS -> "Apps"
         Page.LAUNCHER -> "OpenDrive settings"
+        Page.CAR -> "Car"
+        Page.WALLPAPER -> "Wallpapers"
     }
     val short = height < 80.dp
     Row(Modifier.fillMaxWidth().height(height), verticalAlignment = Alignment.CenterVertically) {

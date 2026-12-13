@@ -111,7 +111,7 @@ private fun Dashboard(ui: Ui, a: Actions) = BoxWithConstraints(Modifier.fillMaxS
     val cols = when { maxWidth >= 980.dp -> 4; maxWidth >= 700.dp -> 3; else -> 2 }
     val driveWidth = (maxWidth * .37f).coerceIn(240.dp, 420.dp)
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-        DriveCard(ui.car, Modifier.width(driveWidth).fillMaxHeight())
+        DriveCard(ui.car, Modifier.width(driveWidth).fillMaxHeight().clickable { a.go(Page.CAR) })
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
             // messages need notification access, which BYD blocks; without it the card stays hidden
             val messages = ui.setup.showMessages && ui.setup.notifications && cols == 4

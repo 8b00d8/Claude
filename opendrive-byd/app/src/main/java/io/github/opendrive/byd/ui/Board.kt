@@ -213,7 +213,7 @@ private fun Piece(item: BoardItem, ui: Ui, a: Actions) {
     val fill = Modifier.fillMaxSize()
     val k = item.kind
     when {
-        k == "drive" -> DriveCard(ui.car, fill)
+        k == "drive" -> DriveCard(ui.car, if (ui.editing) fill else fill.clickable { a.go(Page.CAR) })
         k == "media" -> MediaCard(ui, a, fill)
         k == "messages" -> MessagesCard(ui, fill)
         k == "clock" -> ClockCard(ui, fill)

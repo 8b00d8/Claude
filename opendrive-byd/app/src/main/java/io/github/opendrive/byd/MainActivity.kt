@@ -22,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
@@ -67,6 +68,7 @@ class MainActivity : ComponentActivity(), Actions {
     private var tileKeys by mutableStateOf<List<String>>(emptyList())
     private var update by mutableStateOf<Updater.State>(Updater.State.Idle)
     private var carInfo by mutableStateOf<io.github.opendrive.byd.car.CarInfo?>(null)
+    private var wallpaper by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
 
     /** Door alert: shown while true; [dismissedAt] remembers what was open when it was closed by hand. */
     private var doorsShown by mutableStateOf(false)
@@ -94,6 +96,7 @@ class MainActivity : ComponentActivity(), Actions {
         refreshSetup()
         showSetup = !vm.prefs.setupDone || !allAllowed()
         lifecycleScope.launch { carInfo = withContext(Dispatchers.IO) { io.github.opendrive.byd.car.CarInfo.read() } }
+        lifecycleScope.launch { wallpaper = withContext(Dispatchers.IO) { io.github.opendrive.byd.wallpaper.Wallpapers.load(this@MainActivity)?.asImageBitmap() } }
         // already linked to the car, but a newer OpenDrive needs more from it: ask quietly (the car trusts it already)
         if (vm.prefs.carLinked) lifecycleScope.launch(Dispatchers.IO) {
             val ops = getSystemService(android.app.AppOpsManager::class.java)
@@ -174,7 +177,7 @@ class MainActivity : ComponentActivity(), Actions {
                         car = car, media = media, apps = apps, dock = dock, tiles = tiles, pinned = pinned, notices = notices,
                         phone = phone, doorArt = doorArt, doors = if (doorsShown) doors else null,
                         setup = setup, targets = targets, dataMode = vm.prefs.dataMode, update = update, showSetup = showSetup, carInfo = carInfo,
-                        board = board, editing = editing, saver = saver, net = net, weather = weather,
+                        board = board, editing = editing, saver = saver, net = net, weather = weather, wallpaper = wallpaper,
                     ),
                     banner, this@MainActivity,
                 )
@@ -237,6 +240,13 @@ class MainActivity : ComponentActivity(), Actions {
         }
         i?.getIntExtra("door_mode", -1)?.takeIf { it in 0..2 }?.let { vm.prefs.doorMode = it; refreshSetup() }
         if (i?.getBooleanExtra("door_camera_test", false) == true) HubService.testDoorCamera(this)
+        // the automatic test: pages and the first wallpaper found
+        when (i?.getStringExtra("open")) { "car" -> page = Page.CAR; "wallpaper" -> page = Page.WALLPAPER }
+        if (i?.getBooleanExtra("first_wallpaper", false) == true) lifecycleScope.launch {
+            val found = withContext(Dispatchers.IO) { runCatching { io.github.opendrive.byd.wallpaper.Wallpapers.search("Mountains") }.getOrNull() }
+            android.util.Log.i("OpenDriveWallpaper", "search: ${found?.size} pictures")
+            found?.firstOrNull()?.let { wallpaper(it) }
+        }
         i?.getIntExtra("settings_cat", -1)?.takeIf { it >= 0 }?.let { io.github.opendrive.byd.ui.SettingsNav.cat = it; page = Page.LAUNCHER }
         // the automatic test: another app's widget, added the way the Add button does
         if (i?.getBooleanExtra("add_widget", false) == true) {
@@ -432,6 +442,7 @@ class MainActivity : ComponentActivity(), Actions {
             "clock24" -> p.clock24 = !p.clock24
             "greeting" -> p.greeting = !p.greeting
             "backdrop_0", "backdrop_1", "backdrop_2" -> p.backdrop = what.last().digitToInt()
+            "backdrop_3" -> if (wallpaper != null) p.backdrop = 3 else { page = Page.WALLPAPER; return }
             "stock_home" -> { openStockHome(); return }
             "saver_style_0", "saver_style_1", "saver_style_2", "saver_style_3" -> p.saverStyle = what.last().digitToInt()
             "saver_dim_0", "saver_dim_1", "saver_dim_2" -> p.saverDim = what.last().digitToInt()
@@ -671,6 +682,28 @@ class MainActivity : ComponentActivity(), Actions {
     }
 
     override fun pickTarget(t: BydTarget) { picking = Picking.Target(t) }
+
+    /** Downloads the picture, keeps it and shows it behind everything; null takes the wallpaper away. */
+    override fun wallpaper(p: io.github.opendrive.byd.wallpaper.WebPicture?) {
+        if (p == null) {
+            io.github.opendrive.byd.wallpaper.Wallpapers.remove(this)
+            wallpaper = null
+            if (vm.prefs.backdrop == 3) vm.prefs.backdrop = 0
+            refreshSetup(); toast("Wallpaper removed"); return
+        }
+        toast("Downloading the wallpaper…")
+        lifecycleScope.launch {
+            val bmp = withContext(Dispatchers.IO) {
+                io.github.opendrive.byd.wallpaper.Wallpapers.download(this@MainActivity, p)?.let { io.github.opendrive.byd.wallpaper.Wallpapers.load(this@MainActivity) }
+            }
+            if (bmp == null) { toast("The wallpaper did not download. Check the car's internet connection"); return@launch }
+            wallpaper = bmp.asImageBitmap()
+            vm.prefs.backdrop = 3
+            refreshSetup()
+            android.util.Log.i("OpenDriveWallpaper", "wallpaper set: ${p.title}")
+            page = Page.HOME
+        }
+    }
 
     override fun open(p: Pin) = when (p) {
         is Pin.Car -> byd(p.t)

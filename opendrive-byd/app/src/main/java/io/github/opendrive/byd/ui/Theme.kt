@@ -39,10 +39,12 @@ object Od {
 
     val Bg0: Color get() = if (simple) pick(0xFFFFFFFF, 0xFF000000) else pick(0xFFE6EAF0, 0xFF07090C)
     val Bg1: Color get() = if (simple) pick(0xFFFFFFFF, 0xFF000000) else pick(0xFFF2F4F7, 0xFF0E1218)
-    val Card: Color get() = if (simple) pick(0xFFF3F3F3, 0xFF141414) else pick(0xFFFFFFFF, 0xFF12161C)
+    /** Cards let a wallpaper show through a little. */
+    private val see: Float get() = if (backdrop == 3) .84f else 1f
+    val Card: Color get() = (if (simple) pick(0xFFF3F3F3, 0xFF141414) else pick(0xFFFFFFFF, 0xFF12161C)).copy(alpha = see)
     val CardHi: Color get() = if (simple) pick(0xFFE9E9E9, 0xFF1E1E1E) else pick(0xFFEDF0F4, 0xFF181D25)
     /** The dock along the bottom: a shade apart from the screen, like a taskbar. */
-    val DockBg: Color get() = if (backdrop == 2) pick(0xFFF4F4F4, 0xFF0B0B0B) else if (simple) pick(0xFFF3F3F3, 0xFF101010) else pick(0xFFF7F8FA, 0xFF05070A)
+    val DockBg: Color get() = if (backdrop == 3) pick(0xFFF7F8FA, 0xFF05070A).copy(alpha = .88f) else if (backdrop == 2) pick(0xFFF4F4F4, 0xFF0B0B0B) else if (simple) pick(0xFFF3F3F3, 0xFF101010) else pick(0xFFF7F8FA, 0xFF05070A)
     val Line: Color get() = if (simple) Color.Transparent else pick(0x1A0E1218, 0x14FFFFFF)
     val LineHi: Color get() = pick(0x2E0E1218, 0x24FFFFFF)
     val Text: Color get() = pick(0xFF0E1218, 0xFFF3F5F8)

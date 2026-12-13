@@ -110,8 +110,12 @@ private fun LookPage(ui: Ui, a: Actions) {
         }
         Line()
         Row_(Icons.Outlined.Wallpaper, "Background",
-            when (s.backdrop) { 1 -> "Plain colour"; 2 -> "Pure black at night, pure white by day"; else -> "Soft gradient" }) {
-            Segmented(listOf("Gradient", "Plain", "Black"), s.backdrop) { a.toggle("backdrop_$it") }
+            when (s.backdrop) { 1 -> "Plain colour"; 2 -> "Pure black at night, pure white by day"; 3 -> "Your wallpaper"; else -> "Soft gradient" }) {
+            Segmented(listOf("Gradient", "Plain", "Black", "Picture"), s.backdrop) { a.toggle("backdrop_$it") }
+        }
+        Line()
+        Row_(Icons.Outlined.Image, "Wallpaper", "Search the web for a picture and make it the background", onClick = { a.go(Page.WALLPAPER) }) {
+            Pill("Choose") { a.go(Page.WALLPAPER) }
         }
     }
     Section("Colour") {

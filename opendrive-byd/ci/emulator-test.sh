@@ -145,6 +145,13 @@ adb shell input keyevent KEYCODE_HOME; sleep 4
 echo "after the Home button (want OpenDrive):"; top
 
 # ---- widgets: one from another app, placed on the home screen through the car's permission
+echo "=== car page and wallpapers"
+adb shell am start -n $PKG/.MainActivity --es open car >/dev/null; shot 48-car-page 3; show 48-car-page
+adb shell am start -n $PKG/.MainActivity --es open wallpaper >/dev/null; shot 49-wallpapers 12; show 49-wallpapers
+adb shell am start -n $PKG/.MainActivity --ez first_wallpaper true >/dev/null; sleep 20
+adb logcat -d -s OpenDriveWallpaper | tail -8
+home; shot 49h-home-wallpaper 2; show 49h-home-wallpaper
+adb shell am start -n $PKG/.MainActivity --ei settings_cat 0 >/dev/null; shot 49s-look-settings 3; show 49s-look-settings
 echo "=== widget test"
 adb shell am start -n $PKG/.MainActivity --es page home --ez add_widget true >/dev/null; sleep 6
 # the widget's own setup screen (the clock asks which face): pick one, then it lands on the home screen
