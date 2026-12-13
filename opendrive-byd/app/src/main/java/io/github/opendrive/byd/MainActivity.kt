@@ -642,6 +642,8 @@ class MainActivity : ComponentActivity(), Actions {
                 v.set(ctl, ((st[ctl] ?: 0) + 1) % (ctl.max + 1))
             }
             "fan-" -> v.changeFan(-1)
+            "temp+" -> v.changeBothTemps(.5f)
+            "temp-" -> v.changeBothTemps(-.5f)
             "temp_d+" -> v.changeTemp(true, .5f)
             "temp_d-" -> v.changeTemp(true, -.5f)
             "temp_p+" -> v.changeTemp(false, .5f)

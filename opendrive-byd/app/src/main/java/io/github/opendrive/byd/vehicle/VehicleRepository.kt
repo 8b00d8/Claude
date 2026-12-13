@@ -101,6 +101,15 @@ class VehicleRepository private constructor(private val context: Context, privat
         }
     }
 
+    /** Both seats together, as the car does: the same temperature on the left and on the right. */
+    fun changeBothTemps(delta: Float) {
+        val c = state.value.climate
+        val cur = c.driverTempC ?: c.passengerTempC ?: 22f
+        val next = (cur + delta).coerceIn(17f, 32f)
+        command({ setTemperature(true, next) }) { it.copy(driverTempC = next, passengerTempC = next) }
+        command({ setTemperature(false, next) }) { it.copy(driverTempC = next, passengerTempC = next) }
+    }
+
     fun changeFan(delta: Int) {
         val c = state.value.climate
         val next = ((c.fanLevel ?: 0) + delta).coerceIn(1, c.fanMax)

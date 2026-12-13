@@ -151,8 +151,8 @@ private fun HomePage(ui: Ui, a: Actions) {
             Toggle(s.dockLabels) { a.toggle("dock_labels") }
         }
         Line()
-        Row_(Icons.Outlined.PushPin, "Apps in the dock",
-            "Press and hold an empty part of the dock to add one; press and hold an app in the dock to remove it") {
+        Row_(Icons.Outlined.PushPin, "What is in the dock",
+            "Any app or any of the car's windows (Wi-Fi, Bluetooth, 360 camera...). Tap Add, or press and hold the apps button or an empty part of the dock. Press and hold an item to remove it") {
             Pill("Add", false) { a.addToDock() }
         }
     }

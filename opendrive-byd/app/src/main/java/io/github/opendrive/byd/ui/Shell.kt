@@ -268,14 +268,14 @@ private fun Dock(page: Page, ui: Ui, a: Actions, short: Boolean) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 DockButton(Icons.Outlined.Home, "Home", page == Page.HOME, icon) { a.go(Page.HOME) }
                 Spacer(Modifier.width(14.dp))
-                DockTemp(ui, driver = true, a)
+                DockTemp(ui, a)
             }
             Row(
                 Modifier.widthIn(max = 980.dp).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(if (icon > 62.dp) 14.dp else 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DockButton(Icons.Outlined.Apps, "Apps", page == Page.APPS, icon) { a.go(if (page == Page.APPS) Page.HOME else Page.APPS) }
+                DockButton(Icons.Outlined.Apps, "Apps", page == Page.APPS, icon, onLong = { a.addToDock() }) { a.go(if (page == Page.APPS) Page.HOME else Page.APPS) }
                 ui.dock.forEach { p ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(
@@ -288,8 +288,6 @@ private fun Dock(page: Page, ui: Ui, a: Actions, short: Boolean) {
                 }
             }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                DockTemp(ui, driver = false, a)
-                Spacer(Modifier.width(14.dp))
                 DockButton(Icons.Outlined.Tune, "OpenDrive settings", page == Page.LAUNCHER, icon) { a.go(Page.LAUNCHER) }
             }
         }
@@ -297,13 +295,14 @@ private fun Dock(page: Page, ui: Ui, a: Actions, short: Boolean) {
 }
 
 /** A round dock button with a small accent dot under it while its page is showing. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun DockButton(icon: ImageVector, label: String, selected: Boolean, size: Dp, onClick: () -> Unit) {
+private fun DockButton(icon: ImageVector, label: String, selected: Boolean, size: Dp, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     Box(Modifier.size(size + 8.dp), contentAlignment = Alignment.Center) {
         Box(
             Modifier.size(size).clip(CircleShape)
                 .background(if (selected) Od.AccentSoft else Od.CardHi)
-                .clickable(onClick = onClick),
+                .combinedClickable(onClick = onClick, onLongClick = onLong),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, label, tint = if (selected) Od.Accent else Od.Text, modifier = Modifier.size(size * .46f))
@@ -313,15 +312,16 @@ private fun DockButton(icon: ImageVector, label: String, selected: Boolean, size
 }
 
 /**
- * A seat's temperature in the dock: small arrows change it by half a degree, tapping the number
- * opens the car's own climate control. Without readings from the car: one button for the car's climate.
+ * The car's temperature in the dock: one number for both seats, as the car keeps them together.
+ * The small arrows change it by half a degree; tapping the number opens the car's own climate control.
+ * Without readings from the car: one button for the car's climate.
  */
 @Composable
-private fun DockTemp(ui: Ui, driver: Boolean, a: Actions) {
+private fun DockTemp(ui: Ui, a: Actions) {
     val c = ui.car.climate
-    val t = if (driver) c.driverTempC else c.passengerTempC
+    val t = c.driverTempC ?: c.passengerTempC
     if (t == null) {
-        if (driver) Row(
+        Row(
             Modifier.clip(CircleShape).background(Od.CardHi).clickable { a.climate("open") }.padding(horizontal = 18.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -331,20 +331,19 @@ private fun DockTemp(ui: Ui, driver: Boolean, a: Actions) {
         }
         return
     }
-    val who = if (driver) "d" else "p"
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).clip(CircleShape).clickable { a.climate("temp_$who-") }, contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.ChevronLeft, "Cooler", tint = Od.Dim, modifier = Modifier.size(26.dp))
+        Box(Modifier.size(44.dp).clip(CircleShape).clickable { a.climate("temp-") }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.ChevronLeft, "Cooler", tint = Od.Dim, modifier = Modifier.size(28.dp))
         }
         Column(
-            Modifier.clip(RoundedCornerShape(14.dp)).clickable { a.climate("open") }.padding(horizontal = 6.dp, vertical = 2.dp),
+            Modifier.clip(RoundedCornerShape(14.dp)).clickable { a.climate("open") }.padding(horizontal = 8.dp, vertical = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            T("%.1f°".format(t), 24.sp, if (c.on == false) Od.Dim else Od.Text, FontWeight.Light)
-            T(if (c.on == false) "OFF" else if (driver) "DRIVER" else "PASSENGER", 9.sp, Od.Faint, FontWeight.SemiBold, spacing = 1.2.sp)
+            T("%.1f°".format(t), 26.sp, if (c.on == false) Od.Dim else Od.Text, FontWeight.Light)
+            T(if (c.on == false) "A/C OFF" else "CLIMATE", 9.sp, Od.Faint, FontWeight.SemiBold, spacing = 1.2.sp)
         }
-        Box(Modifier.size(40.dp).clip(CircleShape).clickable { a.climate("temp_$who+") }, contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.ChevronRight, "Warmer", tint = Od.Dim, modifier = Modifier.size(26.dp))
+        Box(Modifier.size(44.dp).clip(CircleShape).clickable { a.climate("temp+") }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.ChevronRight, "Warmer", tint = Od.Dim, modifier = Modifier.size(28.dp))
         }
     }
 }
