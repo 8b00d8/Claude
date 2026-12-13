@@ -371,16 +371,13 @@ class MainActivity : ComponentActivity(), Actions {
     override fun togglePin(app: AppEntry) = pinKey(app.key)
 
     override fun fix(what: String) {
-        val i = when (what) {
+        when (what) {
             // BYD blocks Android's own permission pages ("Multimedia system does not support this operation"):
             // every permission comes through the car's own connection instead, all at once
-            "overlay", "notifications", "accessibility", "home", "start", "all" -> { linkCar(); return }
+            "overlay", "notifications", "accessibility", "home", "start", "all" -> linkCar()
             // the car's data: BYD's own "Advanced permissions" switch, in the car's settings
-            "cardata" -> { byd(BydTarget.SETTINGS); longToast("In the car's settings: Basic settings → Advanced permissions → turn on Use advanced permissions"); return }
-            else -> return
+            "cardata" -> { byd(BydTarget.SETTINGS); longToast("In the car's settings: Basic settings → Advanced permissions → turn on Use advanced permissions") }
         }
-        runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            .onFailure { runCatching { startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
     }
 
     override fun toggle(what: String) {
