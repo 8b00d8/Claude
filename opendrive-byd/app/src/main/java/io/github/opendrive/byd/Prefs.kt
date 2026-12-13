@@ -113,7 +113,8 @@ class Prefs(context: Context) {
     /** An update was handed to the car to install. */
     var updating: Boolean
         get() = sp.getBoolean("updating", false)
-        set(v) = sp.edit().putBoolean("updating", v).apply()
+        // written at once: the install closes OpenDrive moments later
+        set(v) { sp.edit().putBoolean("updating", v).commit() }
 
     /** Minutes without a touch before the screensaver; 0 = never. */
     var saverMin: Int

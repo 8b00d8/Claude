@@ -118,11 +118,12 @@ object Updater {
      * on its own in the car (OpenDrive is closed while it is replaced) and opens OpenDrive again after.
      */
     fun installCommands(c: Context, apk: java.io.File): List<String> {
-        val open = "am start -n ${c.packageName}/.MainActivity --es page launcher"
         return listOf(
             "cp '${apk.absolutePath}' $STAGED && chmod 644 $STAGED && echo staged 2>&1",
-            // in the background, after this connection has closed, so nothing waits on OpenDrive while it is replaced
-            "nohup sh -c 'sleep 2; pm install -r $STAGED > $LOG 2>&1; $open; rm -f $STAGED' < /dev/null > /dev/null 2>&1 &",
+            // installed right here, while OpenDrive waits: a job left running in the background is stopped by the
+            // car when this connection closes. Once installed, Android closes OpenDrive and its "replaced"
+            // signal opens the new version (see BootReceiver); if OpenDrive is still here, the answer says why not
+            "pm install -r $STAGED > $LOG 2>&1; cat $LOG; rm -f $STAGED",
         )
     }
 

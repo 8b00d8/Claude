@@ -95,7 +95,8 @@ object CarShell {
                     }
                 }
             }
-            socket.soTimeout = 15_000
+            // an app install can take a while on the car
+            socket.soTimeout = 90_000
             val out = StringBuilder()
             commands.forEachIndexed { i, cmd -> out.append("$ ").append(cmd).append('\n').append(io.shell(i + 1, cmd)).append('\n') }
             return Outcome.Done(out.toString())

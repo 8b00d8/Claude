@@ -129,6 +129,7 @@ echo "=== BYD Home test"
 home; adb shell am start -n $PKG/.MainActivity --es page apps >/dev/null; sleep 3
 tap "BYD Home"; sleep 6
 echo "after BYD Home + 6 s (want the stock launcher, not OpenDrive):"; top
+adb logcat -d -s OpenDriveCar:I | grep "BYD Home\|takes its place" | tail -3
 shot 45-byd-home 1; show 45-byd-home
 adb shell input keyevent KEYCODE_HOME; sleep 4
 echo "after the Home button (want OpenDrive):"; top
@@ -136,6 +137,9 @@ echo "after the Home button (want OpenDrive):"; top
 # ---- widgets: one from another app, placed on the home screen through the car's permission
 echo "=== widget test"
 adb shell am start -n $PKG/.MainActivity --es page home --ez add_widget true >/dev/null; sleep 6
+# the widget's own setup screen (the clock asks which face): pick one, then it lands on the home screen
+shot 46a-widget-setup 1
+tap "Numeral"; sleep 5
 shot 46-widget-added 1; show 46-widget-added
 adb logcat -d -s OpenDriveWidget:I | tail -3
 adb shell input keyevent KEYCODE_BACK; sleep 1

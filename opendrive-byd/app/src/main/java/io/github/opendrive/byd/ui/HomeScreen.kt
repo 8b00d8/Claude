@@ -385,7 +385,7 @@ internal fun QuickTile(p: Pin?, sub: String, modifier: Modifier, onClick: () -> 
     val shape = RoundedCornerShape(24.dp)
     if (p == null) {
         Box(
-            modifier.clip(shape).border(1.5.dp, Od.Line, shape).combinedClickable(onClick = onClick, onLongClick = onLongClick),
+            modifier.clip(shape).then(if (Od.simple) Modifier.background(Od.Card.copy(alpha = .55f)) else Modifier.border(1.5.dp, Od.Line, shape)).combinedClickable(onClick = onClick, onLongClick = onLongClick),
             contentAlignment = Alignment.Center,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

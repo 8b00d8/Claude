@@ -10,7 +10,11 @@ import io.github.opendrive.byd.Prefs
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         HubService.sync(context)
-        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED && Prefs(context).autostart) {
+        val p = Prefs(context)
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            // OpenDrive updated itself: open the new version right away
+            if (p.updating) MainActivity.open(context, MainActivity.PAGE_LAUNCHER)
+        } else if (p.autostart) {
             MainActivity.open(context, MainActivity.PAGE_HOME)
         }
     }

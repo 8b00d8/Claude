@@ -87,6 +87,9 @@ class HubService : Service() {
     private val homeKeyReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             if (i.getStringExtra("reason") != "homekey" || !prefs.replaceHome || reversing) return
+            // opening the car's own home (BYD Home in Apps) looks like a Home press for a moment: not a real one
+            if (visitingStock && android.os.SystemClock.elapsedRealtime() - visitAt < 3_000) return
+            visitingStock = false
             // a moment's delay lets the car's own home start first, then OpenDrive goes on top of it
             main.postDelayed({ MainActivity.open(c, MainActivity.PAGE_HOME) }, 120)
         }
@@ -360,7 +363,8 @@ class HubService : Service() {
         private const val AVC = "com.byd.avc"
         private const val CAMERA_CLOSE_MS = 4_000L
 
-        fun visitStock() { visitingStock = true }
+        @Volatile private var visitAt = 0L
+        fun visitStock() { visitAt = android.os.SystemClock.elapsedRealtime(); visitingStock = true }
 
         fun testDoorCamera(context: Context) {
             sync(context)

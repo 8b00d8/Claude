@@ -455,8 +455,9 @@ class MainActivity : ComponentActivity(), Actions {
         val c = stockHome() ?: run { toast("The car's own home screen was not found"); return }
         HubService.visitStock()
         val ok = runCatching {
-            startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setComponent(c).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            startActivity(Intent(Intent.ACTION_MAIN).setComponent(c).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }.isSuccess
+        android.util.Log.i("OpenDriveCar", "BYD Home: ${c.flattenToShortString()} opened=$ok")
         if (ok) toast("The car's own home. Press the Home button to come back to OpenDrive") else toast("The car did not open its own home screen")
     }
 
@@ -702,25 +703,27 @@ class MainActivity : ComponentActivity(), Actions {
                 onError = { why -> android.util.Log.i("OpenDriveCar", "update: $why"); runOnUiThread { toast(why) } })
             android.util.Log.i("OpenDriveCar", "update: found $found, downloaded ${apk?.length()} bytes")
             if (apk == null) { update = found; return@launch }
+            update = Updater.State.Installing
+            // remembered first: installing closes OpenDrive, and the new version opens by itself (BootReceiver)
+            vm.prefs.updating = true
+            toast("Installing. OpenDrive closes and opens again by itself in a few seconds")
             val r = withContext(Dispatchers.IO) {
                 io.github.opendrive.byd.car.CarShell.run(this@MainActivity, Updater.installCommands(this@MainActivity, apk), allowMs = 30_000,
                     onAsk = { runOnUiThread { longToast("The car asks \"Allow USB debugging?\": tick Always allow, then tap Allow") } })
             }
+            // still running: the new version was not installed
             android.util.Log.i("OpenDriveCar", "update: $r")
-            if (r is io.github.opendrive.byd.car.CarShell.Outcome.Done && "staged" in r.output) {
-                update = Updater.State.Installing
-                vm.prefs.updating = true
-                toast("Installing. OpenDrive closes and opens again by itself in a few seconds")
-                // still here after a minute: the install was refused; say why
-                delay(60_000)
-                val log = withContext(Dispatchers.IO) {
-                    (io.github.opendrive.byd.car.CarShell.run(this@MainActivity, listOf("cat ${Updater.LOG} 2>&1"), allowMs = 5_000)
-                        as? io.github.opendrive.byd.car.CarShell.Outcome.Done)?.output?.lines()?.lastOrNull { it.isNotBlank() && !it.startsWith("$") }
+            if (r is io.github.opendrive.byd.car.CarShell.Outcome.Done && "Success" in r.output) return@launch // closing any moment now
+            vm.prefs.updating = false
+            update = found
+            when {
+                r is io.github.opendrive.byd.car.CarShell.Outcome.Done -> {
+                    val why = r.output.lines().lastOrNull { it.isNotBlank() && !it.startsWith("$") }
+                    longToast("The update did not install${why?.let { ": $it" } ?: ""}. Trying Chrome instead")
+                    chromeUpdate(url)
                 }
-                vm.prefs.updating = false
-                update = found
-                longToast("The update did not install${log?.let { ": $it" } ?: ""}")
-            } else chromeUpdate(url)
+                else -> chromeUpdate(url)
+            }
         }
     }
 
