@@ -55,7 +55,14 @@ class MainActivity : ComponentActivity(), Actions {
         data class Target(val t: BydTarget) : Picking
         data class Tile(val index: Int) : Picking
         data object Dock : Picking
+        /** Adding to the home board, and then choosing the shortcut for it. */
+        data object BoardAdd : Picking
+        data object BoardPin : Picking
     }
+    private var board by mutableStateOf<List<io.github.opendrive.byd.ui.BoardItem>>(emptyList())
+    private var editing by mutableStateOf(false)
+    /** A widget waiting for Android's permission or its own setup screen. */
+    private var pendingWidget: Pair<Int, android.appwidget.AppWidgetProviderInfo>? = null
     private var picking by mutableStateOf<Picking?>(null)
     private var tileKeys by mutableStateOf<List<String>>(emptyList())
     private var update by mutableStateOf<Updater.State>(Updater.State.Idle)
@@ -74,6 +81,7 @@ class MainActivity : ComponentActivity(), Actions {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         tileKeys = vm.prefs.homeTiles
+        board = io.github.opendrive.byd.ui.BoardItem.list(vm.prefs.board) ?: io.github.opendrive.byd.ui.BoardItem.defaults(tileKeys)
         // quietly look for a newer version once per start; Launcher settings shows "Install" if there is one
         lifecycleScope.launch { Updater.check(this@MainActivity).let { if (it is Updater.State.Available) update = it } }
         Od.Accent = Od.Accents[vm.prefs.accent.coerceIn(0, Od.Accents.lastIndex)].second
@@ -122,8 +130,8 @@ class MainActivity : ComponentActivity(), Actions {
                     if (doorsShown) { delay(1800); doorsShown = false }
                 }
             }
-            BackHandler(enabled = page != Page.HOME || doorsShown) {
-                if (doorsShown) dismissDoors() else page = Page.HOME
+            BackHandler(enabled = page != Page.HOME || doorsShown || editing) {
+                if (doorsShown) dismissDoors() else if (editing) editing = false else page = Page.HOME
             }
             // fit the layout to this screen, then apply the chosen size
             BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -137,6 +145,7 @@ class MainActivity : ComponentActivity(), Actions {
                         car = car, media = media, apps = apps, dock = dock, tiles = tiles, pinned = pinned, notices = notices,
                         phone = phone, doorArt = doorArt, doors = if (doorsShown) doors else null,
                         setup = setup, targets = targets, dataMode = vm.prefs.dataMode, update = update, showSetup = showSetup, carInfo = carInfo,
+                        board = board, editing = editing,
                     ),
                     banner, this@MainActivity,
                 )
@@ -155,6 +164,20 @@ class MainActivity : ComponentActivity(), Actions {
                     Picking.Dock -> PinPicker(
                         "Pin to the side bar", "One of the car's windows, or any app", apps, noneLabel = null,
                         onPick = { key -> if (key != null && key !in pinned) pinKey(key); picking = null },
+                        onDismiss = { picking = null },
+                    )
+                    Picking.BoardAdd -> io.github.opendrive.byd.ui.AddToHome(
+                        Ui(car = car, media = media, apps = apps, dock = dock, tiles = tiles, pinned = pinned, notices = notices,
+                            phone = phone, doorArt = doorArt, doors = null, setup = setup, targets = targets, dataMode = vm.prefs.dataMode),
+                        remember { io.github.opendrive.byd.ui.Widgets.providers(this@MainActivity) },
+                        onCard = { k -> picking = null; boardPlace(k, when (k) { "clock" -> 3 to 3; "drive" -> 4 to 8; "media" -> 5 to 4; else -> 4 to 4 }) },
+                        onShortcut = { picking = Picking.BoardPin },
+                        onWidget = { info -> picking = null; addWidget(info) },
+                        onDismiss = { picking = null },
+                    )
+                    Picking.BoardPin -> PinPicker(
+                        "Add a shortcut", "One of the car's windows, or any app", apps, noneLabel = null,
+                        onPick = { key -> picking = null; if (key != null) boardPlace("pin:$key", 2 to 2) },
                         onDismiss = { picking = null },
                     )
                     null -> {}
@@ -431,6 +454,107 @@ class MainActivity : ComponentActivity(), Actions {
         Runtime.getRuntime().exit(0)
     }
 
+    // ---- the home board
+
+    private fun saveBoard(l: List<io.github.opendrive.byd.ui.BoardItem>) {
+        board = l
+        vm.prefs.board = io.github.opendrive.byd.ui.BoardItem.save(l)
+    }
+
+    override fun boardEdit(on: Boolean) { editing = on }
+
+    override fun boardUpdate(item: io.github.opendrive.byd.ui.BoardItem) {
+        saveBoard(board.map { if (it.id == item.id) item else it })
+    }
+
+    override fun boardRemove(id: Int) {
+        board.firstOrNull { it.id == id }?.kind?.takeIf { it.startsWith("widget:") }?.removePrefix("widget:")?.toIntOrNull()?.let {
+            runCatching { io.github.opendrive.byd.ui.Widgets.host(this).deleteAppWidgetId(it) }
+        }
+        saveBoard(board.filterNot { it.id == id })
+    }
+
+    override fun boardAdd() { picking = Picking.BoardAdd }
+
+    override fun boardReset() {
+        board.forEach { b -> b.kind.takeIf { it.startsWith("widget:") }?.removePrefix("widget:")?.toIntOrNull()?.let {
+            runCatching { io.github.opendrive.byd.ui.Widgets.host(this).deleteAppWidgetId(it) }
+        } }
+        saveBoard(io.github.opendrive.byd.ui.BoardItem.defaults(tileKeys))
+    }
+
+    /** Puts a new piece in the first free spot (or the top-left corner, to be moved) and starts arranging. */
+    private fun boardPlace(kind: String, size: Pair<Int, Int>) {
+        val (w, h) = size
+        val (x, y) = io.github.opendrive.byd.ui.BoardItem.freeSpot(board, w, h) ?: (0 to 0)
+        val id = (board.maxOfOrNull { it.id } ?: 0) + 1
+        saveBoard(board + io.github.opendrive.byd.ui.BoardItem(id, kind, x, y, w, h))
+        editing = true
+    }
+
+    /**
+     * Adding another app's widget: Android asks once whether OpenDrive may place widgets, then the
+     * widget's own setup screen opens if it has one.
+     */
+    private fun addWidget(info: android.appwidget.AppWidgetProviderInfo) {
+        val host = io.github.opendrive.byd.ui.Widgets.host(this)
+        val id = host.allocateAppWidgetId()
+        pendingWidget = id to info
+        val allowed = runCatching {
+            io.github.opendrive.byd.ui.Widgets.manager(this).bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null)
+        }.getOrDefault(false)
+        if (allowed) { configureWidget(id, info); return }
+        val ask = Intent(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_BIND)
+            .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
+            .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.profile)
+        if (runCatching { @Suppress("DEPRECATION") startActivityForResult(ask, REQ_BIND) }.isFailure) {
+            host.deleteAppWidgetId(id); pendingWidget = null
+            toast("This car does not let apps place widgets")
+        }
+    }
+
+    private fun configureWidget(id: Int, info: android.appwidget.AppWidgetProviderInfo) {
+        if (info.configure != null) {
+            val ok = runCatching {
+                io.github.opendrive.byd.ui.Widgets.host(this).startAppWidgetConfigureActivityForResult(this, id, 0, REQ_CONFIGURE, null)
+            }.isSuccess
+            if (ok) return
+        }
+        placeWidget(id, info)
+    }
+
+    private fun placeWidget(id: Int, info: android.appwidget.AppWidgetProviderInfo) {
+        pendingWidget = null
+        boardPlace("widget:$id", io.github.opendrive.byd.ui.Widgets.cells(this, info))
+    }
+
+    @Deprecated("Widget permission and setup answers")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
+        val (id, info) = pendingWidget ?: return
+        when (requestCode) {
+            REQ_BIND -> if (resultCode == RESULT_OK) configureWidget(id, info) else dropWidget(id, "Widget not added")
+            REQ_CONFIGURE -> if (resultCode == RESULT_OK) placeWidget(id, info) else dropWidget(id, "Widget not added")
+        }
+    }
+
+    private fun dropWidget(id: Int, why: String) {
+        runCatching { io.github.opendrive.byd.ui.Widgets.host(this).deleteAppWidgetId(id) }
+        pendingWidget = null
+        toast(why)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        runCatching { io.github.opendrive.byd.ui.Widgets.host(this).startListening() }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        runCatching { io.github.opendrive.byd.ui.Widgets.host(this).stopListening() }
+    }
+
     override fun finishSetup() {
         vm.prefs.setupDone = true
         showSetup = false
@@ -482,6 +606,8 @@ class MainActivity : ComponentActivity(), Actions {
 
     companion object {
         const val EXTRA_PAGE = "page"
+        private const val REQ_BIND = 7101
+        private const val REQ_CONFIGURE = 7102
         /** The OpenDrive Home add-on: the car's Home button lands there and it opens OpenDrive. */
         const val HOME_ADDON = "io.github.opendrive.byd.home"
         const val PAGE_HOME = "home"

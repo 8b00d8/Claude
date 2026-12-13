@@ -50,14 +50,25 @@ fun HomeScreen(ui: Ui, a: Actions) = BoxWithConstraints(Modifier.fillMaxSize()) 
     val pages = remember(ui.apps, cols, rows) { ui.apps.chunked(cols * rows) }
     val state = rememberPagerState { 1 + pages.size }
     Column(Modifier.fillMaxSize()) {
-        HorizontalPager(state, Modifier.weight(1f).fillMaxWidth(), pageSpacing = 28.dp, beyondViewportPageCount = 1) { i ->
-            if (i == 0) Dashboard(ui, a) else AppPage(pages[i - 1], cols, rows, ui, a)
+        // while arranging the board, sideways swipes move pieces instead of turning the page
+        HorizontalPager(state, Modifier.weight(1f).fillMaxWidth(), pageSpacing = 28.dp, beyondViewportPageCount = 1, userScrollEnabled = !ui.editing) { i ->
+            if (i == 0) Board(ui, a) else AppPage(pages[i - 1], cols, rows, ui, a)
         }
-        Row(Modifier.fillMaxWidth().height(28.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.fillMaxWidth().height(28.dp)) {
+        if (state.currentPage == 0 && !ui.editing) Row(
+            Modifier.align(Alignment.CenterEnd).clip(CircleShape).clickable { a.boardEdit(true) }.padding(horizontal = 10.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.Edit, null, tint = Od.Dim, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            T("Edit home", 13.sp, Od.Dim)
+        }
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             repeat(state.pageCount) { i ->
                 val on = i == state.currentPage
                 Box(Modifier.padding(horizontal = 4.dp).size(if (on) 22.dp else 8.dp, 8.dp).clip(CircleShape).background(if (on) Od.Accent else Od.LineHi))
             }
+        }
         }
     }
 }
@@ -117,7 +128,7 @@ private fun Dashboard(ui: Ui, a: Actions) = BoxWithConstraints(Modifier.fillMaxS
 // ---------------------------------------------------------------- drive
 
 @Composable
-private fun DriveCard(car: VehicleState, modifier: Modifier) = BoxWithConstraints(modifier) {
+internal fun DriveCard(car: VehicleState, modifier: Modifier) = BoxWithConstraints(modifier) {
     // a short card (large screen size) gets smaller margins and numbers, and the gear as a badge
     val small = maxHeight < 340.dp
     Panel(Modifier.fillMaxSize(), pad = if (small) 18.dp else 28.dp) {
@@ -239,7 +250,7 @@ private fun Level(label: String, pct: Float, rangeKm: Int?, color: Color) {
 // ---------------------------------------------------------------- media
 
 @Composable
-private fun MediaCard(ui: Ui, a: Actions, modifier: Modifier) {
+internal fun MediaCard(ui: Ui, a: Actions, modifier: Modifier) {
     val m = ui.media
     Panel(modifier, onClick = { a.openMedia(m.appPackage) }, pad = 26.dp) {
         Column(Modifier.fillMaxSize()) {
@@ -299,7 +310,7 @@ fun Pill(text: String, filled: Boolean = true, onClick: () -> Unit) {
 // ---------------------------------------------------------------- messages
 
 @Composable
-private fun MessagesCard(ui: Ui, modifier: Modifier) {
+internal fun MessagesCard(ui: Ui, modifier: Modifier) {
     Panel(modifier, pad = 26.dp) {
         Column(Modifier.fillMaxSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -330,7 +341,7 @@ private fun MessagesCard(ui: Ui, modifier: Modifier) {
 // ---------------------------------------------------------------- the car's own apps
 
 /** Live detail under a tile: temperature for climate, charge for energy... */
-private fun detail(p: Pin, ui: Ui): String {
+internal fun detail(p: Pin, ui: Ui): String {
     if (p !is Pin.Car) return "App"
     val car = ui.car
     val c = car.climate
@@ -369,7 +380,7 @@ private fun QuickTiles(ui: Ui, a: Actions, rows: Int, cols: Int, gap: Dp, modifi
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun QuickTile(p: Pin?, sub: String, modifier: Modifier, onClick: () -> Unit, onLongClick: () -> Unit) {
+internal fun QuickTile(p: Pin?, sub: String, modifier: Modifier, onClick: () -> Unit, onLongClick: () -> Unit) {
     val shape = RoundedCornerShape(24.dp)
     if (p == null) {
         Box(

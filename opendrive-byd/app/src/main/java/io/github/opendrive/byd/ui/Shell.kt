@@ -83,6 +83,12 @@ interface Actions {
     fun finishSetup()
     /** Wipes OpenDrive back to a fresh install: settings, shortcuts, trips and its permissions. */
     fun resetAll()
+    /** Home board: start or stop arranging; move or resize, remove, add, or go back to the first layout. */
+    fun boardEdit(on: Boolean)
+    fun boardUpdate(item: BoardItem)
+    fun boardRemove(id: Int)
+    fun boardAdd()
+    fun boardReset()
     /** Climate bar: "temp_d+", "fan-", "ac", "auto", "recirc", "power", "defrost_front", "defrost_rear", "open"... */
     fun climate(op: String)
 }
@@ -109,6 +115,10 @@ data class Ui(
     val showSetup: Boolean = false,
     /** The car's model and software, read from the car itself. */
     val carInfo: io.github.opendrive.byd.car.CarInfo? = null,
+    /** The home board: every piece and where it sits. */
+    val board: List<BoardItem> = emptyList(),
+    /** True while the home board is being arranged. */
+    val editing: Boolean = false,
 )
 
 data class Setup(

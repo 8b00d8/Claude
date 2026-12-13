@@ -68,6 +68,11 @@ class Prefs(context: Context) {
     fun setTarget(name: String, key: String?) = sp.edit().putString("target_$name", key).apply()
 
     /** What each home tile opens: "byd:WIFI" for one of the car's windows, "package/activity" for an app, "" for empty. */
+    /** The home board as JSON (see BoardItem); null until it is first arranged. */
+    var board: String?
+        get() = sp.getString("board", null)
+        set(v) = sp.edit().putString("board", v).apply()
+
     var homeTiles: List<String>
         get() = sp.getString("home_tiles", null)?.split('\n') ?: DEFAULT_TILES
         set(v) = sp.edit().putString("home_tiles", v.joinToString("\n")).apply()
