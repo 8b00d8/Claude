@@ -32,6 +32,21 @@ PY
 )
   if [ -n "$b" ]; then adb shell input tap $b; echo "tapped $1 at $b"; else echo "NOT FOUND: $1"; fi
 }
+# Presses and holds the first element whose content-desc or text matches $1.
+hold() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
+  local b
+  b=$(python3 - "$1" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+hits = [n for n in ET.parse("ui.xml").iter("node") if sys.argv[1] in (n.get("content-desc"), n.get("text"))]
+if hits:
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", hits[0].get("bounds")))
+    print((x1 + x2) // 2, (y1 + y2) // 2)
+PY
+)
+  if [ -n "$b" ]; then set -- $b; adb shell input swipe $1 $2 $1 $2 900; echo "held at $b"; else echo "NOT FOUND (hold): $1"; fi
+}
 top() { adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -1 | tee -a "$OUT/opened.txt"; }
 home() { adb shell am start -n $PKG/.MainActivity --es page home >/dev/null; sleep 2; }
 
@@ -47,6 +62,18 @@ shot 02-home-message 3
 tap "Apps";              shot 03-apps 3
 tap "Launcher settings"; shot 04-launcher-settings 3
 adb shell input swipe 700 900 700 300 400; shot 05-launcher-settings-more 2
+
+# customizing: accent colour, pin anything to a home tile and to the side bar, twelve tiles without the cards
+adb shell am start -n $PKG/.MainActivity --es page launcher; sleep 2
+tap "Purple"; shot 05a-accent-purple 2
+home; hold "Display"; shot 05b-tile-picker 2
+tap "Radio"; shot 05c-tile-now-radio 2
+tap "Pin to side bar"; sleep 2; tap "Climate"; shot 05d-climate-pinned-to-side-bar 2
+adb shell am start -n $PKG/.MainActivity --es page launcher; sleep 2
+tap "Now playing card"; tap "Messages card"
+home; shot 05e-twelve-tiles 2
+adb shell am start -n $PKG/.MainActivity --es page launcher; sleep 2
+tap "Now playing card"; tap "Messages card"
 
 # the door alert, tried from Launcher settings (in the car a door opening brings it up)
 adb shell am start -n $PKG/.MainActivity --es page door_test

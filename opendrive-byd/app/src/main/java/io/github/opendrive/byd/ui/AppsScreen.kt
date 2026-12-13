@@ -3,6 +3,7 @@ package io.github.opendrive.byd.ui
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -53,16 +54,16 @@ fun AppsScreen(ui: Ui, a: Actions) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf(
-                    BydTarget.PHONE to Icons.Outlined.Phone,
-                    BydTarget.CLIMATE to Icons.Outlined.AcUnit,
-                    BydTarget.CAMERA to Icons.Outlined.Videocam,
-                    BydTarget.ENERGY to Icons.Outlined.ElectricBolt,
-                    BydTarget.VEHICLE to Icons.Outlined.DirectionsCar,
-                    BydTarget.MUSIC to Icons.Outlined.MusicNote,
-                    BydTarget.RADIO to Icons.Outlined.Radio,
-                    BydTarget.NAVIGATION to Icons.Outlined.Map,
-                ).forEach { (t, icon) ->
-                    Panel(Modifier.weight(1f).height(104.dp), onClick = { a.byd(t) }, radius = 22.dp, pad = 14.dp) {
+                    BydTarget.PHONE, BydTarget.CLIMATE, BydTarget.CAMERA, BydTarget.ENERGY,
+                    BydTarget.VEHICLE, BydTarget.MUSIC, BydTarget.RADIO, BydTarget.NAVIGATION,
+                ).forEach { t ->
+                    val icon = bydIcon(t)
+                    val shape = RoundedCornerShape(22.dp)
+                    Box(
+                        Modifier.weight(1f).height(104.dp).clip(shape).background(Od.Card).border(1.dp, Od.Line, shape)
+                            .combinedClickable(onClick = { a.byd(t) }, onLongClick = { a.pinKey("byd:${t.name}") })
+                            .padding(14.dp),
+                    ) {
                         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             Icon(icon, null, tint = Od.Accent, modifier = Modifier.size(28.dp))
                             Spacer(Modifier.height(10.dp))
@@ -75,7 +76,7 @@ fun AppsScreen(ui: Ui, a: Actions) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.padding(top = 22.dp, bottom = 6.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Caption("All apps", Modifier.weight(1f))
-                T("Press and hold to add to the side bar", 13.sp, Od.Faint)
+                T("Press and hold anything to pin it to the side bar", 13.sp, Od.Faint)
             }
         }
         items(ui.apps, key = { it.key }) { app ->

@@ -46,4 +46,31 @@ class Prefs(context: Context) {
     /** The BYD app the driver picked for a shortcut ("package/activity"), or null to find it automatically. */
     fun target(name: String): String? = sp.getString("target_$name", null)
     fun setTarget(name: String, key: String?) = sp.edit().putString("target_$name", key).apply()
+
+    /** What each home tile opens: "byd:WIFI" for one of the car's windows, "package/activity" for an app, "" for empty. */
+    var homeTiles: List<String>
+        get() = sp.getString("home_tiles", null)?.split('\n') ?: DEFAULT_TILES
+        set(v) = sp.edit().putString("home_tiles", v.joinToString("\n")).apply()
+
+    /** Index into the accent colours offered in Launcher settings. */
+    var accent: Int
+        get() = sp.getInt("accent", 0)
+        set(v) = sp.edit().putInt("accent", v).apply()
+
+    var showMedia: Boolean
+        get() = sp.getBoolean("show_media", true)
+        set(v) = sp.edit().putBoolean("show_media", v).apply()
+
+    var showMessages: Boolean
+        get() = sp.getBoolean("show_messages", true)
+        set(v) = sp.edit().putBoolean("show_messages", v).apply()
+
+    companion object {
+        /** Eight tiles show with both cards on; twelve when the cards are hidden. */
+        val DEFAULT_TILES = listOf(
+            "byd:WIFI", "byd:BLUETOOTH", "byd:SOUND", "byd:DISPLAY",
+            "byd:CLIMATE", "byd:CAMERA", "byd:ENERGY", "byd:VEHICLE",
+            "byd:PHONE", "byd:MUSIC", "byd:NAVIGATION", "byd:SETTINGS",
+        )
+    }
 }

@@ -4,6 +4,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -39,11 +41,12 @@ fun HomeScreen(ui: Ui, a: Actions) {
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         DriveCard(ui.car, Modifier.width(420.dp).fillMaxHeight())
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            Row(Modifier.fillMaxWidth().weight(1.05f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                MediaCard(ui, a, Modifier.weight(1.35f).fillMaxHeight())
-                MessagesCard(ui, Modifier.weight(1f).fillMaxHeight())
+            val cards = ui.setup.showMedia || ui.setup.showMessages
+            if (cards) Row(Modifier.fillMaxWidth().weight(1.05f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                if (ui.setup.showMedia) MediaCard(ui, a, Modifier.weight(1.35f).fillMaxHeight())
+                if (ui.setup.showMessages) MessagesCard(ui, Modifier.weight(1f).fillMaxHeight())
             }
-            QuickTiles(ui, a, Modifier.fillMaxWidth().weight(1f))
+            QuickTiles(ui, a, if (cards) 2 else 3, Modifier.fillMaxWidth().weight(if (cards) 1f else 3f))
         }
     }
 }
@@ -241,44 +244,73 @@ private fun MessagesCard(ui: Ui, modifier: Modifier) {
 
 // ---------------------------------------------------------------- the car's own apps
 
-private data class Tile(val t: BydTarget, val icon: ImageVector, val sub: String)
+/** Live detail under a tile: temperature for climate, charge for energy... */
+private fun detail(p: Pin, ui: Ui): String {
+    if (p !is Pin.Car) return "App"
+    val car = ui.car
+    val c = car.climate
+    return when (p.t) {
+        BydTarget.WIFI -> "Networks"
+        BydTarget.BLUETOOTH -> ui.phone ?: "Devices"
+        BydTarget.SOUND -> "Volume & sound"
+        BydTarget.DISPLAY -> "Brightness"
+        BydTarget.CLIMATE -> if (c.driverTempC != null) "%.1f°".format(c.driverTempC) + (c.fanLevel?.let { "  ·  Fan $it" } ?: "") else "Air conditioning"
+        BydTarget.CAMERA -> "Panoramic view"
+        BydTarget.ENERGY -> car.batteryPct?.let { "%.0f%%".format(it) + (car.evRangeKm?.let { r -> "  ·  $r km" } ?: "") } ?: "Consumption & charging"
+        BydTarget.VEHICLE -> "Car settings"
+        BydTarget.SETTINGS -> "The car's settings"
+        BydTarget.PHONE -> ui.phone ?: "Calls & contacts"
+        BydTarget.MUSIC -> ui.media.title ?: "The car's music"
+        BydTarget.RADIO -> "FM & AM"
+        BydTarget.NAVIGATION -> "Navigation"
+    }
+}
 
 @Composable
-private fun QuickTiles(ui: Ui, a: Actions, modifier: Modifier) {
-    val c = ui.car.climate
-    val climate = if (c.driverTempC != null) "%.1f°".format(c.driverTempC) + (c.fanLevel?.let { "  ·  Fan $it" } ?: "") else "Air conditioning"
-    val energy = ui.car.batteryPct?.let { "%.0f%%".format(it) + (ui.car.evRangeKm?.let { r -> "  ·  $r km" } ?: "") } ?: "Consumption & charging"
-    val tiles = listOf(
-        Tile(BydTarget.WIFI, Icons.Outlined.Wifi, "Networks"),
-        Tile(BydTarget.BLUETOOTH, Icons.Outlined.Bluetooth, ui.phone ?: "Devices"),
-        Tile(BydTarget.SOUND, Icons.Outlined.VolumeUp, "Volume & sound"),
-        Tile(BydTarget.DISPLAY, Icons.Outlined.LightMode, "Brightness"),
-        Tile(BydTarget.CLIMATE, Icons.Outlined.AcUnit, climate),
-        Tile(BydTarget.CAMERA, Icons.Outlined.Videocam, "Panoramic view"),
-        Tile(BydTarget.ENERGY, Icons.Outlined.ElectricBolt, energy),
-        Tile(BydTarget.VEHICLE, Icons.Outlined.DirectionsCar, "Car settings"),
-    )
+private fun QuickTiles(ui: Ui, a: Actions, rows: Int, modifier: Modifier) {
+    val slots = (0 until rows * 4).map { ui.tiles.getOrNull(it) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        tiles.chunked(4).forEach { row ->
+        slots.chunked(4).forEachIndexed { r, row ->
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                row.forEach { tile -> QuickTile(tile, Modifier.weight(1f).fillMaxHeight()) { a.byd(tile.t) } }
+                row.forEachIndexed { c, p ->
+                    val i = r * 4 + c
+                    QuickTile(p, if (p != null) detail(p, ui) else "", Modifier.weight(1f).fillMaxHeight(),
+                        onClick = { if (p != null) a.open(p) else a.editTile(i) },
+                        onLongClick = { a.editTile(i) })
+                }
             }
         }
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun QuickTile(tile: Tile, modifier: Modifier, onClick: () -> Unit) {
-    Panel(modifier, onClick = onClick, radius = 24.dp, pad = 18.dp) {
-        Box(Modifier.fillMaxSize()) {
-            Box(
-                Modifier.align(Alignment.TopEnd).size(40.dp).clip(CircleShape).background(Od.AccentSoft),
-                contentAlignment = Alignment.Center,
-            ) { Icon(tile.icon, null, tint = Od.Accent, modifier = Modifier.size(22.dp)) }
-            Column(Modifier.align(Alignment.BottomStart)) {
-                T(tile.t.title, 19.sp, weight = FontWeight.Medium)
-                T(tile.sub, 14.sp, Od.Dim)
+private fun QuickTile(p: Pin?, sub: String, modifier: Modifier, onClick: () -> Unit, onLongClick: () -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
+    if (p == null) {
+        Box(
+            modifier.clip(shape).border(1.5.dp, Od.Line, shape).combinedClickable(onClick = onClick, onLongClick = onLongClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Add, null, tint = Od.Faint, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(8.dp))
+                T("Add", 16.sp, Od.Faint)
             }
+        }
+        return
+    }
+    Box(
+        modifier.clip(shape)
+            .background(Brush.verticalGradient(listOf(lerpColor(Od.Card, Color.White, .025f), Od.Card)))
+            .border(1.dp, Od.Line, shape)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(18.dp),
+    ) {
+        Box(Modifier.align(Alignment.TopEnd)) { PinIcon(p, 40.dp) }
+        Column(Modifier.align(Alignment.BottomStart)) {
+            T(p.title, 19.sp, weight = FontWeight.Medium)
+            T(sub, 14.sp, Od.Dim)
         }
     }
 }

@@ -15,6 +15,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.runtime.*
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,7 +40,14 @@ class MainActivity : ComponentActivity(), Actions {
     private var page by mutableStateOf(Page.HOME)
     private var setup by mutableStateOf(Setup())
     private var targets by mutableStateOf<Map<BydTarget, String?>>(emptyMap())
-    private var picking by mutableStateOf<BydTarget?>(null)
+    /** Which picker is open: a shortcut, a home tile, or adding to the side bar. */
+    private sealed interface Picking {
+        data class Target(val t: BydTarget) : Picking
+        data class Tile(val index: Int) : Picking
+        data object Dock : Picking
+    }
+    private var picking by mutableStateOf<Picking?>(null)
+    private var tileKeys by mutableStateOf<List<String>>(emptyList())
 
     /** Door alert: shown while true; [dismissedAt] remembers what was open when it was closed by hand. */
     private var doorsShown by mutableStateOf(false)
@@ -52,6 +61,8 @@ class MainActivity : ComponentActivity(), Actions {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        tileKeys = vm.prefs.homeTiles
+        Od.Accent = Od.Accents[vm.prefs.accent.coerceIn(0, Od.Accents.lastIndex)].second
         handle(intent)
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -68,10 +79,9 @@ class MainActivity : ComponentActivity(), Actions {
             val banner by NoticeHub.banner.collectAsStateWithLifecycle()
             val phone by vm.phoneName.collectAsStateWithLifecycle()
             val doorArt by vm.doorArt.collectAsStateWithLifecycle()
-            val dock = remember(apps, pinned) {
-                val byKey = apps.associateBy { it.key }
-                pinned.mapNotNull { byKey[it] }
-            }
+            val byKey = remember(apps) { apps.associateBy { it.key } }
+            val dock = remember(byKey, pinned) { pinned.mapNotNull { Pin.of(it, byKey) } }
+            val tiles = remember(byKey, tileKeys) { tileKeys.map { Pin.of(it, byKey) } }
             val doors = trial ?: Ctl.openings.associateWith { (car[it] ?: 0) > 0 }
             val openNow = remember(doors) { doors.filterValues { it }.keys }
 
@@ -90,18 +100,30 @@ class MainActivity : ComponentActivity(), Actions {
             Root(
                 page,
                 Ui(
-                    car = car, media = media, apps = apps, dock = dock, pinned = pinned, notices = notices,
+                    car = car, media = media, apps = apps, dock = dock, tiles = tiles, pinned = pinned, notices = notices,
                     phone = phone, doorArt = doorArt, doors = if (doorsShown) doors else null,
                     setup = setup, targets = targets, dataMode = vm.prefs.dataMode,
                 ),
                 banner, this,
             )
-            picking?.let { t ->
-                AppPicker(t, apps, onPick = { app ->
-                    vm.prefs.setTarget(t.name, app?.key)
-                    picking = null
-                    refreshTargets()
-                }, onDismiss = { picking = null })
+            when (val pk = picking) {
+                is Picking.Target -> PinPicker(
+                    "${pk.t.title} opens…", "Pick the car's app for this button", apps,
+                    noneLabel = "Automatic", noneIcon = Icons.Outlined.AutoAwesome, showCar = false,
+                    onPick = { key -> vm.prefs.setTarget(pk.t.name, key); picking = null; refreshTargets() },
+                    onDismiss = { picking = null },
+                )
+                is Picking.Tile -> PinPicker(
+                    "Pin to this tile", "One of the car's windows, or any app", apps, noneLabel = "Empty",
+                    onPick = { key -> setTile(pk.index, key.orEmpty()); picking = null },
+                    onDismiss = { picking = null },
+                )
+                Picking.Dock -> PinPicker(
+                    "Pin to the side bar", "One of the car's windows, or any app", apps, noneLabel = null,
+                    onPick = { key -> if (key != null && key !in pinned) pinKey(key); picking = null },
+                    onDismiss = { picking = null },
+                )
+                null -> {}
             }
         }
     }
@@ -148,6 +170,9 @@ class MainActivity : ComponentActivity(), Actions {
             autostart = p.autostart,
             floating = p.floatingButton,
             doorAlert = p.doorAlert,
+            showMedia = p.showMedia,
+            showMessages = p.showMessages,
+            accent = p.accent,
             version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty(),
         )
     }
@@ -166,16 +191,13 @@ class MainActivity : ComponentActivity(), Actions {
         if (!Byd.open(this, t)) {
             toast("${t.title} was not found on this car. Choose its app in Launcher settings.")
             page = Page.LAUNCHER
-            picking = t
+            picking = Picking.Target(t)
         }
     }
 
     override fun launch(app: AppEntry) = vm.apps.launch(app)
 
-    override fun togglePin(app: AppEntry) {
-        val now = vm.apps.togglePin(app.key)
-        toast(if (now) "${app.label} added to the side bar" else "${app.label} removed from the side bar")
-    }
+    override fun togglePin(app: AppEntry) = pinKey(app.key)
 
     override fun fix(what: String) {
         val i = when (what) {
@@ -196,11 +218,47 @@ class MainActivity : ComponentActivity(), Actions {
             "autostart" -> p.autostart = !p.autostart
             "floating" -> { p.floatingButton = !p.floatingButton; HubService.sync(this) }
             "door_alert" -> p.doorAlert = !p.doorAlert
+            "show_media" -> p.showMedia = !p.showMedia
+            "show_messages" -> p.showMessages = !p.showMessages
+            "reset_tiles" -> { tileKeys = Prefs.DEFAULT_TILES; p.homeTiles = Prefs.DEFAULT_TILES; toast("Home tiles reset") }
         }
         refreshSetup()
     }
 
-    override fun pickTarget(t: BydTarget) { picking = t }
+    override fun pickTarget(t: BydTarget) { picking = Picking.Target(t) }
+
+    override fun open(p: Pin) = when (p) {
+        is Pin.Car -> byd(p.t)
+        is Pin.App -> launch(p.app)
+    }
+
+    override fun editTile(index: Int) { picking = Picking.Tile(index) }
+    override fun addToDock() { picking = Picking.Dock }
+
+    override fun removeFromDock(key: String) {
+        if (key in vm.apps.pinned.value) vm.apps.togglePin(key)
+        toast("Removed from the side bar")
+    }
+
+    override fun pinKey(key: String) {
+        val now = vm.apps.togglePin(key)
+        val name = Pin.of(key, vm.apps.apps.value.associateBy { it.key })?.title ?: "It"
+        toast(if (now) "$name pinned to the side bar" else "$name removed from the side bar")
+    }
+
+    override fun setAccent(index: Int) {
+        vm.prefs.accent = index
+        Od.Accent = Od.Accents[index].second
+        refreshSetup()
+    }
+
+    private fun setTile(index: Int, key: String) {
+        val list = tileKeys.toMutableList()
+        while (list.size <= index) list += ""
+        list[index] = key
+        tileKeys = list
+        vm.prefs.homeTiles = list
+    }
 
     /** Opens the driver's door and the boot, then closes them again, to show the alert. */
     override fun testDoors() {

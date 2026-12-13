@@ -2,6 +2,7 @@ package io.github.opendrive.byd.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,9 +22,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import io.github.opendrive.byd.Prefs
-import io.github.opendrive.byd.apps.AppEntry
 import io.github.opendrive.byd.byd.BydTarget
 import io.github.opendrive.byd.vehicle.VehicleState
 
@@ -32,6 +33,41 @@ fun LauncherSettings(ui: Ui, a: Actions) {
     val s = ui.setup
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            item {
+                Section("Customize") {
+                    Row_(Icons.Outlined.Palette, "Accent colour", Od.Accents[s.accent.coerceIn(0, Od.Accents.lastIndex)].first) {}
+                    Spacer(Modifier.height(14.dp))
+                    Row(Modifier.padding(start = 62.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Od.Accents.forEachIndexed { i, (name, c) ->
+                            Box(
+                                Modifier.size(44.dp).clip(CircleShape).background(c)
+                                    .then(if (i == s.accent) Modifier.border(3.dp, Od.Text, CircleShape) else Modifier)
+                                    .clickable { a.setAccent(i) }
+                                    .semantics { contentDescription = name },
+                                contentAlignment = Alignment.Center,
+                            ) { if (i == s.accent) Icon(Icons.Outlined.Check, name, tint = Od.Bg0, modifier = Modifier.size(22.dp)) }
+                        }
+                    }
+                    Line()
+                    Row_(Icons.Outlined.MusicNote, "Now playing card", "Hide both cards to get twelve home tiles", onClick = { a.toggle("show_media") }) {
+                        Toggle(s.showMedia) { a.toggle("show_media") }
+                    }
+                    Line()
+                    Row_(Icons.Outlined.ChatBubbleOutline, "Messages card", "Messages from the phone connected to the car", onClick = { a.toggle("show_messages") }) {
+                        Toggle(s.showMessages) { a.toggle("show_messages") }
+                    }
+                    Line()
+                    Row_(Icons.Outlined.GridView, "Home tiles",
+                        "Press and hold any tile on the home screen to pin something else: one of the car's windows or any app") {
+                        Pill("Reset", false) { a.toggle("reset_tiles") }
+                    }
+                    Line()
+                    Row_(Icons.Outlined.PushPin, "Side bar",
+                        "Tap + on the side bar to pin anything. Press and hold a pin to remove it") {
+                        Pill("Add", false) { a.addToDock() }
+                    }
+                }
+            }
             item {
                 Section("Home screen") {
                     Row_(Icons.Outlined.Home, "Default home app",
@@ -148,9 +184,10 @@ private fun Row_(
     title: String,
     sub: String,
     ok: Boolean? = null,
+    onClick: (() -> Unit)? = null,
     end: @Composable () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Od.CardHi), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = if (ok == false) Od.Amber else Od.Text, modifier = Modifier.size(22.dp))
         }
@@ -188,44 +225,3 @@ private fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> U
     }
 }
 
-/** Choosing which app a shortcut opens. */
-@Composable
-fun AppPicker(t: BydTarget, apps: List<AppEntry>, onPick: (AppEntry?) -> Unit, onDismiss: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss) {
-        Panel(Modifier.width(560.dp).heightIn(max = 620.dp), color = Od.CardHi, pad = 0.dp) {
-            Column {
-                Column(Modifier.padding(26.dp)) {
-                    T("${t.title} opens…", 24.sp, weight = FontWeight.Medium)
-                    T("Pick the car's app for this button", 15.sp, Od.Dim)
-                }
-                LazyColumn {
-                    item {
-                        Row(
-                            Modifier.fillMaxWidth().clickable { onPick(null) }.padding(horizontal = 26.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Od.AccentSoft), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Outlined.AutoAwesome, null, tint = Od.Accent)
-                            }
-                            Spacer(Modifier.width(16.dp))
-                            T("Automatic", 17.sp)
-                        }
-                    }
-                    items(apps, key = { it.key }) { app ->
-                        Row(
-                            Modifier.fillMaxWidth().clickable { onPick(app) }.padding(horizontal = 26.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Image(app.icon, null, Modifier.size(44.dp))
-                            Spacer(Modifier.width(16.dp))
-                            Column {
-                                T(app.label, 17.sp)
-                                T(app.packageName, 12.sp, Od.Faint)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}

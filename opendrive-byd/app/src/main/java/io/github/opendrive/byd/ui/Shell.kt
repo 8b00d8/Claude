@@ -7,12 +7,17 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Bluetooth
 import androidx.compose.material.icons.outlined.Home
@@ -61,6 +66,16 @@ interface Actions {
     fun previous()
     fun openMedia(pkg: String?)
     fun dataMode(mode: io.github.opendrive.byd.Prefs.DataMode)
+    /** Opens a pinned item: the car's window or the app. */
+    fun open(p: Pin)
+    /** Choose what home tile [index] opens. */
+    fun editTile(index: Int)
+    /** Pin something new to the side bar. */
+    fun addToDock()
+    fun removeFromDock(key: String)
+    /** Pins (or unpins) a car window "byd:NAME" or an app to the side bar. */
+    fun pinKey(key: String)
+    fun setAccent(index: Int)
 }
 
 /** Everything a screen shows. */
@@ -68,7 +83,9 @@ data class Ui(
     val car: VehicleState,
     val media: NowPlaying,
     val apps: List<AppEntry>,
-    val dock: List<AppEntry>,
+    val dock: List<Pin>,
+    /** Home tiles in order; null = empty slot. */
+    val tiles: List<Pin?>,
     val pinned: List<String>,
     val notices: List<Notice>,
     val phone: String?,
@@ -90,6 +107,9 @@ data class Setup(
     val autostart: Boolean = true,
     val floating: Boolean = true,
     val doorAlert: Boolean = true,
+    val showMedia: Boolean = true,
+    val showMessages: Boolean = true,
+    val accent: Int = 0,
     val version: String = "",
 )
 
@@ -116,8 +136,9 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun Rail(page: Page, dock: List<AppEntry>, a: Actions) {
+private fun Rail(page: Page, dock: List<Pin>, a: Actions) {
     Column(
         Modifier.width(104.dp).fillMaxHeight().padding(vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -129,14 +150,24 @@ private fun Rail(page: Page, dock: List<AppEntry>, a: Actions) {
         RailItem(Icons.Outlined.Home, "Home", page == Page.HOME) { a.go(Page.HOME) }
         RailItem(Icons.Outlined.Apps, "Apps", page == Page.APPS) { a.go(Page.APPS) }
         Box(Modifier.padding(vertical = 14.dp).width(36.dp).height(1.dp).background(Od.Line))
-        dock.take(5).forEach { app ->
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            dock.forEach { p ->
+                Box(
+                    Modifier.padding(vertical = 7.dp).size(56.dp).clip(RoundedCornerShape(16.dp))
+                        .combinedClickable(onClick = { a.open(p) }, onLongClick = { a.removeFromDock(p.key) }),
+                    contentAlignment = Alignment.Center,
+                ) { PinIcon(p, 48.dp) }
+            }
             Box(
-                Modifier.padding(vertical = 7.dp).size(56.dp).clip(RoundedCornerShape(16.dp))
-                    .clickable { a.launch(app) },
+                Modifier.padding(vertical = 7.dp).size(48.dp).clip(CircleShape).border(1.5.dp, Od.LineHi, CircleShape)
+                    .clickable { a.addToDock() },
                 contentAlignment = Alignment.Center,
-            ) { Image(app.icon, app.label, Modifier.size(48.dp)) }
+            ) { Icon(Icons.Outlined.Add, "Pin to side bar", tint = Od.Dim, modifier = Modifier.size(24.dp)) }
         }
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(10.dp))
         RailItem(Icons.Outlined.Settings, "Settings", false) { a.byd(BydTarget.SETTINGS) }
         RailItem(Icons.Outlined.Tune, "Launcher settings", page == Page.LAUNCHER) { a.go(Page.LAUNCHER) }
     }

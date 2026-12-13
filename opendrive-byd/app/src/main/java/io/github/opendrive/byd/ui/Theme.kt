@@ -12,6 +12,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,8 +38,14 @@ object Od {
     val Text = Color(0xFFF3F5F8)
     val Dim = Color(0xFF8B95A5)
     val Faint = Color(0xFF566070)
-    val Accent = Color(0xFF3E9BFF)
-    val AccentSoft = Color(0x263E9BFF)
+    /** Accent colours the driver can choose from in Launcher settings. */
+    val Accents = listOf(
+        "Blue" to Color(0xFF3E9BFF), "Teal" to Color(0xFF2DD4BF), "Green" to Color(0xFF34D399),
+        "Amber" to Color(0xFFFFB547), "Coral" to Color(0xFFFF6B6B), "Purple" to Color(0xFFA78BFA),
+        "Pink" to Color(0xFFF472B6), "Silver" to Color(0xFFCBD5E1),
+    )
+    var Accent by mutableStateOf(Accents[0].second)
+    val AccentSoft: Color get() = Accent.copy(alpha = .15f)
     val Green = Color(0xFF34D399)
     val Amber = Color(0xFFFFB547)
     val Red = Color(0xFFFF5A5F)
