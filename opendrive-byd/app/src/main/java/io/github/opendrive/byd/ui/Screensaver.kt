@@ -30,7 +30,7 @@ fun Screensaver(ui: Ui) {
     val ctx = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
-    val h24 = android.text.format.DateFormat.is24HourFormat(ctx)
+    val h24 = ui.setup.clock24
     val dx = remember { Animatable(0f) }
     val dy = remember { Animatable(0f) }
 

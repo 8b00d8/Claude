@@ -255,7 +255,7 @@ internal fun ClockCard(ui: Ui, modifier: Modifier) {
     val ctx = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
-    val h24 = android.text.format.DateFormat.is24HourFormat(ctx)
+    val h24 = ui.setup.clock24
     Panel(modifier, pad = 16.dp) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val big = minOf(maxWidth.value * .30f, maxHeight.value * .46f).coerceAtLeast(18f)

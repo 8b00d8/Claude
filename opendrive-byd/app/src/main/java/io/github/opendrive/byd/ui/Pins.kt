@@ -62,6 +62,7 @@ fun bydIcon(t: BydTarget): ImageVector = when (t) {
     BydTarget.MUSIC -> Icons.Outlined.MusicNote
     BydTarget.RADIO -> Icons.Outlined.Radio
     BydTarget.NAVIGATION -> Icons.Outlined.Map
+    BydTarget.CAMERA -> Icons.Outlined.Videocam
 }
 
 /** The pin's picture: the car window's symbol in an accent circle, or the app's own icon. */

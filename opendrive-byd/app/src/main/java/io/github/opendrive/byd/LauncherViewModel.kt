@@ -15,16 +15,25 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.sample
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     val prefs = Prefs(app)
-    val vehicle = VehicleRepository(app, prefs)
+    val vehicle = VehicleRepository.shared(app)
+    /** The car as the screen shows it: at most about once a second, so the screen is not redrawn twice a second while driving. */
+    @OptIn(kotlinx.coroutines.FlowPreview::class)
+    val car: kotlinx.coroutines.flow.StateFlow<io.github.opendrive.byd.vehicle.VehicleState> = vehicle.state
+        .sample(800)
+        .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(2_000), vehicle.state.value)
     val apps = AppRepository(app, prefs)
     val media = MediaRepository(app)
     /** Name of the phone connected to the car's Bluetooth. */
     val phoneName = MutableStateFlow<String?>(null)
+    /** Wi-Fi and mobile signal for the status icons at the top (the car's own bar is hidden). */
+    val net = MutableStateFlow(io.github.opendrive.byd.ui.Net())
     /** Door pictures found in the car's own BYD apps (null while still looking). */
     val doorArt = MutableStateFlow<DoorArt?>(null)
     private var phoneJob: Job? = null
@@ -45,6 +54,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         phoneJob = viewModelScope.launch {
             while (isActive) {
                 phoneName.value = connectedPhone()
+                net.value = readNet()
                 delay(10_000)
             }
         }
@@ -61,6 +71,29 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     @SuppressLint("MissingPermission")
+    private fun readNet(): io.github.opendrive.byd.ui.Net {
+        val c = getApplication<Application>()
+        val wifi = runCatching {
+            val cm = c.getSystemService(android.net.ConnectivityManager::class.java)
+            val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+            val wm = c.applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
+            @Suppress("DEPRECATION")
+            when {
+                wm?.isWifiEnabled != true -> null
+                caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true ->
+                    android.net.wifi.WifiManager.calculateSignalLevel(wm.connectionInfo.rssi, 5).coerceIn(1, 4)
+                else -> 0 // on, not connected
+            }
+        }.getOrNull()
+        val cell = runCatching {
+            val tm = c.getSystemService(android.telephony.TelephonyManager::class.java)
+            if (tm == null || tm.simState != android.telephony.TelephonyManager.SIM_STATE_READY) null
+            else if (Build.VERSION.SDK_INT >= 28) tm.signalStrength?.level?.coerceIn(0, 4) else null
+        }.getOrNull()
+        return io.github.opendrive.byd.ui.Net(wifi, cell)
+    }
+
+    @SuppressLint("MissingPermission")
     private fun connectedPhone(): String? = runCatching {
         val c = getApplication<Application>()
         c.getSystemService(BluetoothManager::class.java)?.adapter?.bondedDevices?.firstOrNull { d ->
@@ -69,7 +102,6 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }.getOrNull()
 
     override fun onCleared() {
-        vehicle.stop()
         media.stop()
     }
 }

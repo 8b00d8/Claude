@@ -99,6 +99,48 @@ echo "bars back on home (want immersive.full=*):"; adb shell settings get global
 shot 31-home-after-link 1; show 31-home-after-link
 adb shell am start -n $PKG/.MainActivity --es page permissions >/dev/null; shot 31p-permissions 3; show 31p-permissions
 adb shell input keyevent KEYCODE_BACK; sleep 1
+
+# ---- the new dock, the Apps page and every settings page
+echo "=== dock and settings"
+home; shot 40-dock 2; show 40-dock
+adb shell am start -n $PKG/.MainActivity --es page apps >/dev/null; shot 41-apps 3; show 41-apps
+for c in 0 1 2 3 4 5; do
+  adb shell am start -n $PKG/.MainActivity --ei settings_cat $c >/dev/null; shot 42-settings-$c 3; show 42-settings-$c
+done
+adb shell am start -n $PKG/.MainActivity --es page home --ei style 1 >/dev/null; shot 43-simple-dock 3; show 43-simple-dock
+adb shell am start -n $PKG/.MainActivity --ei settings_cat 1 >/dev/null; shot 43s-simple-settings 3; show 43s-simple-settings
+adb shell am start -n $PKG/.MainActivity --es page home --ei style 0 >/dev/null; sleep 2
+
+# ---- a door opens: the car's 360 camera comes up, and closes again after the doors shut
+# (the emulator has no BYD camera: Android's camera app stands in for it)
+echo "=== door camera test"
+adb shell am start -n $PKG/.MainActivity --es page home --es camera_pkg com.android.camera2 --ei door_mode 2 >/dev/null; sleep 4
+adb logcat -c
+adb shell am start -n $PKG/.MainActivity --ez door_camera_test true >/dev/null; sleep 3
+echo "door open (want the camera):"; top
+shot 44-door-camera 1; show 44-door-camera
+sleep 9
+echo "doors shut + 4 s (want OpenDrive):"; top
+adb logcat -d -s OpenDriveCar:I | grep "door\|camera" | tail -5
+adb shell am force-stop com.android.camera2
+
+# ---- BYD Home: the car's own home stays up until the Home button
+echo "=== BYD Home test"
+home; adb shell am start -n $PKG/.MainActivity --es page apps >/dev/null; sleep 3
+tap "BYD Home"; sleep 6
+echo "after BYD Home + 6 s (want the stock launcher, not OpenDrive):"; top
+shot 45-byd-home 1; show 45-byd-home
+adb shell input keyevent KEYCODE_HOME; sleep 4
+echo "after the Home button (want OpenDrive):"; top
+
+# ---- widgets: one from another app, placed on the home screen through the car's permission
+echo "=== widget test"
+adb shell am start -n $PKG/.MainActivity --es page home --ez add_widget true >/dev/null; sleep 6
+shot 46-widget-added 1; show 46-widget-added
+adb logcat -d -s OpenDriveWidget:I | tail -3
+adb shell input keyevent KEYCODE_BACK; sleep 1
+home
+
 # one-tap update: OpenDrive downloads the published version and the car's connection installs it;
 # OpenDrive must close and open again by itself
 echo "=== update test"
@@ -125,20 +167,12 @@ adb shell "cmd notification post -S bigtext -t 'Mom' msg1 'Are you on the way? D
 shot 02-home-message 3
 
 tap "Apps";              shot 03-apps 3
-tap "Launcher settings"; shot 04-launcher-settings 3
-adb shell input swipe 700 900 700 300 400; shot 05-launcher-settings-more 2
 
 # customizing: accent colour, pin anything to a home tile and to the side bar, twelve tiles without the cards
-home; adb shell am start -n $PKG/.MainActivity --es page launcher; sleep 2
+adb shell am start -n $PKG/.MainActivity --ei settings_cat 0 >/dev/null; sleep 2
 tap "Purple"; shot 05a-accent-purple 2
 home; hold "Display"; shot 05b-tile-picker 2
 tap "Phone"; shot 05c-tile-now-phone 2
-tap "Pin to side bar"; sleep 2; tap "Climate"; shot 05d-climate-pinned-to-side-bar 2
-home; adb shell am start -n $PKG/.MainActivity --es page launcher; sleep 2
-tap "Now playing card"; tap "Messages card"
-home; shot 05e-twelve-tiles 2
-home; adb shell am start -n $PKG/.MainActivity --es page launcher; sleep 2
-tap "Now playing card"; tap "Messages card"
 
 # the door alert, tried from Launcher settings (in the car a door opening brings it up)
 adb shell am start -n $PKG/.MainActivity --es page door_test
@@ -151,7 +185,6 @@ echo "--- what each button opened" > "$OUT/opened.txt"
 home; tap "Wi-Fi";     shot 08-wifi-opens-car-settings 4;  echo "Wi-Fi:" >> "$OUT/opened.txt"; top
 home; tap "Bluetooth"; shot 09-bluetooth-opens-car-settings 4; echo "Bluetooth:" >> "$OUT/opened.txt"; top
 home; tap "Sound";     shot 10-sound-opens-car-settings 4; echo "Sound:" >> "$OUT/opened.txt"; top
-home; tap "Settings";  shot 11-settings-opens-car-settings 4; echo "Settings:" >> "$OUT/opened.txt"; top
 # no climate app on the emulator: OpenDrive asks which of the car's apps to use
 home; tap "Climate";   shot 12-climate-not-on-emulator 4; echo "Climate:" >> "$OUT/opened.txt"; top
 adb shell input keyevent KEYCODE_BACK
@@ -161,8 +194,6 @@ shot 13-other-app-with-home-button 4
 d=$(adb shell wm density | grep -oE "[0-9]+" | tail -1); c=$((24 + 34 * d / 160)); cy=$((300 + 34 * d / 160))
 adb shell input tap $c $cy; echo "tapped floating Home at $c,$cy"
 shot 14-home-button-back 3
-# the AC line at the bottom
-home; tap "Driver warmer"; tap "Driver warmer"; tap "Fan up"; shot 15-climate-bar 2
 # day and night: the car's night mode switches the system to dark; by day OpenDrive is light
 adb shell cmd uimode night no; home; shot 16-day-light-theme 4
 adb shell am start -n $PKG/.MainActivity --es page launcher; shot 16b-day-launcher-settings 3
@@ -172,8 +203,6 @@ adb shell am start -a android.intent.action.SHOW_ALARMS; sleep 3
 adb shell input keyevent KEYCODE_HOME; sleep 3
 echo "Home button (no add-on):" >> "$OUT/opened.txt"; top
 shot 17c-home-key-without-addon 1
-# the full climate screen and the app pages
-adb shell am start -n $PKG/.MainActivity --es page climate >/dev/null; shot 19-climate 3
 adb shell am start -n $PKG/.MainActivity --es page home >/dev/null; sleep 2
 adb shell input swipe 1500 600 400 600 300; shot 20-home-apps-page 2
 # the car's Home button opens OpenDrive itself (OpenDrive is the Home, no add-on)
@@ -190,17 +219,15 @@ for sz in 0 2 4; do
   adb shell am start -n $PKG/.MainActivity --es page home --ei size $sz >/dev/null; sleep 3
   shot size$sz-home 2
   adb shell am start -n $PKG/.MainActivity --es page apps >/dev/null; shot size$sz-apps 3
-  adb shell am start -n $PKG/.MainActivity --es page launcher >/dev/null; shot size$sz-launcher 3
-  for k in 1 2 3 4; do adb shell input swipe 700 900 700 300 400; sleep 1; done; shot size$sz-launcher-end 2
+  for c in 0 1 2 3 4 5; do adb shell am start -n $PKG/.MainActivity --ei settings_cat $c >/dev/null; shot size$sz-settings-$c 2; done
   adb shell am start -n $PKG/.MainActivity --es page home >/dev/null; sleep 2
   hold "Wi-Fi"; shot size$sz-picker 2; adb shell input keyevent KEYCODE_BACK; sleep 1
-  adb shell am start -n $PKG/.MainActivity --es page climate >/dev/null; shot size$sz-climate 3
   adb shell am start -n $PKG/.MainActivity --es page door_test >/dev/null; shot size$sz-doors 3
   sleep 8
   echo "=== cut texts at size $sz:"; adb logcat -d -s OpenDriveCut:W | grep -v "^-" | sed 's/^.*OpenDriveCut: //' | sort -u
 done
 adb shell am start -n $PKG/.MainActivity --es page home --ei size 2 >/dev/null; sleep 2
-for f in size2-home size4-home size4-launcher size2-launcher 19-climate 20-home-apps-page; do show $f; done
+for f in size4-home size4-settings-1 size4-settings-3 size0-home 20-home-apps-page; do show $f; done
 
 adb logcat -d > "$OUT/logcat.txt"
 cat "$OUT/logcat-before-sizes.txt" >> "$OUT/logcat.txt"

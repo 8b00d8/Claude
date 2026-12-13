@@ -8,8 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,258 +33,326 @@ import io.github.opendrive.byd.byd.BydTarget
 import io.github.opendrive.byd.vehicle.Ctl
 import io.github.opendrive.byd.vehicle.VehicleState
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Which settings page is open; kept while OpenDrive runs. */
+object SettingsNav {
+    var cat by mutableStateOf(0)
+}
+
+private data class Cat(val title: String, val sub: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+
+private val CATS = listOf(
+    Cat("Look", "Style, colours, background", Icons.Outlined.Palette),
+    Cat("Home & dock", "Dock, clock, cards, screensaver", Icons.Outlined.Dashboard),
+    Cat("Doors & camera", "What opens when a door opens", Icons.Outlined.SensorDoor),
+    Cat("Car", "Model, data and shortcuts", Icons.Outlined.DirectionsCar),
+    Cat("Permissions", "Home button, start-up, access", Icons.Outlined.VerifiedUser),
+    Cat("Update & about", "Version, update, reset", Icons.Outlined.SystemUpdate),
+)
+
+/**
+ * OpenDrive's settings: the list of pages on the left, the open page on the right,
+ * one clear row per setting with room to breathe.
+ */
 @Composable
 fun LauncherSettings(ui: Ui, a: Actions) {
+    val cat = SettingsNav.cat.coerceIn(0, CATS.lastIndex)
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        Panel(Modifier.width(300.dp).fillMaxHeight(), pad = 10.dp) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                CATS.forEachIndexed { i, c ->
+                    val on = i == cat
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(Od.Radius - 8.dp))
+                            .background(if (on) Od.AccentSoft else Color.Transparent)
+                            .clickable { SettingsNav.cat = i }
+                            .padding(horizontal = 14.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(c.icon, null, tint = if (on) Od.Accent else Od.Dim, modifier = Modifier.size(24.dp))
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            T(c.title, 17.sp, if (on) Od.Text else Od.Text, if (on) FontWeight.SemiBold else FontWeight.Medium)
+                            T(c.sub, 13.sp, Od.Dim)
+                        }
+                        if (i == 4 && !(ui.setup.isHome && ui.setup.linked)) Box(Modifier.size(9.dp).clip(CircleShape).background(Od.Amber))
+                    }
+                }
+            }
+        }
+        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+            when (cat) {
+                0 -> LookPage(ui, a)
+                1 -> HomePage(ui, a)
+                2 -> DoorsPage(ui, a)
+                3 -> CarPage(ui, a)
+                4 -> PermissionsPage(ui, a)
+                else -> AboutPage(ui, a)
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LookPage(ui: Ui, a: Actions) {
     val s = ui.setup
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-        LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            item {
-                Section("This car") {
-                    val info = ui.carInfo
-                    Row_(Icons.Outlined.DirectionsCar, info?.model ?: "Reading the car…",
-                        info?.let { "Software ${it.software} · ${it.android}" } ?: "") {}
-                    Line()
-                    // what the car's own vehicle service answers: OpenDrive shows only these
-                    val found = Ctl.entries.filter { it in ui.car.values || it in ui.car.writable }
-                    Row_(Icons.Outlined.FactCheck, "Features found on this car",
-                        if (found.isEmpty()) "The car's vehicle service has not answered yet"
-                        else "${found.size} found. OpenDrive shows only what the car has") {}
-                    if (found.isNotEmpty()) {
-                        Spacer(Modifier.height(8.dp))
-                        T(found.joinToString(", ") { it.name.lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase) },
-                            13.sp, Od.Dim, lines = 8, modifier = Modifier.padding(start = 62.dp))
-                    }
-                    if (info != null && info.details.isNotEmpty()) {
-                        Spacer(Modifier.height(8.dp))
-                        T(info.details.joinToString("  ·  ") { "${it.first} = ${it.second}" }, 12.sp, Od.Faint, lines = 4, modifier = Modifier.padding(start = 62.dp))
-                    }
-                }
-            }
-            item {
-                Section("Customize") {
-                    Row_(Icons.Outlined.Palette, "Accent colour", Od.Accents[s.accent.coerceIn(0, Od.Accents.lastIndex)].first) {}
-                    Spacer(Modifier.height(14.dp))
-                    // wraps onto a second line when there is no room
-                    FlowRow(Modifier.padding(start = 62.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Od.Accents.forEachIndexed { i, (name, c) ->
-                            Box(
-                                Modifier.size(44.dp).clip(CircleShape).background(c)
-                                    .then(if (i == s.accent) Modifier.border(3.dp, Od.Text, CircleShape) else Modifier)
-                                    .clickable { a.setAccent(i) }
-                                    .semantics { contentDescription = name },
-                                contentAlignment = Alignment.Center,
-                            ) { if (i == s.accent) Icon(Icons.Outlined.Check, name, tint = Od.Bg0, modifier = Modifier.size(22.dp)) }
-                        }
-                    }
-                    Line()
-                    Row_(Icons.Outlined.ZoomIn, "Screen size",
-                        "Make everything smaller or larger: ${Od.Sizes[s.size.coerceIn(0, Od.Sizes.lastIndex)].first}") {
-                        Segmented(listOf("XS", "S", "M", "L", "XL"), s.size) { a.toggle("size_$it") }
-                    }
-                    Line()
-                    Row_(Icons.Outlined.Brightness6, "Day and night",
-                        when (s.themeMode) { 1 -> "Always light"; 2 -> "Always dark"; else -> "Follows the car: light by day, dark at night" }) {
-                        Segmented(listOf("Auto", "Light", "Dark"), s.themeMode) { a.toggle("theme_$it") }
-                    }
-                    Line()
-                    Row_(Icons.Outlined.Style, "Style", if (s.style == 1) "Simple: plain and flat, no shading or outlines" else "Standard: soft shading and outlines") {
-                        Segmented(listOf("Standard", "Simple"), s.style) { a.toggle("style_$it") }
-                    }
-                    Line()
-                    Row_(Icons.Outlined.ViewDay, "Menu bar", "Home, Apps, your pins and Settings: along the bottom or down the side") {
-                        Segmented(listOf("Bottom", "Side"), if (s.menuBottom) 0 else 1) { a.toggle(if (it == 0) "menu_bottom" else "menu_side") }
-                    }
-                    Line()
-                    Row_(Icons.Outlined.Fullscreen, "Hide the car's bars on home",
-                        "The car's clock along the top and its buttons along the bottom are hidden on this home and come back inside apps",
-                        onClick = { a.toggle("hide_car_bars") }) {
-                        Toggle(s.hideCarBars) { a.toggle("hide_car_bars") }
-                    }
-                    Line()
-                    Row_(Icons.Outlined.Bedtime, "Screensaver",
-                        if (s.saverMin == 0) "Off" else "A dim clock after ${s.saverMin} min without a touch. Tap to wake. Never while reversing") {
-                        val opts = listOf(0, 1, 2, 5, 10)
-                        Segmented(listOf("Off", "1", "2", "5", "10"), opts.indexOf(s.saverMin).coerceAtLeast(0)) { a.toggle("saver_${opts[it]}") }
-                    }
-                    Line()
-                    Row_(Icons.Outlined.AcUnit, "Climate bar", "Temperature, fan and A/C along the bottom of the screen",
-                        onClick = { a.toggle("show_climate") }) {
-                        Toggle(s.showClimate) { a.toggle("show_climate") }
-                    }
-                    Line()
-                    Row_(Icons.Outlined.MusicNote, "Now playing card", "Hide both cards to get twelve home tiles", onClick = { a.toggle("show_media") }) {
-                        Toggle(s.showMedia) { a.toggle("show_media") }
-                    }
-                    Line()
-                    Row_(Icons.Outlined.ChatBubbleOutline, "Messages card", "Messages from the phone connected to the car", onClick = { a.toggle("show_messages") }) {
-                        Toggle(s.showMessages) { a.toggle("show_messages") }
-                    }
-                    Line()
-                    Row_(Icons.Outlined.GridView, "Home tiles",
-                        "Press and hold any tile on the home screen to pin something else: one of the car's windows or any app") {
-                        Pill("Reset", false) { a.toggle("reset_tiles") }
-                    }
-                    Line()
-                    Row_(Icons.Outlined.PushPin, "Side bar",
-                        "Press and hold an empty part of the menu bar to pin anything (it goes right beside Settings). Press and hold a pin to remove it") {
-                        Pill("Add", false) { a.addToDock() }
-                    }
-                }
-            }
-            item {
-                Section("Home screen") {
-                    Row_(Icons.Outlined.VerifiedUser, "Permissions",
-                        "Everything OpenDrive is allowed to do, and Allow everything in one tap") {
-                        Pill("Open") { a.permissions() }
-                    }
-                    Line()
-                    Row_(Icons.Outlined.Home, "Home button opens OpenDrive",
-                        if (s.isHome) "OpenDrive is the car's Home" else "Tap Allow. When the car asks \"Allow USB debugging?\", tick Always allow and tap Allow",
-                        ok = s.isHome) {
-                        if (s.isHome) Ok() else Pill("Allow") { a.fix("home") }
-                    }
-                    // only where the accessibility switch could be turned on (BYD blocks that page)
-                    if (s.guard) {
-                        Line()
-                        Row_(Icons.Outlined.SwapHoriz, "Replace the stock BYD home",
-                            "When the BYD home screen appears, OpenDrive opens instead", ok = true) {
-                            Toggle(s.replaceHome) { a.toggle("replace_home") }
-                        }
-                    }
-                    Line()
-                    Row_(Icons.Outlined.PowerSettingsNew, "Open when the car starts",
-                        if (s.startAllowed) "Allowed. OpenDrive replaces the car's own home when the car starts"
-                        else "Needs one permission: tap Allow, then tap Allow when the car asks") {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (s.autostart && !s.startAllowed) { Pill("Allow") { a.fix("start") }; Spacer(Modifier.width(10.dp)) }
-                            Toggle(s.autostart) { a.toggle("autostart") }
-                        }
-                    }
-                    Line()
-                    Row_(Icons.Outlined.RadioButtonChecked, "Floating Home button",
-                        if (s.overlay) "A round button over the car's apps that brings you back here. Hidden in reverse"
-                        else "Needs permission to appear over other apps",
-                        ok = s.overlay) {
-                        if (s.overlay) Toggle(s.floating) { a.toggle("floating") } else Pill("Allow") { a.fix("overlay") }
-                    }
-                    Line()
-                    Row_(Icons.Outlined.MusicNote, "Music",
-                        "The music card connects to the car's music app by itself; no permission needed") { Ok() }
-                }
-            }
-            item {
-                Section("Door alert") {
-                    Row_(Icons.Outlined.SensorDoor, "Show when a door opens",
-                        "Doors, boot and bonnet, while parked. Uses the car's own BYD pictures") {
-                        Toggle(s.doorAlert) { a.toggle("door_alert") }
-                    }
-                    Line()
-                    // what the car reports right now: open a door and this line changes
-                    val names = mapOf(
-                        Ctl.DOOR_FL to "front left door", Ctl.DOOR_FR to "front right door",
-                        Ctl.DOOR_RL to "rear left door", Ctl.DOOR_RR to "rear right door",
-                        Ctl.TRUNK to "boot", Ctl.HOOD to "bonnet",
-                    )
-                    val known = Ctl.openings.filter { it in ui.car.values }
-                    val open = known.filter { (ui.car[it] ?: 0) > 0 }
-                    Row_(Icons.Outlined.DirectionsCar, "Now",
-                        when {
-                            known.isEmpty() -> "The car is not reporting its doors"
-                            open.isEmpty() -> "All closed (${known.size} of 6 reported by the car)"
-                            else -> "Open: " + open.joinToString(", ") { names[it].orEmpty() }
-                        },
-                        ok = if (known.isEmpty()) false else null) {}
-                    Line()
-                    val art = ui.doorArt
-                    Row_(Icons.Outlined.Image, "BYD car pictures",
-                        when {
-                            art == null -> "Looking in the car's BYD apps…"
-                            art.found -> "Found in ${art.pkg}: car and ${art.parts.size} door pictures"
-                            else -> "None found on this device. The alert lists what is open instead"
-                        },
-                        ok = art?.found == true) { Pill("Try it", false) { a.testDoors() } }
-                    if (art != null && art.names.isNotEmpty()) {
-                        Spacer(Modifier.height(8.dp))
-                        T(art.names.joinToString("  ·  "), 12.sp, Od.Faint, lines = 4, modifier = Modifier.padding(start = 62.dp))
-                    }
-                }
-            }
-            item {
-                Section("Vehicle data") {
-                    Row_(Icons.Outlined.Sensors, "Source",
-                        when (ui.car.source) {
-                            VehicleState.Source.BYD -> "Reading the car through BYD's vehicle service"
-                            VehicleState.Source.DEMO -> "Demo values (no BYD vehicle service on this device)"
-                            VehicleState.Source.NONE -> "No data"
-                        }) {
-                        Segmented(listOf("Auto", "Car", "Demo"), ui.dataMode.ordinal) { a.dataMode(Prefs.DataMode.entries[it]) }
-                    }
-                }
-            }
-            item {
-                Section("Updates") {
-                    val u = ui.update
-                    Row_(Icons.Outlined.SystemUpdate, "OpenDrive updates",
-                        when (u) {
-                            is Updater.State.Available -> "Version 1.0.${u.version} is ready. Tap Update: OpenDrive installs it and opens again by itself"
-                            Updater.State.Checking -> "Looking for a newer version…"
-                            is Updater.State.Downloading -> if (u.pct >= 0) "Downloading… ${u.pct}%" else "Downloading…"
-                            Updater.State.Installing -> "Installing. OpenDrive closes and opens again by itself in a few seconds"
-                            Updater.State.Opened -> "Tap the finished download in Chrome to install it"
-                            is Updater.State.UpToDate -> "Version ${s.version}. You have the newest version"
-                            else -> "Version ${s.version}. Tap Update: OpenDrive downloads and installs the newest version by itself"
-                        },
-                        ok = if (u is Updater.State.Available) false else null) {
-                        Pill("Update") { a.update() }
-                    }
-                }
-            }
-            item {
-                Section("Start again") {
-                    // two taps, so it never happens by accident
-                    var armed by remember { mutableStateOf(false) }
-                    LaunchedEffect(armed) { if (armed) { kotlinx.coroutines.delay(5000); armed = false } }
-                    Row_(Icons.Outlined.RestartAlt, "Reset OpenDrive",
-                        if (armed) "Tap again to erase everything and start OpenDrive as if it were just installed"
-                        else "Erases every setting, shortcut, home tile and trip, and takes back OpenDrive's permissions. " +
-                            "OpenDrive then opens like the first time. The Home button choice stays with OpenDrive Home") {
-                        Pill(if (armed) "Tap again to reset" else "Reset", armed) { if (armed) a.resetAll() else armed = true }
-                    }
-                }
-            }
-            item {
-                Section("About") {
-                    Row_(Icons.Outlined.Info, "OpenDrive ${s.version}",
-                        "Open-source launcher for BYD DiLink head units. Not made by or affiliated with BYD. " +
-                            "Settings, camera, climate and phone are the car's own software.") {}
-                }
+    Section("Style") {
+        Row_(Icons.Outlined.Style, "Style", if (s.style == 1) "Simple: plain and flat, no shading or outlines" else "Standard: soft shading and outlines") {
+            Segmented(listOf("Standard", "Simple"), s.style) { a.toggle("style_$it") }
+        }
+        Line()
+        Row_(Icons.Outlined.Brightness6, "Day and night",
+            when (s.themeMode) { 1 -> "Always light"; 2 -> "Always dark"; else -> "Follows the car: light by day, dark at night" }) {
+            Segmented(listOf("Auto", "Light", "Dark"), s.themeMode) { a.toggle("theme_$it") }
+        }
+        Line()
+        Row_(Icons.Outlined.Wallpaper, "Background",
+            when (s.backdrop) { 1 -> "Plain colour"; 2 -> "Pure black at night, pure white by day"; else -> "Soft gradient" }) {
+            Segmented(listOf("Gradient", "Plain", "Black"), s.backdrop) { a.toggle("backdrop_$it") }
+        }
+    }
+    Section("Colour") {
+        Row_(Icons.Outlined.Palette, "Accent colour", Od.Accents[s.accent.coerceIn(0, Od.Accents.lastIndex)].first + ": buttons, highlights and the dock") {}
+        Spacer(Modifier.height(16.dp))
+        FlowRow(Modifier.padding(start = 62.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Od.Accents.forEachIndexed { i, (name, c) ->
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape).background(c)
+                        .then(if (i == s.accent) Modifier.border(3.dp, Od.Text, CircleShape) else Modifier)
+                        .clickable { a.setAccent(i) }
+                        .semantics { contentDescription = name },
+                    contentAlignment = Alignment.Center,
+                ) { if (i == s.accent) Icon(Icons.Outlined.Check, name, tint = Od.OnAccent, modifier = Modifier.size(24.dp)) }
             }
         }
-        Panel(Modifier.fillMaxWidth(.36f).fillMaxHeight(), pad = 0.dp) {
-            Column(Modifier.fillMaxSize()) {
-                Column(Modifier.padding(start = 26.dp, end = 26.dp, top = 26.dp, bottom = 10.dp)) {
-                    Caption("Shortcuts")
-                    Spacer(Modifier.height(6.dp))
-                    T("What each button opens on this car. Tap to choose another app", 14.sp, Od.Dim, lines = 2)
-                }
-                LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
-                    items(BydTarget.entries) { t ->
-                        val opens = ui.targets[t]
-                        Row(
-                            Modifier.fillMaxWidth().clickable { a.pickTarget(t) }.padding(horizontal = 26.dp, vertical = 13.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                T(t.title, 17.sp)
-                                T(opens ?: "Not found — tap to choose", 14.sp, if (opens != null) Od.Dim else Od.Amber)
-                            }
-                            Icon(Icons.Outlined.ChevronRight, null, tint = Od.Faint)
-                        }
-                    }
-                }
+    }
+    Section("Size") {
+        Row_(Icons.Outlined.ZoomIn, "Screen size",
+            "Everything smaller or larger: ${Od.Sizes[s.size.coerceIn(0, Od.Sizes.lastIndex)].first}") {
+            Segmented(listOf("XS", "S", "M", "L", "XL"), s.size) { a.toggle("size_$it") }
+        }
+    }
+}
+
+@Composable
+private fun HomePage(ui: Ui, a: Actions) {
+    val s = ui.setup
+    Section("Dock") {
+        Row_(Icons.Outlined.ViewDay, "Position", "Along the bottom (where the car's buttons were) or down the left side") {
+            Segmented(listOf("Bottom", "Side"), if (s.menuBottom) 0 else 1) { a.toggle(if (it == 0) "menu_bottom" else "menu_side") }
+        }
+        Line()
+        Row_(Icons.Outlined.Apps, "Icon size", "How large the apps in the dock are") {
+            Segmented(listOf("Small", "Medium", "Large"), s.dockSize) { a.toggle("dock_$it") }
+        }
+        Line()
+        Row_(Icons.Outlined.Label, "Names under icons", "Show each app's name under its icon in the dock", onClick = { a.toggle("dock_labels") }) {
+            Toggle(s.dockLabels) { a.toggle("dock_labels") }
+        }
+        Line()
+        Row_(Icons.Outlined.PushPin, "Apps in the dock",
+            "Press and hold an empty part of the dock to add one; press and hold an app in the dock to remove it") {
+            Pill("Add", false) { a.addToDock() }
+        }
+    }
+    Section("Top of the screen") {
+        Row_(Icons.Outlined.Schedule, "24-hour clock", if (s.clock24) "13:45" else "1:45", onClick = { a.toggle("clock24") }) {
+            Toggle(s.clock24) { a.toggle("clock24") }
+        }
+        Line()
+        Row_(Icons.Outlined.WbSunny, "Greeting", "\"Good morning\" and the date on the home screen", onClick = { a.toggle("greeting") }) {
+            Toggle(s.greeting) { a.toggle("greeting") }
+        }
+        Line()
+        Row_(Icons.Outlined.Fullscreen, "Hide the car's bars on home",
+            "The car's clock and its buttons are hidden on this home and come back inside apps",
+            onClick = { a.toggle("hide_car_bars") }) {
+            Toggle(s.hideCarBars) { a.toggle("hide_car_bars") }
+        }
+    }
+    Section("Home screen") {
+        Row_(Icons.Outlined.MusicNote, "Now playing card", "What is playing, with play, pause and skip", onClick = { a.toggle("show_media") }) {
+            Toggle(s.showMedia) { a.toggle("show_media") }
+        }
+        Line()
+        Row_(Icons.Outlined.ChatBubbleOutline, "Messages card", "Messages from the phone connected to the car", onClick = { a.toggle("show_messages") }) {
+            Toggle(s.showMessages) { a.toggle("show_messages") }
+        }
+        Line()
+        Row_(Icons.Outlined.GridView, "Arrange the home screen",
+            "Press and hold the home screen to move, resize, add widgets or remove pieces") {
+            Pill("Reset", false) { a.boardReset() }
+        }
+    }
+    Section("Screensaver") {
+        Row_(Icons.Outlined.Bedtime, "Screensaver",
+            if (s.saverMin == 0) "Off" else "A dim clock after ${s.saverMin} min without a touch. Tap to wake. Never while reversing") {
+            val opts = listOf(0, 1, 2, 5, 10)
+            Segmented(listOf("Off", "1", "2", "5", "10"), opts.indexOf(s.saverMin).coerceAtLeast(0)) { a.toggle("saver_${opts[it]}") }
+        }
+    }
+}
+
+@Composable
+private fun DoorsPage(ui: Ui, a: Actions) {
+    val s = ui.setup
+    Section("When a door opens") {
+        Row_(Icons.Outlined.SensorDoor, "When a door opens",
+            when (s.doorMode) {
+                0 -> "Nothing happens"
+                1 -> "OpenDrive shows which doors are open"
+                else -> "The car's 360 camera opens and shows the open doors, then closes 4 seconds after they are all shut. Only while parked, never while driving or reversing"
+            }) {
+            Segmented(listOf("Off", "Picture", "Camera"), s.doorMode) { a.toggle("door_$it") }
+        }
+        if (s.doorMode == 2) {
+            Line()
+            Row_(Icons.Outlined.Videocam, "The car's 360 camera",
+                s.cameraApp?.let { "Found: $it. Tap to choose another app" } ?: "Not found on this car: OpenDrive shows its door picture instead. Tap to choose the camera app",
+                ok = s.cameraApp != null, onClick = { a.pickTarget(BydTarget.CAMERA) }) {
+                Pill("Try it", false) { a.toggle("door_camera_test") }
             }
         }
+    }
+    Section("Doors now") {
+        val names = mapOf(
+            Ctl.DOOR_FL to "front left door", Ctl.DOOR_FR to "front right door",
+            Ctl.DOOR_RL to "rear left door", Ctl.DOOR_RR to "rear right door",
+            Ctl.TRUNK to "boot", Ctl.HOOD to "bonnet",
+        )
+        val known = Ctl.openings.filter { it in ui.car.values }
+        val open = known.filter { (ui.car[it] ?: 0) > 0 }
+        Row_(Icons.Outlined.DirectionsCar, "Reported by the car",
+            when {
+                known.isEmpty() -> "The car is not reporting its doors yet (Car data in Permissions)"
+                open.isEmpty() -> "All closed (${known.size} of 6 reported by the car)"
+                else -> "Open: " + open.joinToString(", ") { names[it].orEmpty() }
+            },
+            ok = if (known.isEmpty()) false else null) {}
+        Line()
+        val art = ui.doorArt
+        Row_(Icons.Outlined.Image, "Door picture",
+            when {
+                art == null -> "Looking in the car's BYD apps…"
+                art.found -> "Uses the car's own BYD pictures (${art.parts.size} door pictures)"
+                else -> "Lists what is open (no BYD pictures on this device)"
+            }) { Pill("Show", false) { a.testDoors() } }
+    }
+}
+
+@Composable
+private fun CarPage(ui: Ui, a: Actions) {
+    Section("This car") {
+        val info = ui.carInfo
+        Row_(Icons.Outlined.DirectionsCar, info?.model ?: "Reading the car…",
+            info?.let { "Software ${it.software} · Android ${it.android}" } ?: "") {}
+        Line()
+        val found = Ctl.entries.filter { it in ui.car.values || it in ui.car.writable }
+        Row_(Icons.Outlined.FactCheck, "Features found",
+            if (found.isEmpty()) "The car's vehicle service has not answered yet"
+            else "${found.size} found. OpenDrive shows only what the car has") {}
+        Line()
+        Row_(Icons.Outlined.Sensors, "Data",
+            when (ui.car.source) {
+                VehicleState.Source.BYD -> "Live from the car"
+                VehicleState.Source.DEMO -> "Demo values (the car's data is not available)"
+                VehicleState.Source.NONE -> "No data"
+            }) {
+            Segmented(listOf("Auto", "Car", "Demo"), ui.dataMode.ordinal) { a.dataMode(Prefs.DataMode.entries[it]) }
+        }
+    }
+    Section("Shortcuts") {
+        T("What each of the car's buttons opens. Tap one to choose another app", 14.sp, Od.Dim, lines = 2, modifier = Modifier.padding(bottom = 6.dp))
+        BydTarget.entries.forEachIndexed { i, t ->
+            if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Od.Line))
+            val opens = ui.targets[t]
+            Row(
+                Modifier.fillMaxWidth().clickable { a.pickTarget(t) }.padding(vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(bydIcon(t), null, tint = Od.Dim, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(18.dp))
+                T(t.title, 16.sp, modifier = Modifier.width(180.dp))
+                T(opens ?: "Not found. Tap to choose", 15.sp, if (opens != null) Od.Dim else Od.Amber, modifier = Modifier.weight(1f))
+                Icon(Icons.Outlined.ChevronRight, null, tint = Od.Faint)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionsPage(ui: Ui, a: Actions) {
+    val s = ui.setup
+    Section("Everything at once") {
+        Row_(Icons.Outlined.VerifiedUser, "All permissions",
+            "Every permission with a tick or a cross, and Allow everything in one tap") {
+            Pill("Open") { a.permissions() }
+        }
+    }
+    Section("Home") {
+        Row_(Icons.Outlined.Home, "Home button opens OpenDrive",
+            if (s.isHome) "OpenDrive is the car's Home" else "Tap Allow. When the car asks \"Allow USB debugging?\", tick Always allow and tap Allow",
+            ok = s.isHome) {
+            if (s.isHome) Ok() else Pill("Allow") { a.fix("home") }
+        }
+        Line()
+        Row_(Icons.Outlined.PowerSettingsNew, "Open when the car starts",
+            if (s.startAllowed) "OpenDrive replaces the car's own home when the car starts"
+            else "Needs one permission: tap Allow", ok = if (s.autostart && !s.startAllowed) false else null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (s.autostart && !s.startAllowed) { Pill("Allow") { a.fix("start") }; Spacer(Modifier.width(10.dp)) }
+                Toggle(s.autostart) { a.toggle("autostart") }
+            }
+        }
+        Line()
+        Row_(Icons.Outlined.SwapHoriz, "Keep OpenDrive in front",
+            "When the car's own home screen appears by itself, OpenDrive takes its place (BYD Home in Apps still opens it)") {
+            Toggle(s.replaceHome) { a.toggle("replace_home") }
+        }
+        Line()
+        Row_(Icons.Outlined.RadioButtonChecked, "Floating Home button",
+            if (s.overlay) "A round button over the car's apps that brings you back here. Hidden in reverse"
+            else "Needs permission to appear over other apps",
+            ok = if (s.overlay) null else false) {
+            if (s.overlay) Toggle(s.floating) { a.toggle("floating") } else Pill("Allow") { a.fix("overlay") }
+        }
+    }
+}
+
+@Composable
+private fun AboutPage(ui: Ui, a: Actions) {
+    val s = ui.setup
+    Section("Update") {
+        val u = ui.update
+        Row_(Icons.Outlined.SystemUpdate, "OpenDrive updates",
+            when (u) {
+                is Updater.State.Available -> "Version 1.0.${u.version} is ready. Tap Update: OpenDrive installs it and opens again by itself"
+                Updater.State.Checking -> "Looking for a newer version…"
+                is Updater.State.Downloading -> if (u.pct >= 0) "Downloading… ${u.pct}%" else "Downloading…"
+                Updater.State.Installing -> "Installing. OpenDrive closes and opens again by itself in a few seconds"
+                Updater.State.Opened -> "Tap the finished download in Chrome to install it"
+                is Updater.State.UpToDate -> "Version ${s.version}. You have the newest version"
+                else -> "Version ${s.version}. Tap Update: OpenDrive downloads and installs the newest version by itself"
+            },
+            ok = if (u is Updater.State.Available) false else null) {
+            Pill("Update") { a.update() }
+        }
+    }
+    Section("Start again") {
+        // two taps, so it never happens by accident
+        var armed by remember { mutableStateOf(false) }
+        LaunchedEffect(armed) { if (armed) { kotlinx.coroutines.delay(5000); armed = false } }
+        Row_(Icons.Outlined.RestartAlt, "Reset OpenDrive",
+            if (armed) "Tap again to erase everything and start OpenDrive as if it were just installed"
+            else "Erases every setting, shortcut, home tile and trip. OpenDrive then opens like the first time") {
+            Pill(if (armed) "Tap again to reset" else "Reset", armed) { if (armed) a.resetAll() else armed = true }
+        }
+    }
+    Section("About") {
+        Row_(Icons.Outlined.Info, "OpenDrive ${s.version}",
+            "Open-source launcher for BYD DiLink head units. Not made by or affiliated with BYD. " +
+                "Settings, camera, climate and phone are the car's own software.") {}
     }
 }
 
@@ -297,7 +365,7 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
 }
 
 @Composable
-private fun Line() = Box(Modifier.padding(start = 62.dp, top = 14.dp, bottom = 14.dp).fillMaxWidth().height(1.dp).background(Od.Line))
+private fun Line() = Box(Modifier.padding(start = 62.dp, top = 16.dp, bottom = 16.dp).fillMaxWidth().height(1.dp).background(if (Od.simple) Od.CardHi else Od.Line))
 
 @Composable
 private fun Row_(
@@ -335,7 +403,7 @@ private fun Ok() = Icon(Icons.Outlined.CheckCircle, null, tint = Od.Green, modif
 private fun Toggle(on: Boolean, onClick: () -> Unit) = Switch(
     checked = on, onCheckedChange = { onClick() },
     colors = SwitchDefaults.colors(
-        checkedThumbColor = Color.White, checkedTrackColor = Od.Accent, checkedBorderColor = Od.Accent,
+        checkedThumbColor = Od.OnAccent, checkedTrackColor = Od.Accent, checkedBorderColor = Od.Accent,
         uncheckedThumbColor = Od.Dim, uncheckedTrackColor = Od.CardHi, uncheckedBorderColor = Od.LineHi,
     ),
 )

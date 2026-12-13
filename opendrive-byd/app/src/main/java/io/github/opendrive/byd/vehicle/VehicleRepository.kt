@@ -13,7 +13,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** Polls the active [VehicleSource] and publishes the latest [VehicleState]. */
-class VehicleRepository(private val context: Context, private val prefs: Prefs) {
+class VehicleRepository private constructor(private val context: Context, private val prefs: Prefs) {
 
     private val _state = MutableStateFlow(VehicleState())
     val state: StateFlow<VehicleState> = _state.asStateFlow()
@@ -31,10 +31,17 @@ class VehicleRepository(private val context: Context, private val prefs: Prefs) 
         refresh()
     }
 
-    fun start(scope: CoroutineScope) {
-        job?.cancel()
+    /** Runs the polling for everyone (the screen and the background service share one reader). */
+    private val own = CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Default)
+    private var users = 0
+
+    /** Starts reading the car, once for all users; [stop] once per [start]. */
+    @Synchronized
+    fun start(@Suppress("UNUSED_PARAMETER") scope: CoroutineScope? = null) {
+        users++
+        if (job?.isActive == true) return
         // connecting to the car's services can take a while: never on the screen's thread, so the app opens at once
-        job = scope.launch(Dispatchers.Default) {
+        job = own.launch {
             if (source == null) reloadSource()
             while (isActive) {
                 refresh()
@@ -43,9 +50,10 @@ class VehicleRepository(private val context: Context, private val prefs: Prefs) 
         }
     }
 
+    @Synchronized
     fun stop() {
-        job?.cancel()
-        job = null
+        users = (users - 1).coerceAtLeast(0)
+        if (users == 0) { job?.cancel(); job = null }
     }
 
     init { TripTracker.init(context) }
@@ -159,5 +167,11 @@ class VehicleRepository(private val context: Context, private val prefs: Prefs) 
 
     companion object {
         const val POLL_MS = 500L
+        @Volatile private var shared: VehicleRepository? = null
+
+        /** The one reader of the car for the whole app. */
+        fun shared(c: Context): VehicleRepository = shared ?: synchronized(this) {
+            shared ?: VehicleRepository(c.applicationContext, Prefs(c.applicationContext)).also { shared = it }
+        }
     }
 }

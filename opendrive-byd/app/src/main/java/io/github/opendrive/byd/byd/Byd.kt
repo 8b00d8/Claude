@@ -34,6 +34,9 @@ enum class BydTarget(
     MUSIC("Music", null, listOf("music", "localmedia", "media"), listOf("music")),
     RADIO("Radio", null, listOf("radio", ".fm"), listOf("radio", "fm")),
     NAVIGATION("Maps", null, listOf("navi", "maps", "map"), listOf("navigation", "maps", "map")),
+    /** The car's own 360 / panoramic camera view (com.byd.avc on DiLink 3 and 4). Never a plain phone camera app. */
+    CAMERA("360 camera", null, listOf(".avc", ".avm", "panorama", "bydcamera", "cameramanager", "auto_camera"),
+        listOf("360", "panorama", "panoramic", "surround view", "avm")),
     ;
 }
 

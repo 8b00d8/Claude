@@ -107,11 +107,16 @@ class MainActivity : ComponentActivity(), Actions {
                 withContext(Dispatchers.Main) { refreshSetup(); applyCarBars() }
             }
         }
-        // while the app is in front, re-check permissions every second so "Allow" turns into a tick
-        // as soon as the person comes back from the car's settings
+        // while the app is in front, re-check permissions so "Allow" turns into a tick by itself:
+        // every 2 seconds on the permission and settings screens, every 15 seconds otherwise,
+        // and always away from the screen's thread so nothing stutters
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                while (true) { refreshSetup(); delay(1000) }
+                while (true) {
+                    val next = withContext(Dispatchers.Default) { runCatching { computeSetup() }.getOrNull() }
+                    if (next != null) setup = next
+                    delay(if (showSetup || page == Page.LAUNCHER) 2_000 else 15_000)
+                }
             }
         }
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.RESUMED) { watchIdle() } }
@@ -123,12 +128,13 @@ class MainActivity : ComponentActivity(), Actions {
             SideEffect {
                 Od.light = light
                 Od.simple = setup.style == 1
+                Od.backdrop = setup.backdrop
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = light
                     isAppearanceLightNavigationBars = light
                 }
             }
-            val car by vm.vehicle.state.collectAsStateWithLifecycle()
+            val car by vm.car.collectAsStateWithLifecycle()
             val media by vm.media.state.collectAsStateWithLifecycle()
             val apps by vm.apps.apps.collectAsStateWithLifecycle()
             val pinned by vm.apps.pinned.collectAsStateWithLifecycle()
@@ -136,6 +142,7 @@ class MainActivity : ComponentActivity(), Actions {
             val banner by NoticeHub.banner.collectAsStateWithLifecycle()
             val phone by vm.phoneName.collectAsStateWithLifecycle()
             val doorArt by vm.doorArt.collectAsStateWithLifecycle()
+            val net by vm.net.collectAsStateWithLifecycle()
             val byKey = remember(apps) { apps.associateBy { it.key } }
             val dock = remember(byKey, pinned) { pinned.mapNotNull { Pin.of(it, byKey) } }
             val tiles = remember(byKey, tileKeys) { tileKeys.map { Pin.of(it, byKey) } }
@@ -144,7 +151,7 @@ class MainActivity : ComponentActivity(), Actions {
 
             // a new opening brings the alert up; once everything is shut it shows "All closed" briefly and goes
             LaunchedEffect(openNow) {
-                val allowed = trial != null || (setup.doorAlert && car.parked && car.gear != "R")
+                val allowed = trial != null || ((setup.doorMode == 1 || (setup.doorMode == 2 && setup.cameraApp == null)) && car.parked && car.gear != "R")
                 if (openNow.isNotEmpty() && allowed && !(dismissedAt?.containsAll(openNow) ?: false)) doorsShown = true
                 if (openNow.isEmpty()) {
                     dismissedAt = null
@@ -166,7 +173,7 @@ class MainActivity : ComponentActivity(), Actions {
                         car = car, media = media, apps = apps, dock = dock, tiles = tiles, pinned = pinned, notices = notices,
                         phone = phone, doorArt = doorArt, doors = if (doorsShown) doors else null,
                         setup = setup, targets = targets, dataMode = vm.prefs.dataMode, update = update, showSetup = showSetup, carInfo = carInfo,
-                        board = board, editing = editing, saver = saver,
+                        board = board, editing = editing, saver = saver, net = net,
                     ),
                     banner, this@MainActivity,
                 )
@@ -183,7 +190,7 @@ class MainActivity : ComponentActivity(), Actions {
                         onDismiss = { picking = null },
                     )
                     Picking.Dock -> PinPicker(
-                        "Pin to the side bar", "One of the car's windows, or any app", apps, noneLabel = null,
+                        "Pin to the dock", "One of the car's windows, or any app", apps, noneLabel = null,
                         onPick = { key -> if (key != null && key !in pinned) pinKey(key); picking = null },
                         onDismiss = { picking = null },
                     )
@@ -219,9 +226,23 @@ class MainActivity : ComponentActivity(), Actions {
             PAGE_APPS -> page = Page.APPS
             PAGE_LAUNCHER -> page = Page.LAUNCHER
             "permissions" -> permissions()
-            PAGE_CLIMATE -> page = Page.CLIMATE
+            PAGE_CLIMATE -> byd(BydTarget.CLIMATE)
             PAGE_DOORS -> { dismissedAt = null }
             PAGE_DOOR_TEST -> testDoors()
+        }
+        // the automatic test: which app stands in for the car's 360 camera, and the door setting
+        i?.getStringExtra("camera_pkg")?.let { pkg ->
+            packageManager.getLaunchIntentForPackage(pkg)?.component?.let { vm.prefs.setTarget(BydTarget.CAMERA.name, it.flattenToString()); refreshTargets() }
+        }
+        i?.getIntExtra("door_mode", -1)?.takeIf { it in 0..2 }?.let { vm.prefs.doorMode = it; refreshSetup() }
+        if (i?.getBooleanExtra("door_camera_test", false) == true) HubService.testDoorCamera(this)
+        i?.getIntExtra("settings_cat", -1)?.takeIf { it >= 0 }?.let { io.github.opendrive.byd.ui.SettingsNav.cat = it; page = Page.LAUNCHER }
+        // the automatic test: another app's widget, added the way the Add button does
+        if (i?.getBooleanExtra("add_widget", false) == true) {
+            val all = io.github.opendrive.byd.ui.Widgets.providers(this)
+            val info = all.firstOrNull { "clock" in it.provider.className.lowercase() } ?: all.firstOrNull()
+            android.util.Log.i("OpenDriveWidget", "adding ${info?.provider} of ${all.size} widgets")
+            info?.let { addWidget(it) }
         }
         // the automatic test runs the Choose path this way
         if (i?.getBooleanExtra("link", false) == true) linkCar()
@@ -316,10 +337,12 @@ class MainActivity : ComponentActivity(), Actions {
         super.onPause()
     }
 
-    private fun refreshSetup() {
+    private fun refreshSetup() { setup = computeSetup() }
+
+    private fun computeSetup(): Setup {
         val p = vm.prefs
         val home = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
-        setup = Setup(
+        return Setup(
             isHome = home?.activityInfo?.packageName == packageName,
             linked = p.carLinked,
             widgets = widgetsOk,
@@ -331,7 +354,14 @@ class MainActivity : ComponentActivity(), Actions {
             replaceHome = p.replaceHome,
             autostart = p.autostart,
             floating = p.floatingButton,
-            doorAlert = p.doorAlert,
+            doorAlert = p.doorMode != 0,
+            doorMode = p.doorMode,
+            dockSize = p.dockSize,
+            clock24 = p.clock24,
+            greeting = p.greeting,
+            backdrop = p.backdrop,
+            dockLabels = p.dockLabels,
+            cameraApp = targets[BydTarget.CAMERA],
             showMedia = p.showMedia,
             showMessages = p.showMessages,
             accent = p.accent,
@@ -351,6 +381,7 @@ class MainActivity : ComponentActivity(), Actions {
     private fun refreshTargets() {
         lifecycleScope.launch {
             targets = withContext(Dispatchers.IO) { BydTarget.entries.associateWith { Byd.describe(this@MainActivity, it) } }
+            refreshSetup()
         }
     }
 
@@ -386,7 +417,15 @@ class MainActivity : ComponentActivity(), Actions {
             "replace_home" -> p.replaceHome = !p.replaceHome
             "autostart" -> p.autostart = !p.autostart
             "floating" -> { p.floatingButton = !p.floatingButton; HubService.sync(this) }
-            "door_alert" -> p.doorAlert = !p.doorAlert
+            "door_alert" -> p.doorMode = if (p.doorMode == 0) 2 else 0
+            "door_0", "door_1", "door_2" -> p.doorMode = what.last().digitToInt()
+            "dock_0", "dock_1", "dock_2" -> p.dockSize = what.last().digitToInt()
+            "dock_labels" -> p.dockLabels = !p.dockLabels
+            "clock24" -> p.clock24 = !p.clock24
+            "greeting" -> p.greeting = !p.greeting
+            "backdrop_0", "backdrop_1", "backdrop_2" -> p.backdrop = what.last().digitToInt()
+            "stock_home" -> { openStockHome(); return }
+            "door_camera_test" -> { HubService.testDoorCamera(this); return }
             "show_media" -> p.showMedia = !p.showMedia
             "show_messages" -> p.showMessages = !p.showMessages
             "show_climate" -> p.showClimate = !p.showClimate
@@ -400,6 +439,25 @@ class MainActivity : ComponentActivity(), Actions {
             "reset_tiles" -> { tileKeys = Prefs.DEFAULT_TILES; p.homeTiles = Prefs.DEFAULT_TILES; toast("Home tiles reset") }
         }
         refreshSetup()
+    }
+
+    /** The car's own BYD home screen, found among the home apps on this car (not OpenDrive). */
+    private fun stockHome(): android.content.ComponentName? {
+        val homes = packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_ALL)
+            .map { it.activityInfo }
+            .filter { it.packageName != packageName && it.packageName != HOME_ADDON && it.packageName != "com.android.settings" }
+        val pick = homes.firstOrNull { "byd" in it.packageName.lowercase() } ?: homes.firstOrNull { "launcher" in it.packageName.lowercase() } ?: homes.firstOrNull()
+        return pick?.let { android.content.ComponentName(it.packageName, it.name) }
+    }
+
+    /** "BYD Home": the car's own home screen, left up until the Home button brings OpenDrive back. */
+    private fun openStockHome() {
+        val c = stockHome() ?: run { toast("The car's own home screen was not found"); return }
+        HubService.visitStock()
+        val ok = runCatching {
+            startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setComponent(c).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.isSuccess
+        if (ok) toast("The car's own home. Press the Home button to come back to OpenDrive") else toast("The car did not open its own home screen")
     }
 
     /** Opens the first of [tries] the car has; returns the one that opened, or null. */
@@ -606,13 +664,13 @@ class MainActivity : ComponentActivity(), Actions {
 
     override fun removeFromDock(key: String) {
         if (key in vm.apps.pinned.value) vm.apps.togglePin(key)
-        toast("Removed from the side bar")
+        toast("Removed from the dock")
     }
 
     override fun pinKey(key: String) {
         val now = vm.apps.togglePin(key)
         val name = Pin.of(key, vm.apps.apps.value.associateBy { it.key })?.title ?: "It"
-        toast(if (now) "$name pinned to the side bar" else "$name removed from the side bar")
+        toast(if (now) "$name pinned to the dock" else "$name removed from the dock")
     }
 
     override fun setAccent(index: Int) {
@@ -783,6 +841,7 @@ class MainActivity : ComponentActivity(), Actions {
 
     private fun placeWidget(id: Int, info: android.appwidget.AppWidgetProviderInfo) {
         pendingWidget = null
+        android.util.Log.i("OpenDriveWidget", "placed ${info.provider.flattenToShortString()} as widget $id")
         boardPlace("widget:$id", io.github.opendrive.byd.ui.Widgets.cells(this, info))
     }
 

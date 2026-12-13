@@ -358,6 +358,7 @@ internal fun detail(p: Pin, ui: Ui): String {
         BydTarget.MUSIC -> ui.media.title ?: "The car's music"
         BydTarget.RADIO -> "FM & AM"
         BydTarget.NAVIGATION -> "Navigation"
+        BydTarget.CAMERA -> "Around the car"
     }
 }
 

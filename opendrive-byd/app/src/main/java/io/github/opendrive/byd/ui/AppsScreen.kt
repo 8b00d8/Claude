@@ -37,15 +37,20 @@ fun AppsScreen(ui: Ui, a: Actions) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 150.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 132.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 BigEntry(
-                    Icons.Outlined.Settings, "Settings",
-                    "The car's BYD settings: Wi-Fi, Bluetooth, display, sound and more",
-                    Modifier.weight(1f),
+                    Icons.Outlined.Settings, "BYD Settings",
+                    "The car's own settings: Wi-Fi, Bluetooth, display, sound",
+                    Modifier.weight(1f), onLong = { a.pinKey("byd:SETTINGS") },
                 ) { a.byd(BydTarget.SETTINGS) }
                 BigEntry(
-                    Icons.Outlined.Tune, "Launcher settings",
-                    "Home screen, Home button, door alert and shortcuts",
+                    Icons.Outlined.DirectionsCar, "BYD Home",
+                    "The car's original home screen. The Home button brings you back",
+                    Modifier.weight(1f),
+                ) { a.toggle("stock_home") }
+                BigEntry(
+                    Icons.Outlined.Tune, "OpenDrive settings",
+                    "Look, dock, doors, permissions and updates",
                     Modifier.weight(1f),
                 ) { a.go(Page.LAUNCHER) }
             }
@@ -54,7 +59,7 @@ fun AppsScreen(ui: Ui, a: Actions) {
         items(
             listOf(
                 BydTarget.PHONE, BydTarget.CLIMATE, BydTarget.ENERGY,
-                BydTarget.VEHICLE, BydTarget.MUSIC, BydTarget.RADIO, BydTarget.NAVIGATION,
+                BydTarget.VEHICLE, BydTarget.CAMERA, BydTarget.MUSIC, BydTarget.RADIO, BydTarget.NAVIGATION,
             ).filter { ui.targets.isEmpty() || ui.targets[it] != null }, // only what this car has
         ) { t ->
             val shape = RoundedCornerShape(22.dp)
@@ -73,7 +78,7 @@ fun AppsScreen(ui: Ui, a: Actions) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.padding(top = 22.dp, bottom = 6.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Caption("All apps", Modifier.padding(end = 16.dp))
-                T("Press and hold anything to pin it to the side bar", 13.sp, Od.Faint, modifier = Modifier.weight(1f), lines = 2)
+                T("Press and hold anything to pin it to the dock", 13.sp, Od.Faint, modifier = Modifier.weight(1f), lines = 2)
             }
         }
         items(ui.apps, key = { it.key }) { app ->
@@ -98,16 +103,20 @@ fun AppsScreen(ui: Ui, a: Actions) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BigEntry(icon: ImageVector, title: String, sub: String, modifier: Modifier, onClick: () -> Unit) {
-    Panel(modifier.fillMaxHeight(), onClick = onClick, pad = 26.dp) {
+private fun BigEntry(icon: ImageVector, title: String, sub: String, modifier: Modifier, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
+    Panel(
+        modifier.fillMaxHeight().then(if (onLong != null) Modifier.clip(Od.Shape).combinedClickable(onClick = onClick, onLongClick = onLong) else Modifier),
+        onClick = if (onLong != null) null else onClick, pad = 22.dp,
+    ) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(Od.AccentSoft), contentAlignment = Alignment.Center) {
                 Icon(icon, null, tint = Od.Accent, modifier = Modifier.size(32.dp))
             }
             Spacer(Modifier.width(22.dp))
             Column(Modifier.weight(1f)) {
-                T(title, 24.sp, weight = FontWeight.Medium)
+                T(title, 21.sp, weight = FontWeight.Medium)
                 Spacer(Modifier.height(4.dp))
                 T(sub, 15.sp, Od.Dim, lines = 2)
             }

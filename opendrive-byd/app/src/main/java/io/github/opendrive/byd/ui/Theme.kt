@@ -33,12 +33,16 @@ object Od {
     var light by mutableStateOf(false)
     /** The Simple style: flat plain colours, no shading, no outlines, smaller corners. */
     var simple by mutableStateOf(false)
+    /** Background: 0 soft gradient, 1 plain, 2 pure black at night / pure white by day. */
+    var backdrop by mutableStateOf(0)
     private fun pick(day: Long, night: Long) = Color(if (light) day else night)
 
     val Bg0: Color get() = if (simple) pick(0xFFFFFFFF, 0xFF000000) else pick(0xFFE6EAF0, 0xFF07090C)
     val Bg1: Color get() = if (simple) pick(0xFFFFFFFF, 0xFF000000) else pick(0xFFF2F4F7, 0xFF0E1218)
     val Card: Color get() = if (simple) pick(0xFFF3F3F3, 0xFF141414) else pick(0xFFFFFFFF, 0xFF12161C)
     val CardHi: Color get() = if (simple) pick(0xFFE9E9E9, 0xFF1E1E1E) else pick(0xFFEDF0F4, 0xFF181D25)
+    /** The dock along the bottom: a shade apart from the screen, like a taskbar. */
+    val DockBg: Color get() = if (backdrop == 2) pick(0xFFF4F4F4, 0xFF0B0B0B) else if (simple) pick(0xFFF3F3F3, 0xFF101010) else pick(0xFFF7F8FA, 0xFF05070A)
     val Line: Color get() = if (simple) Color.Transparent else pick(0x1A0E1218, 0x14FFFFFF)
     val LineHi: Color get() = pick(0x2E0E1218, 0x24FFFFFF)
     val Text: Color get() = pick(0xFF0E1218, 0xFFF3F5F8)
@@ -71,7 +75,8 @@ object Od {
     val Radius: Dp get() = if (simple) 16.dp else 28.dp
     val Shape get() = RoundedCornerShape(Radius)
 
-    val background: Brush get() = if (simple) androidx.compose.ui.graphics.SolidColor(Bg0) else Brush.radialGradient(
+    val background: Brush get() = if (backdrop == 2) androidx.compose.ui.graphics.SolidColor(pick(0xFFFFFFFF, 0xFF000000))
+    else if (simple || backdrop == 1) androidx.compose.ui.graphics.SolidColor(Bg0) else Brush.radialGradient(
         if (light) listOf(Color(0xFFFFFFFF), Color(0xFFF2F4F7), Color(0xFFE3E7ED))
         else listOf(Color(0xFF141B26), Color(0xFF0E1218), Color(0xFF07090C)),
         center = androidx.compose.ui.geometry.Offset(900f, -200f), radius = 2200f,

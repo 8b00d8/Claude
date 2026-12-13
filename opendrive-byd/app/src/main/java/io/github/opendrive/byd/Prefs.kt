@@ -53,8 +53,8 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putInt("ui_size", v).apply()
 
     var showClimate: Boolean
-        get() = sp.getBoolean("show_climate", true)
-        set(v) = sp.edit().putBoolean("show_climate", v).apply()
+        get() = sp.getBoolean("show_climate2", false)
+        set(v) = sp.edit().putBoolean("show_climate2", v).apply()
 
     var floatX: Int
         get() = sp.getInt("float_x", 24)
@@ -119,6 +119,36 @@ class Prefs(context: Context) {
     var saverMin: Int
         get() = sp.getInt("saver_min", 2)
         set(v) = sp.edit().putInt("saver_min", v).apply()
+
+    /** When a door opens while parked: 0 nothing, 1 OpenDrive's door picture, 2 the car's own 360 camera. */
+    var doorMode: Int
+        get() = sp.getInt("door_mode", if (sp.getBoolean("door_alert", true)) 2 else 0)
+        set(v) = sp.edit().putInt("door_mode", v).putBoolean("door_alert", v != 0).apply()
+
+    /** Size of the app icons in the dock: 0 small, 1 medium, 2 large. */
+    var dockSize: Int
+        get() = sp.getInt("dock_size", 1)
+        set(v) = sp.edit().putInt("dock_size", v).apply()
+
+    /** 24-hour clock (true) or 12-hour. */
+    var clock24: Boolean
+        get() = sp.getBoolean("clock24", true)
+        set(v) = sp.edit().putBoolean("clock24", v).apply()
+
+    /** The greeting and date at the top of the home screen. */
+    var greeting: Boolean
+        get() = sp.getBoolean("greeting", true)
+        set(v) = sp.edit().putBoolean("greeting", v).apply()
+
+    /** Background: 0 soft gradient, 1 plain, 2 pure black (night) / white (day). */
+    var backdrop: Int
+        get() = sp.getInt("backdrop", 0)
+        set(v) = sp.edit().putInt("backdrop", v).apply()
+
+    /** Names under the dock icons. */
+    var dockLabels: Boolean
+        get() = sp.getBoolean("dock_labels", false)
+        set(v) = sp.edit().putBoolean("dock_labels", v).apply()
 
     companion object {
         /** Eight tiles show with both cards on; twelve when the cards are hidden. */

@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Bluetooth
 import androidx.compose.material.icons.outlined.Home
@@ -52,7 +52,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-enum class Page { HOME, APPS, LAUNCHER, CLIMATE }
+enum class Page { HOME, APPS, LAUNCHER }
 
 /** What the screens can ask the activity to do. */
 interface Actions {
@@ -127,6 +127,7 @@ data class Ui(
     val editing: Boolean = false,
     /** The screensaver is up. */
     val saver: Boolean = false,
+    val net: Net = Net(),
 )
 
 data class Setup(
@@ -162,7 +163,19 @@ data class Setup(
     val startAllowed: Boolean = false,
     val saverMin: Int = 2,
     val version: String = "",
+    /** 0 nothing, 1 OpenDrive's door picture, 2 the car's 360 camera. */
+    val doorMode: Int = 2,
+    val dockSize: Int = 1,
+    val dockLabels: Boolean = false,
+    val clock24: Boolean = true,
+    val greeting: Boolean = true,
+    val backdrop: Int = 0,
+    /** The car's 360 camera app found on this car, or null. */
+    val cameraApp: String? = null,
 )
+
+/** Wi-Fi (null off, 0 not connected, 1-4 bars) and the mobile signal (null no SIM, 0-4 bars). */
+data class Net(val wifi: Int? = null, val cell: Int? = null)
 
 @Composable
 fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
@@ -179,16 +192,13 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
                         Page.HOME -> HomeScreen(ui, a)
                         Page.APPS -> AppsScreen(ui, a)
                         Page.LAUNCHER -> LauncherSettings(ui, a)
-                        Page.CLIMATE -> ClimateScreen(ui, a)
                     }
                 }
-                // the climate bar lives on the home screen; tapping it opens the full climate screen
-                if (ui.setup.showClimate && page == Page.HOME) ClimateBar(ui, a, Modifier.padding(top = if (short) 10.dp else 16.dp), if (short) 68.dp else 84.dp)
             }
         }
         if (ui.setup.menuBottom) Column(Modifier.fillMaxSize()) {
             content(Modifier.weight(1f).fillMaxWidth().padding(start = 28.dp, end = 28.dp, bottom = if (short) 10.dp else 16.dp))
-            MenuBar(page, ui.dock, a, if (short) 72.dp else 88.dp)
+            Dock(page, ui, a, short)
         } else Row(Modifier.fillMaxSize()) {
             Rail(page, ui.dock, a)
             content(Modifier.weight(1f).fillMaxHeight().padding(start = 8.dp, end = 28.dp, bottom = if (short) 12.dp else 24.dp))
@@ -207,17 +217,13 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
 @Composable
 private fun Rail(page: Page, dock: List<Pin>, a: Actions) {
     Column(
-        Modifier.width(104.dp).fillMaxHeight().padding(vertical = 16.dp),
+        Modifier.width(104.dp).fillMaxHeight().background(Od.DockBg).padding(vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(Od.AccentSoft), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(14.dp).clip(CircleShape).background(Od.Accent))
-        }
-        Spacer(Modifier.height(12.dp))
         RailItem(Icons.Outlined.Home, "Home", page == Page.HOME) { a.go(Page.HOME) }
         RailItem(Icons.Outlined.Apps, "Apps", page == Page.APPS) { a.go(Page.APPS) }
         Box(Modifier.padding(vertical = 8.dp).width(36.dp).height(1.dp).background(Od.Line))
-        // pins sit at the bottom, right above Settings; long-press the empty space to pin something
+        // pins sit at the bottom, right above the settings button; long-press the empty space to pin something
         Box(
             Modifier.weight(1f).fillMaxWidth()
                 .pointerInput(Unit) { detectTapGestures(onLongPress = { a.addToDock() }) },
@@ -228,56 +234,117 @@ private fun Rail(page: Page, dock: List<Pin>, a: Actions) {
             ) {
                 dock.forEach { p ->
                     Box(
-                        Modifier.padding(vertical = 3.dp).size(54.dp).clip(RoundedCornerShape(16.dp))
+                        Modifier.padding(vertical = 4.dp).size(60.dp).clip(CircleShape)
                             .combinedClickable(onClick = { a.open(p) }, onLongClick = { a.removeFromDock(p.key) }),
                         contentAlignment = Alignment.Center,
-                    ) { PinIcon(p, 44.dp) }
+                    ) { PinIcon(p, 52.dp) }
                 }
             }
         }
         Spacer(Modifier.height(4.dp))
-        RailItem(Icons.Outlined.Settings, "Settings", false) { a.byd(BydTarget.SETTINGS) }
-        RailItem(Icons.Outlined.Tune, "Launcher settings", page == Page.LAUNCHER) { a.go(Page.LAUNCHER) }
+        RailItem(Icons.Outlined.Tune, "OpenDrive settings", page == Page.LAUNCHER) { a.go(Page.LAUNCHER) }
     }
 }
 
 /**
- * The menu bar along the bottom edge, where the car's own bar was: Home and Apps on the left,
- * your pins on the right right beside Settings. Press and hold an empty part to pin something.
+ * The dock along the bottom edge, where the car's own bar was. In the middle: the app drawer and your
+ * pinned apps, as large round icons. On the left: Home and the driver's temperature; on the right:
+ * the passenger's temperature and OpenDrive's settings. Tapping a temperature opens the car's own
+ * climate control. Press and hold an empty part to pin something; press and hold a pin to remove it.
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun MenuBar(page: Page, dock: List<Pin>, a: Actions, height: Dp) {
+private fun Dock(page: Page, ui: Ui, a: Actions, short: Boolean) {
+    val icon = when (ui.setup.dockSize) { 0 -> 50.dp; 2 -> 68.dp; else -> 60.dp } * (if (short) .86f else 1f)
+    val labels = ui.setup.dockLabels
+    val height = icon + (if (labels) 46.dp else 32.dp)
     Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Od.Line))
         Row(
-            Modifier.fillMaxWidth().height(height).background(Od.Card).padding(horizontal = 20.dp),
+            Modifier.fillMaxWidth().height(height).background(Od.DockBg).padding(horizontal = 20.dp)
+                .pointerInput(Unit) { detectTapGestures(onLongPress = { a.addToDock() }) },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            RailItem(Icons.Outlined.Home, "Home", page == Page.HOME) { a.go(Page.HOME) }
-            Spacer(Modifier.width(8.dp))
-            RailItem(Icons.Outlined.Apps, "Apps", page == Page.APPS) { a.go(Page.APPS) }
-            Box(
-                Modifier.weight(1f).fillMaxHeight()
-                    .pointerInput(Unit) { detectTapGestures(onLongPress = { a.addToDock() }) },
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                DockButton(Icons.Outlined.Home, "Home", page == Page.HOME, icon) { a.go(Page.HOME) }
+                Spacer(Modifier.width(14.dp))
+                DockTemp(ui, driver = true, a)
+            }
+            Row(
+                Modifier.widthIn(max = 980.dp).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(if (icon > 62.dp) 14.dp else 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    Modifier.align(Alignment.CenterEnd).horizontalScroll(rememberScrollState()),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    dock.forEach { p ->
+                DockButton(Icons.Outlined.Apps, "Apps", page == Page.APPS, icon) { a.go(if (page == Page.APPS) Page.HOME else Page.APPS) }
+                ui.dock.forEach { p ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(
-                            Modifier.padding(horizontal = 5.dp).size(58.dp).clip(RoundedCornerShape(16.dp))
+                            Modifier.size(icon).clip(CircleShape)
                                 .combinedClickable(onClick = { a.open(p) }, onLongClick = { a.removeFromDock(p.key) }),
                             contentAlignment = Alignment.Center,
-                        ) { PinIcon(p, 46.dp) }
+                        ) { PinIcon(p, icon) }
+                        if (labels) T(p.title, 12.sp, Od.Dim, modifier = Modifier.widthIn(max = icon + 16.dp).padding(top = 4.dp))
                     }
                 }
             }
-            Spacer(Modifier.width(8.dp))
-            RailItem(Icons.Outlined.Settings, "Settings", false) { a.byd(BydTarget.SETTINGS) }
-            Spacer(Modifier.width(8.dp))
-            RailItem(Icons.Outlined.Tune, "Launcher settings", page == Page.LAUNCHER) { a.go(Page.LAUNCHER) }
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                DockTemp(ui, driver = false, a)
+                Spacer(Modifier.width(14.dp))
+                DockButton(Icons.Outlined.Tune, "OpenDrive settings", page == Page.LAUNCHER, icon) { a.go(Page.LAUNCHER) }
+            }
+        }
+    }
+}
+
+/** A round dock button with a small accent dot under it while its page is showing. */
+@Composable
+private fun DockButton(icon: ImageVector, label: String, selected: Boolean, size: Dp, onClick: () -> Unit) {
+    Box(Modifier.size(size + 8.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(size).clip(CircleShape)
+                .background(if (selected) Od.AccentSoft else Od.CardHi)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, label, tint = if (selected) Od.Accent else Od.Text, modifier = Modifier.size(size * .46f))
+        }
+        if (selected) Box(Modifier.align(Alignment.BottomCenter).size(width = 14.dp, height = 3.dp).clip(CircleShape).background(Od.Accent))
+    }
+}
+
+/**
+ * A seat's temperature in the dock: small arrows change it by half a degree, tapping the number
+ * opens the car's own climate control. Without readings from the car: one button for the car's climate.
+ */
+@Composable
+private fun DockTemp(ui: Ui, driver: Boolean, a: Actions) {
+    val c = ui.car.climate
+    val t = if (driver) c.driverTempC else c.passengerTempC
+    if (t == null) {
+        if (driver) Row(
+            Modifier.clip(CircleShape).background(Od.CardHi).clickable { a.climate("open") }.padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.AcUnit, "Climate", tint = Od.Text, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(10.dp))
+            T("Climate", 16.sp, weight = FontWeight.Medium)
+        }
+        return
+    }
+    val who = if (driver) "d" else "p"
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).clip(CircleShape).clickable { a.climate("temp_$who-") }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.ChevronLeft, "Cooler", tint = Od.Dim, modifier = Modifier.size(26.dp))
+        }
+        Column(
+            Modifier.clip(RoundedCornerShape(14.dp)).clickable { a.climate("open") }.padding(horizontal = 6.dp, vertical = 2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            T("%.1f°".format(t), 24.sp, if (c.on == false) Od.Dim else Od.Text, FontWeight.Light)
+            T(if (c.on == false) "OFF" else if (driver) "DRIVER" else "PASSENGER", 9.sp, Od.Faint, FontWeight.SemiBold, spacing = 1.2.sp)
+        }
+        Box(Modifier.size(40.dp).clip(CircleShape).clickable { a.climate("temp_$who+") }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.ChevronRight, "Warmer", tint = Od.Dim, modifier = Modifier.size(26.dp))
         }
     }
 }
@@ -301,25 +368,48 @@ fun rememberNow(): Date {
     return now
 }
 
+/** The clock as the driver chose it: 24-hour or 12-hour. */
+fun clockText(now: Date, h24: Boolean): String = SimpleDateFormat(if (h24) "HH:mm" else "h:mm", Locale.ENGLISH).format(now)
+
 @Composable
 private fun TopBar(page: Page, ui: Ui, height: Dp = 84.dp) {
     val now = rememberNow()
     val hour = remember(now) { java.util.Calendar.getInstance().apply { time = now }.get(java.util.Calendar.HOUR_OF_DAY) }
     val title = when (page) {
-        Page.HOME -> when (hour) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; else -> "Good evening" }
+        Page.HOME -> if (!ui.setup.greeting) "" else when (hour) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; else -> "Good evening" }
         Page.APPS -> "Apps"
-        Page.LAUNCHER -> "Launcher settings"
-        Page.CLIMATE -> "Climate"
+        Page.LAUNCHER -> "OpenDrive settings"
     }
     val short = height < 80.dp
     Row(Modifier.fillMaxWidth().height(height), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            T(title, if (short) 26.sp else 30.sp, weight = FontWeight.Medium)
-            T(SimpleDateFormat("EEEE d MMMM", Locale.ENGLISH).format(now), 15.sp, Od.Dim)
+            if (title.isNotEmpty()) T(title, if (short) 26.sp else 30.sp, weight = FontWeight.Medium)
+            if (page == Page.HOME) T(SimpleDateFormat("EEEE d MMMM", Locale.ENGLISH).format(now), 15.sp, Od.Dim)
         }
-        ui.phone?.let { Chip(Icons.Outlined.Bluetooth, it) ; Spacer(Modifier.width(12.dp)) }
-        ui.car.outsideTempC?.let { Chip(Icons.Outlined.Thermostat, "%.0f°".format(it)); Spacer(Modifier.width(20.dp)) }
-        T(SimpleDateFormat("HH:mm", Locale.ENGLISH).format(now), if (short) 36.sp else 44.sp, weight = FontWeight.Light)
+        StatusIcons(ui)
+        ui.car.outsideTempC?.let { Spacer(Modifier.width(14.dp)); Chip(Icons.Outlined.Thermostat, "%.0f°".format(it)) }
+        Spacer(Modifier.width(20.dp))
+        T(clockText(now, ui.setup.clock24), if (short) 36.sp else 44.sp, weight = FontWeight.Light)
+    }
+}
+
+/** Phone, Wi-Fi and mobile signal: what the car's own top bar showed before it was hidden. */
+@Composable
+private fun StatusIcons(ui: Ui) {
+    val net = ui.net
+    Row(
+        Modifier.clip(CircleShape).background(Od.Card).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        ui.phone?.let {
+            Icon(Icons.Outlined.Bluetooth, null, tint = Od.Text, modifier = Modifier.size(20.dp))
+            T(it, 15.sp, modifier = Modifier.widthIn(max = 180.dp))
+        }
+        val wifi = when (net.wifi) { null -> Icons.Outlined.WifiOff; 0 -> Icons.Outlined.SignalWifi0Bar; else -> Icons.Outlined.SignalWifi4Bar }
+        val wifiTint = when (net.wifi) { null, 0 -> Od.Faint; 1, 2 -> Od.Dim; else -> Od.Text }
+        Icon(wifi, "Wi-Fi", tint = wifiTint, modifier = Modifier.size(22.dp))
+        net.cell?.let { SignalBars(it) }
     }
 }
 
@@ -365,4 +455,13 @@ private fun Banner(n: Notice?, modifier: Modifier) {
 fun Ui.available(p: Pin?): Boolean = when (p) {
     is Pin.Car -> targets.isEmpty() || targets[p.t] != null
     else -> true
+}
+
+/** Four rising bars, [level] of them filled: the mobile signal. */
+@Composable
+private fun SignalBars(level: Int) {
+    val on = Od.Text; val off = Od.Faint.copy(alpha = .45f)
+    Row(Modifier.height(20.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
+        for (i in 1..4) Box(Modifier.width(4.dp).height((5 * i).dp).clip(RoundedCornerShape(1.dp)).background(if (i <= level) on else off))
+    }
 }

@@ -149,7 +149,7 @@ class HubService : Service() {
 
     private fun guardHome() {
         val fg = foreground() ?: return
-        if (!prefs.replaceHome || appVisible || reversing || fg !in otherHomes) return
+        if (!prefs.replaceHome || appVisible || reversing || visitingStock || fg !in otherHomes) return
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastBounce < 4_000) return
         lastBounce = now
@@ -179,7 +179,7 @@ class HubService : Service() {
     /** Follows the gear and the doors of the real car (never the demo data). */
     private fun watchCar() {
         if (watch != null) return
-        val repo = vehicle ?: VehicleRepository(this, prefs).also { vehicle = it }
+        val repo = vehicle ?: VehicleRepository.shared(this).also { vehicle = it }
         repo.start(scope)
         watch = scope.launch {
             var lastOpen = emptySet<Ctl>()
@@ -187,12 +187,79 @@ class HubService : Service() {
                 if (st.source != VehicleState.Source.BYD) return@collect
                 val r = st.gear == "R"
                 if (r != reversing) { reversing = r; main.post { updateButton() } }
+                if (r) cameraByUs = false // reversing: the camera is the car's own now, never closed by OpenDrive
                 val open = Ctl.openings.filter { (st[it] ?: 0) > 0 }.toSet()
-                if (prefs.doorAlert && !r && st.parked && !appVisible && (open - lastOpen).isNotEmpty() &&
-                    Settings.canDrawOverlays(this@HubService)
-                ) main.post { MainActivity.open(this@HubService, MainActivity.PAGE_DOORS) }
+                doors(open, lastOpen, parked = st.parked && !r)
                 lastOpen = open
             }
+        }
+    }
+
+    // ---- a door opens while parked: the car's own 360 camera view (it draws the open doors),
+    // closed again a few seconds after everything is shut. Never while driving or reversing.
+
+    @Volatile private var cameraByUs = false
+    private var closeJob: Job? = null
+    private var cameraCache: Pair<Long, Intent?>? = null
+
+    /** What opens the car's 360 camera: the driver's choice or the car's camera app; cached for a minute. */
+    private fun cameraIntent(): Intent? {
+        val now = android.os.SystemClock.elapsedRealtime()
+        cameraCache?.let { (at, i) -> if (now - at < 60_000) return i?.let { Intent(it) } }
+        val i = runCatching { io.github.opendrive.byd.byd.Byd.intentFor(this, io.github.opendrive.byd.byd.BydTarget.CAMERA, prefs) }.getOrNull()
+        cameraCache = now to i
+        return i?.let { Intent(it) }
+    }
+
+    private val avcInstalled by lazy { runCatching { packageManager.getPackageInfo(AVC, 0) }.isSuccess }
+
+    private fun doors(open: Set<Ctl>, before: Set<Ctl>, parked: Boolean) {
+        val mode = prefs.doorMode
+        if ((open - before).isNotEmpty() && parked && mode != 0) {
+            val camera = mode == 2 && (cameraIntent() != null || avcInstalled)
+            if (camera) openCamera()
+            // no camera on this car (or the picture chosen): OpenDrive's own door picture
+            else if (!appVisible && Settings.canDrawOverlays(this)) main.post { MainActivity.open(this, MainActivity.PAGE_DOORS) }
+        }
+        if (open.isNotEmpty()) closeJob?.cancel()
+        else if (before.isNotEmpty() && cameraByUs) closeCameraSoon()
+    }
+
+    private fun openCamera() {
+        closeJob?.cancel()
+        if (cameraByUs) return // already up
+        cameraByUs = true
+        val i = cameraIntent()
+        val started = i != null && runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
+        android.util.Log.i("OpenDriveCar", "door opened: camera ${i?.component?.flattenToShortString()} started=$started")
+        // the car's camera app refuses other apps: the car's own connection opens it as the system would
+        if (!started && prefs.carLinked) scope.launch(Dispatchers.IO) {
+            val pkg = i?.component?.packageName ?: i?.`package` ?: AVC
+            val r = io.github.opendrive.byd.car.CarShell.run(this@HubService,
+                listOf("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p $pkg 2>&1"), allowMs = 5_000)
+            android.util.Log.i("OpenDriveCar", "door opened: camera through the car: $r")
+        }
+    }
+
+    /** All shut: after a few seconds (a door opened again cancels it), back to OpenDrive's home. */
+    private fun closeCameraSoon() {
+        closeJob?.cancel()
+        closeJob = scope.launch {
+            kotlinx.coroutines.delay(CAMERA_CLOSE_MS)
+            if (!cameraByUs || reversing) return@launch
+            cameraByUs = false
+            android.util.Log.i("OpenDriveCar", "doors shut: camera closed, back to OpenDrive")
+            main.post { MainActivity.open(this@HubService, MainActivity.PAGE_HOME) }
+        }
+    }
+
+    /** "Try it" in Launcher settings: a door opens for 5 seconds, then closes. */
+    private fun simulateDoor() {
+        scope.launch {
+            cameraCache = null
+            doors(setOf(Ctl.DOOR_FL), emptySet(), parked = true)
+            kotlinx.coroutines.delay(5_000)
+            doors(emptySet(), setOf(Ctl.DOOR_FL), parked = true)
         }
     }
 
@@ -288,6 +355,17 @@ class HubService : Service() {
         @Volatile private var appVisible = false
         @Volatile var reversing = false
             private set
+        /** The driver opened the car's own home from OpenDrive: leave it up until OpenDrive is back. */
+        @Volatile private var visitingStock = false
+        private const val AVC = "com.byd.avc"
+        private const val CAMERA_CLOSE_MS = 4_000L
+
+        fun visitStock() { visitingStock = true }
+
+        fun testDoorCamera(context: Context) {
+            sync(context)
+            instance?.simulateDoor()
+        }
 
         fun sync(context: Context) {
             runCatching {
@@ -298,6 +376,7 @@ class HubService : Service() {
         /** The floating button hides while OpenDrive itself is on screen. */
         fun setAppVisible(visible: Boolean) {
             appVisible = visible
+            if (visible) visitingStock = false
             instance?.let { s -> s.main.post { s.updateButton() } }
         }
     }
