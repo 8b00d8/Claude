@@ -40,6 +40,10 @@ data class ClimateState(
     val fanMax: Int = 7,
     val compressorOn: Boolean? = null,
     val recirculation: Boolean? = null,
+    /** Where the air goes, BYD numbering: 1 face, 2 face + feet, 3 feet, 4 feet + windscreen, 5 windscreen. */
+    val windMode: Int? = null,
+    /** Cabin temperature, when the car reports it. */
+    val insideTempC: Float? = null,
 )
 
 /**
@@ -97,6 +101,7 @@ interface VehicleSource {
     fun setFanLevel(level: Int) {}
     fun setCompressor(on: Boolean) {}
     fun setRecirculation(on: Boolean) {}
+    fun setWindMode(mode: Int) {}
 
     /** Sends a body/comfort/drive command. Returns false if the car has no such function. */
     fun set(ctl: Ctl, value: Int): Boolean = false

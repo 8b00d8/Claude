@@ -34,7 +34,10 @@ import io.github.opendrive.byd.vehicle.Ctl
  */
 @Composable
 fun ClimateBar(ui: Ui, a: Actions, modifier: Modifier = Modifier, height: Dp = 84.dp) {
-    BoxWithConstraints(modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(26.dp)).background(Od.Card)) {
+    BoxWithConstraints(
+        modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(26.dp)).background(Od.Card)
+            .clickable { a.go(Page.CLIMATE) }.semantics { contentDescription = "Open climate" },
+    ) {
         // with room: spread out with labels; without: compact, icons only, and it scrolls sideways if still too wide
         val roomy = maxWidth >= 1060.dp
         val c = ui.car.climate

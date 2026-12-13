@@ -48,7 +48,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-enum class Page { HOME, APPS, LAUNCHER }
+enum class Page { HOME, APPS, LAUNCHER, CLIMATE }
 
 /** What the screens can ask the activity to do. */
 interface Actions {
@@ -105,6 +105,8 @@ data class Ui(
     val dataMode: io.github.opendrive.byd.Prefs.DataMode,
     val update: io.github.opendrive.byd.Updater.State = io.github.opendrive.byd.Updater.State.Idle,
     val showSetup: Boolean = false,
+    /** The car's model and software, read from the car itself. */
+    val carInfo: io.github.opendrive.byd.car.CarInfo? = null,
 )
 
 data class Setup(
@@ -142,9 +144,11 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
                         Page.HOME -> HomeScreen(ui, a)
                         Page.APPS -> AppsScreen(ui, a)
                         Page.LAUNCHER -> LauncherSettings(ui, a)
+                        Page.CLIMATE -> ClimateScreen(ui, a)
                     }
                 }
-                if (ui.setup.showClimate) ClimateBar(ui, a, Modifier.padding(top = if (short) 10.dp else 16.dp), if (short) 68.dp else 84.dp)
+                // the climate bar lives on the home screen; tapping it opens the full climate screen
+                if (ui.setup.showClimate && page == Page.HOME) ClimateBar(ui, a, Modifier.padding(top = if (short) 10.dp else 16.dp), if (short) 68.dp else 84.dp)
             }
         }
         }
@@ -221,6 +225,7 @@ private fun TopBar(page: Page, ui: Ui, height: Dp = 84.dp) {
         Page.HOME -> when (hour) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; else -> "Good evening" }
         Page.APPS -> "Apps"
         Page.LAUNCHER -> "Launcher settings"
+        Page.CLIMATE -> "Climate"
     }
     val short = height < 80.dp
     Row(Modifier.fillMaxWidth().height(height), verticalAlignment = Alignment.CenterVertically) {
@@ -267,4 +272,13 @@ private fun Banner(n: Notice?, modifier: Modifier) {
             }
         }
     }
+}
+
+/**
+ * Whether a pin makes sense on this car: a car window whose BYD app is not on this car is left out,
+ * so nothing appears that the car does not have. Until the car's apps have been looked up, everything shows.
+ */
+fun Ui.available(p: Pin?): Boolean = when (p) {
+    is Pin.Car -> targets.isEmpty() || targets[p.t] != null
+    else -> true
 }

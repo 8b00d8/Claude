@@ -104,6 +104,15 @@ home; tap "Driver warmer"; tap "Driver warmer"; tap "Fan up"; shot 15-climate-ba
 adb shell cmd uimode night no; home; shot 16-day-light-theme 4
 adb shell am start -n $PKG/.MainActivity --es page launcher; shot 16b-day-launcher-settings 3
 adb shell cmd uimode night yes; home; shot 17-night-dark-theme 4
+# Home button without the add-on: OpenDrive catches the press and comes to the front
+adb shell am start -a android.intent.action.SHOW_ALARMS; sleep 3
+adb shell input keyevent KEYCODE_HOME; sleep 3
+echo "Home button (no add-on):" >> "$OUT/opened.txt"; top
+shot 17c-home-key-without-addon 1
+# the full climate screen and the app pages
+adb shell am start -n $PKG/.MainActivity --es page climate >/dev/null; shot 19-climate 3
+adb shell am start -n $PKG/.MainActivity --es page home >/dev/null; sleep 2
+adb shell input swipe 1500 600 400 600 300; shot 20-home-apps-page 2
 # the OpenDrive Home add-on: chosen as the home app, the Home button must bring up OpenDrive
 HOMEAPK="$(dirname "$1")/OpenDriveHome.apk"
 if [ -f "$HOMEAPK" ]; then
@@ -137,12 +146,13 @@ for sz in 0 2 4; do
   for k in 1 2 3 4; do adb shell input swipe 700 900 700 300 400; sleep 1; done; shot size$sz-launcher-end 2
   adb shell am start -n $PKG/.MainActivity --es page home >/dev/null; sleep 2
   hold "Wi-Fi"; shot size$sz-picker 2; adb shell input keyevent KEYCODE_BACK; sleep 1
+  adb shell am start -n $PKG/.MainActivity --es page climate >/dev/null; shot size$sz-climate 3
   adb shell am start -n $PKG/.MainActivity --es page door_test >/dev/null; shot size$sz-doors 3
   sleep 8
   echo "=== cut texts at size $sz:"; adb logcat -d -s OpenDriveCut:W | grep -v "^-" | sed 's/^.*OpenDriveCut: //' | sort -u
 done
 adb shell am start -n $PKG/.MainActivity --es page home --ei size 2 >/dev/null; sleep 2
-for f in size0-home size4-home size4-launcher size4-launcher-end size4-apps size4-doors size0-launcher; do show $f; done
+for f in size2-home size4-home size4-launcher size2-launcher 19-climate 20-home-apps-page; do show $f; done
 
 adb logcat -d > "$OUT/logcat.txt"
 cat "$OUT/logcat-before-sizes.txt" >> "$OUT/logcat.txt"

@@ -12,7 +12,7 @@ class DemoSource : VehicleSource {
     private var battery = 78f
     private var climate = ClimateState(
         on = true, driverTempC = 22f, passengerTempC = 22f,
-        fanLevel = 3, compressorOn = true, recirculation = false,
+        fanLevel = 3, compressorOn = true, recirculation = false, windMode = 2, insideTempC = 24f,
     )
 
     private val values = HashMap<Ctl, Int>().apply {
@@ -69,4 +69,5 @@ class DemoSource : VehicleSource {
     override fun setFanLevel(level: Int) { climate = climate.copy(fanLevel = level.coerceIn(0, climate.fanMax)) }
     override fun setCompressor(on: Boolean) { climate = climate.copy(compressorOn = on) }
     override fun setRecirculation(on: Boolean) { climate = climate.copy(recirculation = on) }
+    override fun setWindMode(mode: Int) { climate = climate.copy(windMode = mode) }
 }

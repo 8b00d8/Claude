@@ -1,5 +1,8 @@
 package io.github.opendrive.byd.ui
 
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.animateColorAsState
@@ -40,6 +43,57 @@ import java.util.Locale
 
 @Composable
 fun HomeScreen(ui: Ui, a: Actions) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    // page 1 is the dashboard; swipe sideways for the apps, laid out in an even grid of large icons
+    val gridH = maxHeight - 28.dp
+    val cols = (maxWidth / 150.dp).toInt().coerceIn(3, 8)
+    val rows = (gridH / 150.dp).toInt().coerceIn(1, 4)
+    val pages = remember(ui.apps, cols, rows) { ui.apps.chunked(cols * rows) }
+    val state = rememberPagerState { 1 + pages.size }
+    Column(Modifier.fillMaxSize()) {
+        HorizontalPager(state, Modifier.weight(1f).fillMaxWidth(), pageSpacing = 28.dp, beyondViewportPageCount = 1) { i ->
+            if (i == 0) Dashboard(ui, a) else AppPage(pages[i - 1], cols, rows, ui, a)
+        }
+        Row(Modifier.fillMaxWidth().height(28.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            repeat(state.pageCount) { i ->
+                val on = i == state.currentPage
+                Box(Modifier.padding(horizontal = 4.dp).size(if (on) 22.dp else 8.dp, 8.dp).clip(CircleShape).background(if (on) Od.Accent else Od.LineHi))
+            }
+        }
+    }
+}
+
+/** One page of apps: a fixed grid, so icons line up from page to page. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun AppPage(apps: List<io.github.opendrive.byd.apps.AppEntry>, cols: Int, rows: Int, ui: Ui, a: Actions) {
+    Column(Modifier.fillMaxSize().padding(vertical = 8.dp)) {
+        for (r in 0 until rows) {
+            Row(Modifier.fillMaxWidth().weight(1f)) {
+                for (c in 0 until cols) {
+                    val app = apps.getOrNull(r * cols + c)
+                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        if (app != null) Column(
+                            Modifier.clip(RoundedCornerShape(20.dp))
+                                .combinedClickable(onClick = { a.launch(app) }, onLongClick = { a.togglePin(app) })
+                                .padding(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(
+                                Modifier.size(76.dp).clip(RoundedCornerShape(22.dp)).background(Od.Card),
+                                contentAlignment = Alignment.Center,
+                            ) { Image(app.icon, null, Modifier.size(64.dp)) }
+                            Spacer(Modifier.height(8.dp))
+                            T(app.label, 14.sp, Od.Text, modifier = Modifier.widthIn(max = 120.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Dashboard(ui: Ui, a: Actions) = BoxWithConstraints(Modifier.fillMaxSize()) {
     // with less room (larger screen size, smaller screen) the page scrolls instead of squeezing
     if (maxHeight >= 400.dp && maxWidth >= 980.dp) HomeRoomy(ui, a, minOf(420.dp, maxWidth * .37f))
     else HomeCompact(ui, a, maxWidth)
@@ -62,7 +116,7 @@ private fun HomeCompact(ui: Ui, a: Actions, width: Dp) {
         (0 until 12).chunked(cols).forEach { row ->
             Row(Modifier.fillMaxWidth().height(124.dp), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 row.forEach { i ->
-                    val p = ui.tiles.getOrNull(i)
+                    val p = ui.tiles.getOrNull(i)?.takeIf { ui.available(it) }
                     QuickTile(p, if (p != null) detail(p, ui) else "", Modifier.weight(1f).fillMaxHeight(),
                         onClick = { if (p != null) a.open(p) else a.editTile(i) }, onLongClick = { a.editTile(i) })
                 }
@@ -303,7 +357,7 @@ private fun detail(p: Pin, ui: Ui): String {
 
 @Composable
 private fun QuickTiles(ui: Ui, a: Actions, rows: Int, modifier: Modifier) {
-    val slots = (0 until rows * 4).map { ui.tiles.getOrNull(it) }
+    val slots = (0 until rows * 4).map { ui.tiles.getOrNull(it)?.takeIf { p -> ui.available(p) } }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(20.dp)) {
         slots.chunked(4).forEachIndexed { r, row ->
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {

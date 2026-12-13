@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity(), Actions {
     private var picking by mutableStateOf<Picking?>(null)
     private var tileKeys by mutableStateOf<List<String>>(emptyList())
     private var update by mutableStateOf<Updater.State>(Updater.State.Idle)
+    private var carInfo by mutableStateOf<io.github.opendrive.byd.car.CarInfo?>(null)
 
     /** Door alert: shown while true; [dismissedAt] remembers what was open when it was closed by hand. */
     private var doorsShown by mutableStateOf(false)
@@ -77,6 +78,7 @@ class MainActivity : ComponentActivity(), Actions {
         Od.Accent = Od.Accents[vm.prefs.accent.coerceIn(0, Od.Accents.lastIndex)].second
         handle(intent)
         showSetup = !vm.prefs.setupDone
+        lifecycleScope.launch { carInfo = withContext(Dispatchers.IO) { io.github.opendrive.byd.car.CarInfo.read() } }
         // while the app is in front, re-check permissions every second so "Allow" turns into a tick
         // as soon as the person comes back from the car's settings
         lifecycleScope.launch {
@@ -133,7 +135,7 @@ class MainActivity : ComponentActivity(), Actions {
                     Ui(
                         car = car, media = media, apps = apps, dock = dock, tiles = tiles, pinned = pinned, notices = notices,
                         phone = phone, doorArt = doorArt, doors = if (doorsShown) doors else null,
-                        setup = setup, targets = targets, dataMode = vm.prefs.dataMode, update = update, showSetup = showSetup,
+                        setup = setup, targets = targets, dataMode = vm.prefs.dataMode, update = update, showSetup = showSetup, carInfo = carInfo,
                     ),
                     banner, this@MainActivity,
                 )
@@ -171,6 +173,7 @@ class MainActivity : ComponentActivity(), Actions {
             PAGE_HOME -> page = Page.HOME
             PAGE_APPS -> page = Page.APPS
             PAGE_LAUNCHER -> page = Page.LAUNCHER
+            PAGE_CLIMATE -> page = Page.CLIMATE
             PAGE_DOORS -> { dismissedAt = null }
             PAGE_DOOR_TEST -> testDoors()
         }
@@ -334,11 +337,22 @@ class MainActivity : ComponentActivity(), Actions {
         val st = v.state.value
         // without readings from the car there is nothing to control here: open the car's own climate window
         if (op == "open" || st.climate.on == null) { byd(BydTarget.CLIMATE); return }
+        if (op.startsWith("fan_")) { op.removePrefix("fan_").toIntOrNull()?.let { v.changeFan(it - (st.climate.fanLevel ?: 0)) }; return }
         when (op) {
             "power" -> v.toggleClimate()
             "ac" -> v.toggleCompressor()
             "recirc" -> v.toggleRecirculation()
             "fan+" -> v.changeFan(1)
+            "mode_1", "mode_2", "mode_3", "mode_4", "mode_5" -> v.setWindMode(op.last().digitToInt())
+            "seat_heat_d", "seat_heat_p", "seat_vent_d", "seat_vent_p", "wheel_heat" -> {
+                val ctl = when (op) {
+                    "seat_heat_d" -> Ctl.SEAT_HEAT_DRIVER; "seat_heat_p" -> Ctl.SEAT_HEAT_PASS
+                    "seat_vent_d" -> Ctl.SEAT_VENT_DRIVER; "seat_vent_p" -> Ctl.SEAT_VENT_PASS
+                    else -> Ctl.WHEEL_HEAT
+                }
+                // each tap steps up a level, then back to off
+                v.set(ctl, ((st[ctl] ?: 0) + 1) % (ctl.max + 1))
+            }
             "fan-" -> v.changeFan(-1)
             "temp_d+" -> v.changeTemp(true, .5f)
             "temp_d-" -> v.changeTemp(true, -.5f)
@@ -453,6 +467,7 @@ class MainActivity : ComponentActivity(), Actions {
         const val PAGE_HOME = "home"
         const val PAGE_APPS = "apps"
         const val PAGE_LAUNCHER = "launcher"
+        const val PAGE_CLIMATE = "climate"
         const val PAGE_DOORS = "doors"
         const val PAGE_DOOR_TEST = "door_test"
 

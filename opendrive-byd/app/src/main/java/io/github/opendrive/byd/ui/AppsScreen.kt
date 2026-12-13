@@ -55,7 +55,7 @@ fun AppsScreen(ui: Ui, a: Actions) {
             listOf(
                 BydTarget.PHONE, BydTarget.CLIMATE, BydTarget.CAMERA, BydTarget.ENERGY,
                 BydTarget.VEHICLE, BydTarget.MUSIC, BydTarget.RADIO, BydTarget.NAVIGATION,
-            ),
+            ).filter { ui.targets.isEmpty() || ui.targets[it] != null }, // only what this car has
         ) { t ->
             val shape = RoundedCornerShape(22.dp)
             Box(

@@ -40,6 +40,28 @@ fun LauncherSettings(ui: Ui, a: Actions) {
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             item {
+                Section("This car") {
+                    val info = ui.carInfo
+                    Row_(Icons.Outlined.DirectionsCar, info?.model ?: "Reading the car…",
+                        info?.let { "Software ${it.software} · ${it.android}" } ?: "") {}
+                    Line()
+                    // what the car's own vehicle service answers: OpenDrive shows only these
+                    val found = Ctl.entries.filter { it in ui.car.values || it in ui.car.writable }
+                    Row_(Icons.Outlined.FactCheck, "Features found on this car",
+                        if (found.isEmpty()) "The car's vehicle service has not answered yet"
+                        else "${found.size} found. OpenDrive shows only what the car has") {}
+                    if (found.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        T(found.joinToString(", ") { it.name.lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase) },
+                            13.sp, Od.Dim, lines = 8, modifier = Modifier.padding(start = 62.dp))
+                    }
+                    if (info != null && info.details.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        T(info.details.joinToString("  ·  ") { "${it.first} = ${it.second}" }, 12.sp, Od.Faint, lines = 4, modifier = Modifier.padding(start = 62.dp))
+                    }
+                }
+            }
+            item {
                 Section("Customize") {
                     Row_(Icons.Outlined.Palette, "Accent colour", Od.Accents[s.accent.coerceIn(0, Od.Accents.lastIndex)].first) {}
                     Spacer(Modifier.height(14.dp))

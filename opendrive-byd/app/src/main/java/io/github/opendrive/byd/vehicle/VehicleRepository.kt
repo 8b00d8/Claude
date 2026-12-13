@@ -94,6 +94,10 @@ class VehicleRepository(private val context: Context, private val prefs: Prefs) 
         command({ setCompressor(on) }) { it.copy(compressorOn = on) }
     }
 
+    fun setWindMode(mode: Int) {
+        command({ setWindMode(mode) }) { it.copy(windMode = mode) }
+    }
+
     fun toggleRecirculation() {
         val on = !(state.value.climate.recirculation ?: false)
         command({ setRecirculation(on) }) { it.copy(recirculation = on) }

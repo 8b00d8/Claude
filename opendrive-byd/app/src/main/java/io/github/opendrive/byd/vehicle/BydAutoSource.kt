@@ -179,6 +179,7 @@ class BydAutoSource private constructor(app: Context) : VehicleSource {
         val fan = Reflect.number(a, listOf("getAcWindLevel", "getWindLevel"))
         val comp = Reflect.number(a, listOf("getAcCompressorMode", "getCompressorMode"))
         val cycle = Reflect.number(a, listOf("getAcCycleMode", "getCycleMode"))
+        val wind = Reflect.number(a, listOf("getAcWindMode", "getWindMode"))
         return ClimateState(
             on = on?.let { it.toInt() == 1 },
             driverTempC = drv?.toFloat()?.takeIf { it in 10f..40f },
@@ -187,6 +188,7 @@ class BydAutoSource private constructor(app: Context) : VehicleSource {
             compressorOn = comp?.let { it.toInt() == 1 },
             // BYD: cycle mode 0 = fresh air, 1 = recirculation (community notes)
             recirculation = cycle?.let { it.toInt() == 1 },
+            windMode = wind?.toInt()?.takeIf { it in 1..7 },
         )
     }
 
@@ -221,6 +223,12 @@ class BydAutoSource private constructor(app: Context) : VehicleSource {
         val a = ac ?: return
         val v = if (on) 1 else 0
         Reflect.call(a, "setAcCompressorMode", intArrayOf(ctrlSource, v), intArrayOf(v))
+    }
+
+    override fun setWindMode(mode: Int) {
+        val a = ac ?: return
+        // (source, mode), measured on a car by the byd-thaivoice project
+        Reflect.call(a, "setAcWindMode", intArrayOf(ctrlSource, mode), intArrayOf(mode))
     }
 
     override fun setRecirculation(on: Boolean) {

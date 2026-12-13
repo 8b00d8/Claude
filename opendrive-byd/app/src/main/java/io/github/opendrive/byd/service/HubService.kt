@@ -62,6 +62,19 @@ class HubService : Service() {
         }
     }
 
+    /**
+     * The Home button. Android announces every Home press ("homekey"), whichever app is the default
+     * home. OpenDrive answers by coming to the front, so the Home button always ends on OpenDrive,
+     * even where the car will not let another app be the default home. Never while reversing.
+     */
+    private val homeKeyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            if (i.getStringExtra("reason") != "homekey" || !prefs.replaceHome || reversing) return
+            // a moment's delay lets the car's own home start first, then OpenDrive goes on top of it
+            main.postDelayed({ MainActivity.open(c, MainActivity.PAGE_HOME) }, 120)
+        }
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -72,6 +85,10 @@ class HubService : Service() {
         goForeground()
         ContextCompat.registerReceiver(
             this, screenReceiver, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        @Suppress("DEPRECATION")
+        ContextCompat.registerReceiver(
+            this, homeKeyReceiver, IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS), ContextCompat.RECEIVER_EXPORTED,
         )
         refresh()
     }
@@ -193,6 +210,7 @@ class HubService : Service() {
     override fun onDestroy() {
         if (instance === this) instance = null
         runCatching { unregisterReceiver(screenReceiver) }
+        runCatching { unregisterReceiver(homeKeyReceiver) }
         removeButton()
         vehicle?.stop()
         scope.cancel()
