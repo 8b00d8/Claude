@@ -95,6 +95,16 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("show_messages", true)
         set(v) = sp.edit().putBoolean("show_messages", v).apply()
 
+    /** Hide the car's own top bar (its clock) and bottom button bar while OpenDrive's home is showing. */
+    var hideCarBars: Boolean
+        get() = sp.getBoolean("hide_car_bars", true)
+        set(v) = sp.edit().putBoolean("hide_car_bars", v).apply()
+
+    /** Minutes without a touch before the screensaver; 0 = never. */
+    var saverMin: Int
+        get() = sp.getInt("saver_min", 2)
+        set(v) = sp.edit().putInt("saver_min", v).apply()
+
     companion object {
         /** Eight tiles show with both cards on; twelve when the cards are hidden. */
         val DEFAULT_TILES = listOf(

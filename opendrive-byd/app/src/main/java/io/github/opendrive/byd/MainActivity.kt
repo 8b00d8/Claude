@@ -95,6 +95,7 @@ class MainActivity : ComponentActivity(), Actions {
                 while (true) { refreshSetup(); delay(1000) }
             }
         }
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.RESUMED) { watchIdle() } }
 
         setContent {
             // day and night: follow the car (its night mode switches the system to dark), unless chosen by hand
@@ -145,7 +146,7 @@ class MainActivity : ComponentActivity(), Actions {
                         car = car, media = media, apps = apps, dock = dock, tiles = tiles, pinned = pinned, notices = notices,
                         phone = phone, doorArt = doorArt, doors = if (doorsShown) doors else null,
                         setup = setup, targets = targets, dataMode = vm.prefs.dataMode, update = update, showSetup = showSetup, carInfo = carInfo,
-                        board = board, editing = editing,
+                        board = board, editing = editing, saver = saver,
                     ),
                     banner, this@MainActivity,
                 )
@@ -201,12 +202,62 @@ class MainActivity : ComponentActivity(), Actions {
             PAGE_DOORS -> { dismissedAt = null }
             PAGE_DOOR_TEST -> testDoors()
         }
+        // the automatic test runs the Choose path this way
+        if (i?.getBooleanExtra("link", false) == true) linkCar()
+        if (i?.getBooleanExtra("saver", false) == true) saver = true
+        i?.getIntExtra("saver_min", -1)?.takeIf { it >= 0 }?.let { vm.prefs.saverMin = it }
         // the automatic test switches sizes this way
         i?.getIntExtra("size", -1)?.takeIf { it in Od.Sizes.indices }?.let { vm.prefs.uiSize = it; refreshSetup() }
     }
 
+    /** Screensaver: up after [Prefs.saverMin] minutes without a touch; any touch takes it away. */
+    private var saver by mutableStateOf(false)
+    private var lastTouch = android.os.SystemClock.elapsedRealtime()
+    private var waking = false
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        lastTouch = android.os.SystemClock.elapsedRealtime()
+        // the touch that wakes the screen does nothing else, from finger down to finger up
+        if (saver && ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) { saver = false; waking = true }
+        if (waking) {
+            if (ev.actionMasked == android.view.MotionEvent.ACTION_UP || ev.actionMasked == android.view.MotionEvent.ACTION_CANCEL) waking = false
+            return true
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    private suspend fun watchIdle() {
+        while (true) {
+            delay(5_000)
+            val min = vm.prefs.saverMin
+            val idle = android.os.SystemClock.elapsedRealtime() - lastTouch
+            val reversing = vm.vehicle.state.value.gear?.trim()?.uppercase()?.startsWith("R") == true
+            if (reversing) { saver = false; lastTouch = android.os.SystemClock.elapsedRealtime() }
+            else if (!saver && min > 0 && idle >= min * 60_000L && !showSetup && picking == null && !editing) saver = true
+        }
+    }
+
+    /**
+     * The car's own bars (its clock along the top, its buttons along the bottom) are hidden while
+     * OpenDrive is on screen; they come back as soon as another app opens. Swipe from an edge to see them briefly.
+     */
+    private fun applyCarBars() {
+        val c = WindowCompat.getInsetsController(window, window.decorView)
+        if (vm.prefs.hideCarBars) {
+            c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        } else c.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applyCarBars()
+    }
+
     override fun onResume() {
         super.onResume()
+        applyCarBars()
+        lastTouch = android.os.SystemClock.elapsedRealtime()
         vm.onResume()
         HubService.setAppVisible(true)
         HubService.sync(this)
@@ -239,6 +290,8 @@ class MainActivity : ComponentActivity(), Actions {
             size = p.uiSize,
             themeMode = p.themeMode,
             showClimate = p.showClimate,
+            hideCarBars = p.hideCarBars,
+            saverMin = p.saverMin,
             version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty(),
         )
     }
@@ -287,6 +340,8 @@ class MainActivity : ComponentActivity(), Actions {
             "show_media" -> p.showMedia = !p.showMedia
             "show_messages" -> p.showMessages = !p.showMessages
             "show_climate" -> p.showClimate = !p.showClimate
+            "hide_car_bars" -> { p.hideCarBars = !p.hideCarBars; applyCarBars() }
+            "saver_0", "saver_1", "saver_2", "saver_5", "saver_10" -> p.saverMin = what.substringAfter('_').toInt()
             "size_0", "size_1", "size_2", "size_3", "size_4" -> p.uiSize = what.last().digitToInt()
             "theme_0", "theme_1", "theme_2" -> p.themeMode = what.last().digitToInt()
             "reset_tiles" -> { tileKeys = Prefs.DEFAULT_TILES; p.homeTiles = Prefs.DEFAULT_TILES; toast("Home tiles reset") }
@@ -541,13 +596,33 @@ class MainActivity : ComponentActivity(), Actions {
             io.github.opendrive.byd.ui.Widgets.manager(this).bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null)
         }.getOrDefault(false)
         if (allowed) { configureWidget(id, info); return }
+        // the car blocks Android's "allow widgets?" screen: OpenDrive gives itself the permission through the car
+        toast("Getting the widget permission from the car…")
+        lifecycleScope.launch {
+            val r = withContext(Dispatchers.IO) {
+                io.github.opendrive.byd.car.CarShell.run(
+                    this@MainActivity, io.github.opendrive.byd.car.CarShell.extras(packageName),
+                    onAsk = { runOnUiThread { longToast("The car now asks \"Allow USB debugging?\": tick Always allow, then tap Allow") } },
+                )
+            }
+            android.util.Log.i("OpenDriveCar", "widgets: $r")
+            val ok = runCatching {
+                io.github.opendrive.byd.ui.Widgets.manager(this@MainActivity).bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null)
+            }.getOrDefault(false)
+            if (ok) { configureWidget(id, info); return@launch }
+            askBind(id, info)
+        }
+    }
+
+    private fun askBind(id: Int, info: android.appwidget.AppWidgetProviderInfo) {
+        val host = io.github.opendrive.byd.ui.Widgets.host(this)
         val ask = Intent(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_BIND)
             .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
             .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.profile)
         if (runCatching { @Suppress("DEPRECATION") startActivityForResult(ask, REQ_BIND) }.isFailure) {
             host.deleteAppWidgetId(id); pendingWidget = null
-            toast("This car does not let apps place widgets")
+            longToast("The car did not allow the widget. Open Launcher settings, Home button, tap Choose and tap Allow when the car asks, then add it again")
         }
     }
 

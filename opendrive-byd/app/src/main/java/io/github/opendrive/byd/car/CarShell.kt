@@ -208,5 +208,7 @@ object CarShell {
         "cmd appwidget grantbind --package $pkg --user 0 2>&1",
         "cmd notification allow_listener $pkg/$pkg.phone.NotificationListener 2>&1",
         "appops set $pkg SYSTEM_ALERT_WINDOW allow 2>&1",
+        // Android 10: the car hides its own bars whenever OpenDrive is on screen
+        "settings put global policy_control immersive.full=$pkg 2>&1",
     )
 }

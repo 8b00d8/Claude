@@ -3,12 +3,14 @@ package io.github.opendrive.byd.ui
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -30,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -119,6 +122,8 @@ data class Ui(
     val board: List<BoardItem> = emptyList(),
     /** True while the home board is being arranged. */
     val editing: Boolean = false,
+    /** The screensaver is up. */
+    val saver: Boolean = false,
 )
 
 data class Setup(
@@ -139,6 +144,8 @@ data class Setup(
     val homeAddon: Boolean = false,
     val themeMode: Int = 0,
     val showClimate: Boolean = true,
+    val hideCarBars: Boolean = true,
+    val saverMin: Int = 2,
     val version: String = "",
 )
 
@@ -166,6 +173,7 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
         }
         Banner(banner, Modifier.align(Alignment.TopCenter))
         AnimatedVisibility(ui.showSetup, enter = fadeIn(), exit = fadeOut()) { SetupScreen(ui.setup, a) }
+        AnimatedVisibility(ui.saver && ui.doors == null, enter = fadeIn(tween(1200)), exit = fadeOut(tween(250))) { Screensaver(ui) }
         AnimatedVisibility(ui.doors != null, enter = fadeIn(), exit = fadeOut()) {
             DoorAlert(ui.doors ?: emptyMap(), ui.doorArt, a)
         }
@@ -186,25 +194,25 @@ private fun Rail(page: Page, dock: List<Pin>, a: Actions) {
         RailItem(Icons.Outlined.Home, "Home", page == Page.HOME) { a.go(Page.HOME) }
         RailItem(Icons.Outlined.Apps, "Apps", page == Page.APPS) { a.go(Page.APPS) }
         Box(Modifier.padding(vertical = 8.dp).width(36.dp).height(1.dp).background(Od.Line))
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        // pins sit at the bottom, right above Settings; long-press the empty space to pin something
+        Box(
+            Modifier.weight(1f).fillMaxWidth()
+                .pointerInput(Unit) { detectTapGestures(onLongPress = { a.addToDock() }) },
         ) {
-            dock.forEach { p ->
-                Box(
-                    Modifier.padding(vertical = 3.dp).size(54.dp).clip(RoundedCornerShape(16.dp))
-                        .combinedClickable(onClick = { a.open(p) }, onLongClick = { a.removeFromDock(p.key) }),
-                    contentAlignment = Alignment.Center,
-                ) { PinIcon(p, 44.dp) }
+            Column(
+                Modifier.align(Alignment.BottomCenter).verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                dock.forEach { p ->
+                    Box(
+                        Modifier.padding(vertical = 3.dp).size(54.dp).clip(RoundedCornerShape(16.dp))
+                            .combinedClickable(onClick = { a.open(p) }, onLongClick = { a.removeFromDock(p.key) }),
+                        contentAlignment = Alignment.Center,
+                    ) { PinIcon(p, 44.dp) }
+                }
             }
         }
-        // always visible, below the pins
-        Box(
-            Modifier.padding(vertical = 6.dp).size(46.dp).clip(CircleShape).border(1.5.dp, Od.LineHi, CircleShape)
-                .clickable { a.addToDock() },
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Outlined.Add, "Pin to side bar", tint = Od.Dim, modifier = Modifier.size(24.dp)) }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
         RailItem(Icons.Outlined.Settings, "Settings", false) { a.byd(BydTarget.SETTINGS) }
         RailItem(Icons.Outlined.Tune, "Launcher settings", page == Page.LAUNCHER) { a.go(Page.LAUNCHER) }
     }

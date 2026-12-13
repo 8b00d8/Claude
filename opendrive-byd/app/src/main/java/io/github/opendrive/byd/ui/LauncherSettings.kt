@@ -88,6 +88,18 @@ fun LauncherSettings(ui: Ui, a: Actions) {
                         Segmented(listOf("Auto", "Light", "Dark"), s.themeMode) { a.toggle("theme_$it") }
                     }
                     Line()
+                    Row_(Icons.Outlined.Fullscreen, "Hide the car's bars on home",
+                        "The car's clock along the top and its buttons along the bottom are hidden on this home and come back inside apps",
+                        onClick = { a.toggle("hide_car_bars") }) {
+                        Toggle(s.hideCarBars) { a.toggle("hide_car_bars") }
+                    }
+                    Line()
+                    Row_(Icons.Outlined.Bedtime, "Screensaver",
+                        if (s.saverMin == 0) "Off" else "A dim clock after ${s.saverMin} min without a touch. Tap to wake. Never while reversing") {
+                        val opts = listOf(0, 1, 2, 5, 10)
+                        Segmented(listOf("Off", "1", "2", "5", "10"), opts.indexOf(s.saverMin).coerceAtLeast(0)) { a.toggle("saver_${opts[it]}") }
+                    }
+                    Line()
                     Row_(Icons.Outlined.AcUnit, "Climate bar", "Temperature, fan and A/C along the bottom of the screen",
                         onClick = { a.toggle("show_climate") }) {
                         Toggle(s.showClimate) { a.toggle("show_climate") }
@@ -107,7 +119,7 @@ fun LauncherSettings(ui: Ui, a: Actions) {
                     }
                     Line()
                     Row_(Icons.Outlined.PushPin, "Side bar",
-                        "Tap + on the side bar to pin anything. Press and hold a pin to remove it") {
+                        "Press and hold the empty part of the side bar to pin anything (it goes right above Settings). Press and hold a pin to remove it") {
                         Pill("Add", false) { a.addToDock() }
                     }
                 }

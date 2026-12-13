@@ -14,6 +14,7 @@ adb shell wm density 240
 adb install -r -g "$APK"
 adb logcat -c
 
+show() { echo "IMG $1"; base64 -w 0 "$OUT/$1.png"; echo; echo "END $1"; }
 shot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; echo "captured $1"; }
 
 # Taps the centre of the first element whose content-desc or text matches $1.
@@ -58,6 +59,13 @@ adb shell am start -n $PKG/.MainActivity
 shot 00-first-launch-setup 10
 tap "Start"
 shot 01-home 3
+# the automatic test runs without the idle screensaver (it would cover the pictures)
+adb shell am start -n $PKG/.MainActivity --ei saver_min 0 >/dev/null; sleep 1
+# the car's bars are hidden on home; the screensaver comes up and a tap takes it away
+adb shell dumpsys window | grep -iE "mStatusBar|mNavigationBar|isVisible|immersive" | head -8
+adb shell am start -n $PKG/.MainActivity --ez saver true >/dev/null; shot 01s-screensaver 3
+adb shell input tap 900 500; shot 01t-after-wake 2
+show 01-home; show 01s-screensaver; show 01t-after-wake
 adb shell "cmd notification post -S bigtext -t 'Mom' msg1 'Are you on the way? Dinner is at 7'"
 shot 02-home-message 3
 
@@ -135,7 +143,6 @@ fi
 cat "$OUT/opened.txt"
 
 # ---- screen sizes: every page at each size; the app logs each text that does not fit (OpenDriveCut)
-show() { echo "IMG $1"; base64 -w 0 "$OUT/$1.png"; echo; echo "END $1"; }
 adb logcat -d > "$OUT/logcat-before-sizes.txt"
 for sz in 0 2 4; do
   adb logcat -d >> "$OUT/logcat-before-sizes.txt"; adb logcat -c
@@ -153,6 +160,22 @@ for sz in 0 2 4; do
 done
 adb shell am start -n $PKG/.MainActivity --es page home --ei size 2 >/dev/null; sleep 2
 for f in size2-home size4-home size4-launcher size2-launcher 19-climate 20-home-apps-page; do show $f; done
+
+# ---- the car's own system connection (CarShell): DiLink's adbd listens inside on 5555; here the
+# emulator's adbd is switched to the same, then OpenDrive's Choose path must make OpenDrive Home
+# the home app through it (answering the "Allow USB debugging?" question if the emulator asks)
+echo "=== car connection test"
+adb logcat -d >> "$OUT/logcat-before-sizes.txt"; adb logcat -c
+adb shell cmd role remove-role-holder android.app.role.HOME io.github.opendrive.byd.home 2>&1
+echo "home before:"; adb shell cmd role get-role-holders android.app.role.HOME
+adb tcpip 5555 2>&1; sleep 5; timeout 60 adb wait-for-device; sleep 5
+adb devices
+adb shell am start -n $PKG/.MainActivity --ez link true >/dev/null 2>&1; sleep 6
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
+echo "screen texts:"; python3 -c "import xml.etree.ElementTree as E;print([n.get('text') for n in E.parse('ui.xml').iter('node') if n.get('text')])" 2>/dev/null
+tap "Always allow from this computer" 2>/dev/null; sleep 1; tap "Allow" 2>/dev/null; sleep 8
+echo "home after:"; adb shell cmd role get-role-holders android.app.role.HOME
+adb logcat -d -s OpenDriveCar:I | grep -v "^-" | tail -5
 
 adb logcat -d > "$OUT/logcat.txt"
 cat "$OUT/logcat-before-sizes.txt" >> "$OUT/logcat.txt"
