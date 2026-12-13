@@ -16,6 +16,11 @@ android {
         versionName = "0.2.0"
     }
 
+    // the old JAR signature too: some car head units only accept APKs that carry it
+    signingConfigs.getByName("debug") {
+        enableV1Signing = true
+        enableV2Signing = true
+    }
     buildTypes {
         release {
             isMinifyEnabled = false

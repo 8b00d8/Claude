@@ -26,6 +26,10 @@ android {
             storePassword = "opendrive-byd"
             keyAlias = "opendrive"
             keyPassword = "opendrive-byd"
+            // the old JAR signature too: some car head units only accept APKs that carry it
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
     buildTypes {
