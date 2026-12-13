@@ -94,51 +94,22 @@ private fun AppPage(apps: List<io.github.opendrive.byd.apps.AppEntry>, cols: Int
 
 @Composable
 private fun Dashboard(ui: Ui, a: Actions) = BoxWithConstraints(Modifier.fillMaxSize()) {
-    // with less room (larger screen size, smaller screen) the page scrolls instead of squeezing
-    if (maxHeight >= 400.dp && maxWidth >= 980.dp) HomeRoomy(ui, a, minOf(420.dp, maxWidth * .37f))
-    else HomeCompact(ui, a, maxWidth)
-}
-
-@Composable
-private fun HomeCompact(ui: Ui, a: Actions, width: Dp) {
-    val gap = 20.dp
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap)) {
-        val messages = ui.setup.showMessages && ui.setup.notifications
-        if (width >= 640.dp) Row(Modifier.fillMaxWidth().height(430.dp), horizontalArrangement = Arrangement.spacedBy(gap)) {
-            DriveCard(ui.car, Modifier.weight(1f).fillMaxHeight())
-            if (ui.setup.showMedia) MediaCard(ui, a, Modifier.weight(1f).fillMaxHeight())
-        } else {
-            DriveCard(ui.car, Modifier.fillMaxWidth().height(430.dp))
-            if (ui.setup.showMedia) MediaCard(ui, a, Modifier.fillMaxWidth().height(300.dp))
-        }
-        if (messages) MessagesCard(ui, Modifier.fillMaxWidth().height(240.dp))
-        val cols = (width / 190.dp).toInt().coerceIn(2, 4)
-        (0 until 12).chunked(cols).forEach { row ->
-            Row(Modifier.fillMaxWidth().height(124.dp), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                row.forEach { i ->
-                    val p = ui.tiles.getOrNull(i)?.takeIf { ui.available(it) }
-                    QuickTile(p, if (p != null) detail(p, ui) else "", Modifier.weight(1f).fillMaxHeight(),
-                        onClick = { if (p != null) a.open(p) else a.editTile(i) }, onLongClick = { a.editTile(i) })
-                }
-                repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeRoomy(ui: Ui, a: Actions, driveWidth: Dp) {
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+    // always one screen, never scrolling: with less room (larger screen size, smaller screen)
+    // the tiles go to three or two columns and the gaps get smaller instead
+    val gap = if (maxHeight < 420.dp || maxWidth < 980.dp) 14.dp else 20.dp
+    val cols = when { maxWidth >= 980.dp -> 4; maxWidth >= 700.dp -> 3; else -> 2 }
+    val driveWidth = (maxWidth * .37f).coerceIn(240.dp, 420.dp)
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
         DriveCard(ui.car, Modifier.width(driveWidth).fillMaxHeight())
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
             // messages need notification access, which BYD blocks; without it the card stays hidden
-            val messages = ui.setup.showMessages && ui.setup.notifications
+            val messages = ui.setup.showMessages && ui.setup.notifications && cols == 4
             val cards = ui.setup.showMedia || messages
-            if (cards) Row(Modifier.fillMaxWidth().weight(1.05f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            if (cards) Row(Modifier.fillMaxWidth().weight(1.05f), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 if (ui.setup.showMedia) MediaCard(ui, a, Modifier.weight(1.35f).fillMaxHeight())
                 if (messages) MessagesCard(ui, Modifier.weight(1f).fillMaxHeight())
             }
-            QuickTiles(ui, a, if (cards) 2 else 3, Modifier.fillMaxWidth().weight(if (cards) 1f else 3f))
+            QuickTiles(ui, a, if (cards) 2 else 3, cols, gap, Modifier.fillMaxWidth().weight(if (cards) 1f else 3f))
         }
     }
 }
@@ -167,6 +138,7 @@ private fun DriveCard(car: VehicleState, modifier: Modifier) {
             Spacer(Modifier.weight(1f))
             car.batteryPct?.let { Level("Battery", it, car.evRangeKm, Od.Green); Spacer(Modifier.height(if (tight) 8.dp else 16.dp)) }
             car.fuelPct?.let { Level("Fuel", it, car.fuelRangeKm, Od.Amber); Spacer(Modifier.height(if (tight) 8.dp else 16.dp)) }
+            if (maxHeight >= 360.dp) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(Od.Line))
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.Bottom) {
@@ -185,6 +157,7 @@ private fun DriveCard(car: VehicleState, modifier: Modifier) {
                         T("%,d km".format(Locale.ENGLISH, it), 18.sp, Od.Dim)
                     }
                 }
+            }
             }
         }
       }
@@ -355,13 +328,13 @@ private fun detail(p: Pin, ui: Ui): String {
 }
 
 @Composable
-private fun QuickTiles(ui: Ui, a: Actions, rows: Int, modifier: Modifier) {
-    val slots = (0 until rows * 4).map { ui.tiles.getOrNull(it)?.takeIf { p -> ui.available(p) } }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        slots.chunked(4).forEachIndexed { r, row ->
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+private fun QuickTiles(ui: Ui, a: Actions, rows: Int, cols: Int, gap: Dp, modifier: Modifier) {
+    val slots = (0 until rows * cols).map { ui.tiles.getOrNull(it)?.takeIf { p -> ui.available(p) } }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
+        slots.chunked(cols).forEachIndexed { r, row ->
+            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 row.forEachIndexed { c, p ->
-                    val i = r * 4 + c
+                    val i = r * cols + c
                     QuickTile(p, if (p != null) detail(p, ui) else "", Modifier.weight(1f).fillMaxHeight(),
                         onClick = { if (p != null) a.open(p) else a.editTile(i) },
                         onLongClick = { a.editTile(i) })

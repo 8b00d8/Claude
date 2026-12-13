@@ -2,8 +2,6 @@ package io.github.opendrive.byd.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,24 +29,24 @@ fun SetupScreen(s: Setup, a: Actions) {
             .clickable(remember { MutableInteractionSource() }, null) {},
         contentAlignment = Alignment.Center,
     ) {
-        Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).padding(40.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(end = 40.dp).verticalScroll(rememberScrollState())) {
+        Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).padding(32.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 32.dp)) {
                 Box(Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(Od.AccentSoft), contentAlignment = Alignment.Center) {
                     Icon(Icons.Outlined.DirectionsCar, null, tint = Od.Accent, modifier = Modifier.size(34.dp))
                 }
-                Spacer(Modifier.height(28.dp))
-                T("Welcome to OpenDrive", 44.sp, weight = FontWeight.Light)
+                Spacer(Modifier.height(22.dp))
+                T("Welcome to OpenDrive", 38.sp, weight = FontWeight.Light)
                 Spacer(Modifier.height(14.dp))
                 T(
                     "Allow what you want to use. Each one opens the car's own setting; switch OpenDrive on there " +
                         "and come back. You can change these any time in Launcher settings.",
                     18.sp, Od.Dim, lines = 4,
                 )
-                Spacer(Modifier.height(36.dp))
+                Spacer(Modifier.height(28.dp))
                 Pill("Start") { a.finishSetup() }
             }
             Panel(Modifier.fillMaxWidth(.55f), pad = 26.dp) {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
+                Column {
                     Step(Icons.Outlined.Home, "Home button opens OpenDrive",
                         if (s.homeAddon) "Tap Choose, tap OpenDrive Home in the list, then Set as default"
                         else "Install the small OpenDrive Home add-on, then come back",
