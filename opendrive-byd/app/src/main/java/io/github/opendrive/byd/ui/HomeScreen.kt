@@ -63,17 +63,17 @@ private fun DriveCard(car: VehicleState, modifier: Modifier) {
             }
             Spacer(Modifier.weight(.6f))
             Row(verticalAlignment = Alignment.Bottom) {
-                T("%.0f".format(car.speedKmh ?: 0f), 112.sp, weight = FontWeight.ExtraLight, spacing = (-4).sp)
+                T("%.0f".format(car.speedKmh ?: 0f), 92.sp, weight = FontWeight.ExtraLight, spacing = (-3).sp)
                 Spacer(Modifier.width(10.dp))
-                T("km/h", 18.sp, Od.Dim, modifier = Modifier.padding(bottom = 22.dp))
+                T("km/h", 18.sp, Od.Dim, modifier = Modifier.padding(bottom = 18.dp))
             }
             Spacer(Modifier.height(14.dp))
             GearRow(car.gear)
             Spacer(Modifier.weight(1f))
-            car.batteryPct?.let { Level("Battery", it, car.evRangeKm, Od.Green); Spacer(Modifier.height(22.dp)) }
-            car.fuelPct?.let { Level("Fuel", it, car.fuelRangeKm, Od.Amber); Spacer(Modifier.height(22.dp)) }
+            car.batteryPct?.let { Level("Battery", it, car.evRangeKm, Od.Green); Spacer(Modifier.height(16.dp)) }
+            car.fuelPct?.let { Level("Fuel", it, car.fuelRangeKm, Od.Amber); Spacer(Modifier.height(16.dp)) }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Od.Line))
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
                     Caption("Total range")
@@ -156,7 +156,7 @@ private fun MediaCard(ui: Ui, a: Actions, modifier: Modifier) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(128.dp).clip(RoundedCornerShape(20.dp))
-                        .background(Brush.linearGradient(listOf(Color(0xFF1F2A3A), Color(0xFF151B24)))),
+                        .background(Brush.linearGradient(listOf(Od.AccentSoft, Od.CardHi))),
                     contentAlignment = Alignment.Center,
                 ) {
                     val art = m.art

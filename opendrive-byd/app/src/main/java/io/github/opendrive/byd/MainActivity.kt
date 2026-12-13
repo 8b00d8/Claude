@@ -17,7 +17,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -68,8 +72,25 @@ class MainActivity : ComponentActivity(), Actions {
         Od.Accent = Od.Accents[vm.prefs.accent.coerceIn(0, Od.Accents.lastIndex)].second
         handle(intent)
         showSetup = !vm.prefs.setupDone
+        // while the app is in front, re-check permissions every second so "Allow" turns into a tick
+        // as soon as the person comes back from the car's settings
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) { refreshSetup(); delay(1000) }
+            }
+        }
 
         setContent {
+            // day and night: follow the car (its night mode switches the system to dark), unless chosen by hand
+            val night = isSystemInDarkTheme()
+            val light = when (setup.themeMode) { 1 -> true; 2 -> false; else -> !night }
+            SideEffect {
+                Od.light = light
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = light
+                    isAppearanceLightNavigationBars = light
+                }
+            }
             val car by vm.vehicle.state.collectAsStateWithLifecycle()
             val media by vm.media.state.collectAsStateWithLifecycle()
             val apps by vm.apps.apps.collectAsStateWithLifecycle()
@@ -172,6 +193,8 @@ class MainActivity : ComponentActivity(), Actions {
             showMedia = p.showMedia,
             showMessages = p.showMessages,
             accent = p.accent,
+            themeMode = p.themeMode,
+            showClimate = p.showClimate,
             version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty(),
         )
     }
@@ -202,7 +225,7 @@ class MainActivity : ComponentActivity(), Actions {
         val i = when (what) {
             "overlay" -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
             "notifications" -> Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-            "accessibility" -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            "accessibility" -> { openAccessibility(); return }
             "home" -> Intent(Settings.ACTION_HOME_SETTINGS)
             else -> return
         }
@@ -219,9 +242,59 @@ class MainActivity : ComponentActivity(), Actions {
             "door_alert" -> p.doorAlert = !p.doorAlert
             "show_media" -> p.showMedia = !p.showMedia
             "show_messages" -> p.showMessages = !p.showMessages
+            "show_climate" -> p.showClimate = !p.showClimate
+            "theme_0", "theme_1", "theme_2" -> p.themeMode = what.last().digitToInt()
             "reset_tiles" -> { tileKeys = Prefs.DEFAULT_TILES; p.homeTiles = Prefs.DEFAULT_TILES; toast("Home tiles reset") }
         }
         refreshSetup()
+    }
+
+    /**
+     * "Use OpenDrive as home" needs the accessibility switch. Some cars hide the accessibility page or
+     * ignore the plain request, so try the direct page for our switch, then the list, then the
+     * Settings app's own activity, then Settings itself, and say where to tap.
+     */
+    private fun openAccessibility() {
+        val service = android.content.ComponentName(this, HomeGuardService::class.java)
+        val tries = listOf(
+            Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
+                .putExtra(Intent.EXTRA_COMPONENT_NAME, service.flattenToString()),
+            Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
+            Intent().setClassName("com.android.settings", "com.android.settings.Settings\$AccessibilitySettingsActivity"),
+            Intent(Settings.ACTION_SETTINGS),
+        )
+        val opened = tries.firstOrNull { i ->
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            i.resolveActivity(packageManager) != null && runCatching { startActivity(i) }.isSuccess
+        }
+        when (opened) {
+            null -> toast("This car does not open the accessibility page. OpenDrive still opens when the car starts.")
+            tries[0] -> toast("Turn on \"OpenDrive home\", then come back")
+            tries[3] -> toast("Open Accessibility, tap \"OpenDrive home\" and turn it on")
+            else -> toast("Tap \"OpenDrive home\" and turn it on, then come back")
+        }
+    }
+
+    override fun climate(op: String) {
+        val v = vm.vehicle
+        val st = v.state.value
+        // without readings from the car there is nothing to control here: open the car's own climate window
+        if (op == "open" || st.climate.on == null) { byd(BydTarget.CLIMATE); return }
+        when (op) {
+            "power" -> v.toggleClimate()
+            "ac" -> v.toggleCompressor()
+            "recirc" -> v.toggleRecirculation()
+            "fan+" -> v.changeFan(1)
+            "fan-" -> v.changeFan(-1)
+            "temp_d+" -> v.changeTemp(true, .5f)
+            "temp_d-" -> v.changeTemp(true, -.5f)
+            "temp_p+" -> v.changeTemp(false, .5f)
+            "temp_p-" -> v.changeTemp(false, -.5f)
+            "auto", "defrost_front", "defrost_rear" -> {
+                val ctl = when (op) { "auto" -> Ctl.AC_AUTO; "defrost_front" -> Ctl.DEFROST_FRONT; else -> Ctl.DEFROST_REAR }
+                if (v.set(ctl, if ((st[ctl] ?: 0) > 0) 0 else 1) != null) byd(BydTarget.CLIMATE)
+            }
+        }
     }
 
     override fun pickTarget(t: BydTarget) { picking = Picking.Target(t) }

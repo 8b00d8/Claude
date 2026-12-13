@@ -50,6 +50,16 @@ fun LauncherSettings(ui: Ui, a: Actions) {
                         }
                     }
                     Line()
+                    Row_(Icons.Outlined.Brightness6, "Day and night",
+                        when (s.themeMode) { 1 -> "Always light"; 2 -> "Always dark"; else -> "Follows the car: light by day, dark at night" }) {
+                        Segmented(listOf("Auto", "Light", "Dark"), s.themeMode) { a.toggle("theme_$it") }
+                    }
+                    Line()
+                    Row_(Icons.Outlined.AcUnit, "Climate bar", "Temperature, fan and A/C along the bottom of the screen",
+                        onClick = { a.toggle("show_climate") }) {
+                        Toggle(s.showClimate) { a.toggle("show_climate") }
+                    }
+                    Line()
                     Row_(Icons.Outlined.MusicNote, "Now playing card", "Hide both cards to get twelve home tiles", onClick = { a.toggle("show_media") }) {
                         Toggle(s.showMedia) { a.toggle("show_media") }
                     }

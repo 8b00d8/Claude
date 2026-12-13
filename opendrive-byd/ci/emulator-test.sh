@@ -98,6 +98,12 @@ shot 13-other-app-with-home-button 4
 d=$(adb shell wm density | grep -oE "[0-9]+" | tail -1); c=$((24 + 34 * d / 160)); cy=$((300 + 34 * d / 160))
 adb shell input tap $c $cy; echo "tapped floating Home at $c,$cy"
 shot 14-home-button-back 3
+# the AC line at the bottom
+home; tap "Driver warmer"; tap "Driver warmer"; tap "Fan up"; shot 15-climate-bar 2
+# day and night: the car's night mode switches the system to dark; by day OpenDrive is light
+adb shell cmd uimode night no; home; shot 16-day-light-theme 4
+adb shell am start -n $PKG/.MainActivity --es page launcher; shot 16b-day-launcher-settings 3
+adb shell cmd uimode night yes; home; shot 17-night-dark-theme 4
 cat "$OUT/opened.txt"
 
 adb logcat -d > "$OUT/logcat.txt"

@@ -79,6 +79,8 @@ interface Actions {
     /** Checks GitHub for a newer OpenDrive, or installs the one found. */
     fun update()
     fun finishSetup()
+    /** Climate bar: "temp_d+", "fan-", "ac", "auto", "recirc", "power", "defrost_front", "defrost_rear", "open"... */
+    fun climate(op: String)
 }
 
 /** Everything a screen shows. */
@@ -115,6 +117,8 @@ data class Setup(
     val showMedia: Boolean = true,
     val showMessages: Boolean = true,
     val accent: Int = 0,
+    val themeMode: Int = 0,
+    val showClimate: Boolean = true,
     val version: String = "",
 )
 
@@ -132,6 +136,7 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
                         Page.LAUNCHER -> LauncherSettings(ui, a)
                     }
                 }
+                if (ui.setup.showClimate) ClimateBar(ui, a, Modifier.padding(top = 16.dp))
             }
         }
         Banner(banner, Modifier.align(Alignment.TopCenter))
@@ -208,7 +213,7 @@ private fun TopBar(page: Page, ui: Ui) {
         Page.APPS -> "Apps"
         Page.LAUNCHER -> "Launcher settings"
     }
-    Row(Modifier.fillMaxWidth().height(96.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(84.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             T(title, 30.sp, weight = FontWeight.Medium)
             T(SimpleDateFormat("EEEE d MMMM", Locale.ENGLISH).format(now), 15.sp, Od.Dim)

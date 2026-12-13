@@ -41,6 +41,16 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("setup_done", false)
         set(v) = sp.edit().putBoolean("setup_done", v).apply()
 
+    /** 0 = follow the car's day/night, 1 = always light, 2 = always dark. */
+    var themeMode: Int
+        get() = sp.getInt("theme_mode", 0)
+        set(v) = sp.edit().putInt("theme_mode", v).apply()
+
+    /** The climate bar along the bottom of the screen. */
+    var showClimate: Boolean
+        get() = sp.getBoolean("show_climate", true)
+        set(v) = sp.edit().putBoolean("show_climate", v).apply()
+
     var floatX: Int
         get() = sp.getInt("float_x", 24)
         set(v) = sp.edit().putInt("float_x", v).apply()

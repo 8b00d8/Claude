@@ -29,15 +29,20 @@ import androidx.compose.ui.unit.sp
 
 /** OpenDrive's one look: graphite glass-free surfaces, hairline borders, one blue accent. */
 object Od {
-    val Bg0 = Color(0xFF07090C)
-    val Bg1 = Color(0xFF0E1218)
-    val Card = Color(0xFF12161C)
-    val CardHi = Color(0xFF181D25)
-    val Line = Color(0x14FFFFFF)
-    val LineHi = Color(0x24FFFFFF)
-    val Text = Color(0xFFF3F5F8)
-    val Dim = Color(0xFF8B95A5)
-    val Faint = Color(0xFF566070)
+    /** Light (day) or dark (night) palette; follows the car's day/night mode unless the driver picks one. */
+    var light by mutableStateOf(false)
+    private fun pick(day: Long, night: Long) = Color(if (light) day else night)
+
+    val Bg0: Color get() = pick(0xFFE6EAF0, 0xFF07090C)
+    val Bg1: Color get() = pick(0xFFF2F4F7, 0xFF0E1218)
+    val Card: Color get() = pick(0xFFFFFFFF, 0xFF12161C)
+    val CardHi: Color get() = pick(0xFFEDF0F4, 0xFF181D25)
+    val Line: Color get() = pick(0x1A0E1218, 0x14FFFFFF)
+    val LineHi: Color get() = pick(0x2E0E1218, 0x24FFFFFF)
+    val Text: Color get() = pick(0xFF0E1218, 0xFFF3F5F8)
+    val Dim: Color get() = pick(0xFF5B6474, 0xFF8B95A5)
+    val Faint: Color get() = pick(0xFF98A1B0, 0xFF566070)
+
     /** Accent colours the driver can choose from in Launcher settings. */
     val Accents = listOf(
         "Blue" to Color(0xFF3E9BFF), "Teal" to Color(0xFF2DD4BF), "Green" to Color(0xFF34D399),
@@ -53,8 +58,9 @@ object Od {
     val Radius = 28.dp
     val Shape = RoundedCornerShape(Radius)
 
-    val background = Brush.radialGradient(
-        0f to Color(0xFF141B26), 0.55f to Bg1, 1f to Bg0,
+    val background: Brush get() = Brush.radialGradient(
+        if (light) listOf(Color(0xFFFFFFFF), Color(0xFFF2F4F7), Color(0xFFE3E7ED))
+        else listOf(Color(0xFF141B26), Color(0xFF0E1218), Color(0xFF07090C)),
         center = androidx.compose.ui.geometry.Offset(900f, -200f), radius = 2200f,
     )
 }
