@@ -43,8 +43,14 @@ class VehicleRepository private constructor(private val context: Context, privat
         // connecting to the car's services can take a while: never on the screen's thread, so the app opens at once
         job = own.launch {
             if (source == null) reloadSource()
+            var tick = 0
             while (isActive) {
                 refresh()
+                // the car's data allowed later (Allow everything, or BYD's Advanced permissions):
+                // in Auto, try the car again every 30 seconds, so live data starts without a restart
+                if (++tick % RETRY_TICKS == 0 && prefs.dataMode == Prefs.DataMode.AUTO && source !is BydAutoSource) {
+                    BydAutoSource.createIfAvailable(context)?.let { source = it; android.util.Log.i("OpenDriveCar", "car data now live") }
+                }
                 delay(POLL_MS)
             }
         }
@@ -167,6 +173,7 @@ class VehicleRepository private constructor(private val context: Context, privat
 
     companion object {
         const val POLL_MS = 500L
+        private const val RETRY_TICKS = 60
         @Volatile private var shared: VehicleRepository? = null
 
         /** The one reader of the car for the whole app. */
