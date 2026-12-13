@@ -243,13 +243,16 @@ private fun Centre(ui: Ui, a: Actions, left: Color, right: Color, modifier: Modi
     val c = ui.car.climate
     val on = c.on == true
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(if (on) Od.Green else Od.Faint))
-            Spacer(Modifier.width(8.dp))
-            Caption(if (on) "Climate on" else "Climate off", Modifier.weight(1f), if (on) Od.Text else Od.Dim)
-            c.insideTempC?.let { T("In ${"%.0f".format(it)}°", 14.sp, Od.Dim) }
-            ui.car.outsideTempC?.let { T("   Out ${"%.0f".format(it)}°", 14.sp, Od.Dim) }
+        // one tap scenes: several settings at once
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val icons = maxWidth >= 420.dp
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Scene(Icons.Outlined.AcUnit, "Cool down", Color(0xFF3D8BFF), icons, Modifier.weight(1f)) { a.climate("scene_cool") }
+                Scene(Icons.Outlined.WbSunny, "Warm up", Color(0xFFFF8A4A), icons, Modifier.weight(1f)) { a.climate("scene_warm") }
+                Scene(Icons.Outlined.Visibility, "Clear view", Color(0xFF2DD4BF), icons, Modifier.weight(1f)) { a.climate("scene_clear") }
+            }
         }
+        c.insideTempC?.let { T("Inside ${"%.0f".format(it)}°" + (ui.car.outsideTempC?.let { o -> "  ·  Outside ${"%.0f".format(o)}°" } ?: ""), 13.sp, Od.Dim, modifier = Modifier.padding(top = 8.dp)) }
         val seats = listOf(Ctl.SEAT_HEAT_DRIVER, Ctl.SEAT_HEAT_PASS, Ctl.SEAT_VENT_DRIVER, Ctl.SEAT_VENT_PASS).map { ui.car[it] ?: 0 }
         Car(c, left, right, seats, Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp))
         Fan(c, a)
@@ -497,6 +500,22 @@ private fun AirGlyph(mode: Int, color: Color, modifier: Modifier) = Canvas(modif
     if (mode >= 4) {
         drawLine(color, q(1.5f, 12.5f), q(5f, 2f), sw, cap = StrokeCap.Round)
         arrow(q(10f, 12f), q(6.2f, 8f))
+    }
+}
+
+@Composable
+private fun Scene(icon: ImageVector, label: String, color: Color, showIcon: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier.height(44.dp).clip(shape)
+            .background(Brush.horizontalGradient(listOf(color.copy(alpha = .28f), color.copy(alpha = .10f))))
+            .border(1.dp, color.copy(alpha = .45f), shape)
+            .clickable(onClick = onClick).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        if (showIcon) { Icon(icon, null, tint = color, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)) }
+        T(label, 14.sp, Od.Text, FontWeight.SemiBold)
     }
 }
 

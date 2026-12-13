@@ -38,6 +38,7 @@ import io.github.opendrive.byd.service.HomeGuardService
 import io.github.opendrive.byd.service.HubService
 import io.github.opendrive.byd.ui.*
 import io.github.opendrive.byd.vehicle.Ctl
+import io.github.opendrive.byd.vehicle.VehicleRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -343,6 +344,9 @@ class MainActivity : ComponentActivity(), Actions {
             "ac" -> v.toggleCompressor()
             "recirc" -> v.toggleRecirculation()
             "fan+" -> v.changeFan(1)
+            "scene_cool" -> { v.scene(VehicleRepository.Scene.COOL); toast("Cooling down") }
+            "scene_warm" -> { v.scene(VehicleRepository.Scene.WARM); toast("Warming up") }
+            "scene_clear" -> { v.scene(VehicleRepository.Scene.CLEAR); toast("Clearing the windscreen") }
             "mode_1", "mode_2", "mode_3", "mode_4", "mode_5" -> v.setWindMode(op.last().digitToInt())
             "seat_heat_d", "seat_heat_p", "seat_vent_d", "seat_vent_p", "wheel_heat" -> {
                 val ctl = when (op) {

@@ -47,13 +47,16 @@ class VehicleRepository(private val context: Context, private val prefs: Prefs) 
         job = null
     }
 
+    init { TripTracker.init(context) }
+
     private fun refresh() {
         val s = source
-        _state.value = try {
+        val st = try {
             s?.read() ?: VehicleState()
         } catch (t: Throwable) {
             VehicleState()
         }
+        _state.value = st.copy(trip = TripTracker.update(st))
     }
 
     // ---- climate commands: optimistic update, then the next poll confirms ----
@@ -101,6 +104,37 @@ class VehicleRepository(private val context: Context, private val prefs: Prefs) 
     fun toggleRecirculation() {
         val on = !(state.value.climate.recirculation ?: false)
         command({ setRecirculation(on) }) { it.copy(recirculation = on) }
+    }
+
+    enum class Scene { COOL, WARM, CLEAR }
+
+    /**
+     * One tap, several settings, sent one after another:
+     * cool down = coldest, A/C on, recirculating, full fan to the face;
+     * warm up = 28 °C, recirculating, strong fan to the feet (warm air rises);
+     * clear view = front demist, A/C on to dry the air, fresh air, strong fan to the windscreen.
+     */
+    fun scene(sc: Scene) {
+        val c = state.value.climate
+        if (c.on != true) {
+            command({ setClimatePower(true) }) { it.copy(on = true) }
+            commands.execute { Thread.sleep(800) } // let the unit wake before the rest
+        }
+        fun temps(t: Float) {
+            command({ setTemperature(true, t) }) { it.copy(driverTempC = t) }
+            command({ setTemperature(false, t) }) { it.copy(passengerTempC = t) }
+        }
+        fun compressor(on: Boolean) = command({ setCompressor(on) }) { it.copy(compressorOn = on) }
+        fun recirc(on: Boolean) = command({ setRecirculation(on) }) { it.copy(recirculation = on) }
+        fun fan(level: Int) { val l = level.coerceIn(1, c.fanMax); command({ setFanLevel(l) }) { it.copy(fanLevel = l) } }
+        when (sc) {
+            Scene.COOL -> { temps(17f); compressor(true); recirc(true); setWindMode(1); fan(c.fanMax) }
+            Scene.WARM -> { temps(28f); recirc(true); setWindMode(3); fan(c.fanMax - 2) }
+            Scene.CLEAR -> {
+                if (Ctl.DEFROST_FRONT in state.value.writable) set(Ctl.DEFROST_FRONT, 1)
+                compressor(true); recirc(false); setWindMode(5); fan(c.fanMax - 1)
+            }
+        }
     }
 
     /**

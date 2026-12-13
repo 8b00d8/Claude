@@ -135,6 +135,17 @@ private fun DriveCard(car: VehicleState, modifier: Modifier) {
             }
             Spacer(Modifier.height(if (tight) 8.dp else 14.dp))
             GearRow(car.gear)
+            // this drive, counted by OpenDrive from the car's speed
+            car.trip?.let { t ->
+                Spacer(Modifier.height(10.dp))
+                val parts = listOf("%.1f km".format(t.km), "${t.minutes} min") +
+                    (if (t.avgKmh > 0) listOf("avg %.0f km/h".format(t.avgKmh)) else emptyList())
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Caption("Trip", color = Od.Accent)
+                    Spacer(Modifier.width(10.dp))
+                    T(parts.joinToString("  ·  "), 14.sp, Od.Dim)
+                }
+            }
             Spacer(Modifier.weight(1f))
             car.batteryPct?.let { Level("Battery", it, car.evRangeKm, Od.Green); Spacer(Modifier.height(if (tight) 8.dp else 16.dp)) }
             car.fuelPct?.let { Level("Fuel", it, car.fuelRangeKm, Od.Amber); Spacer(Modifier.height(if (tight) 8.dp else 16.dp)) }

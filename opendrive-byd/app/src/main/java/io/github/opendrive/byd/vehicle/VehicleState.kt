@@ -13,6 +13,8 @@ data class VehicleState(
     val outsideTempC: Float? = null,
     val tyresKpa: List<Float?> = emptyList(), // FL, FR, RL, RR
     val climate: ClimateState = ClimateState(),
+    /** The drive so far (or the last one), counted by [TripTracker]. */
+    val trip: Trip? = null,
     /** Body, comfort and drive values (windows, locks, seats...). Missing key = not readable. */
     val values: Map<Ctl, Int> = emptyMap(),
     /** Controls this car accepts commands for. */
