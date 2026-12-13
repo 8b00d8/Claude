@@ -393,15 +393,19 @@ private fun QuickTile(p: Pin?, sub: String, modifier: Modifier, onClick: () -> U
             .background(Brush.verticalGradient(listOf(lerpColor(Od.Card, Color.White, .025f), Od.Card)))
             .border(1.dp, Od.Line, shape)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(18.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        // icon beside the name, so the name has the whole width and never meets the icon
-        Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
-            PinIcon(p, 40.dp)
-            Spacer(Modifier.width(14.dp))
-            Column {
-                T(p.title, 18.sp, weight = FontWeight.Medium)
-                T(sub, 13.sp, Od.Dim)
+        // icon beside the name, so the name has the whole width and never meets the icon;
+        // the small second line only where the tile is wide enough for it
+        BoxWithConstraints(Modifier.align(Alignment.CenterStart)) {
+            val wide = maxWidth >= 200.dp
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PinIcon(p, if (wide) 40.dp else 34.dp)
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    T(p.title, 17.sp, weight = FontWeight.Medium)
+                    if (wide) T(sub, 13.sp, Od.Dim)
+                }
             }
         }
     }
