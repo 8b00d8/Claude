@@ -68,6 +68,33 @@ adb shell dumpsys window | grep -iE "mStatusBar|mNavigationBar|isVisible|immersi
 adb shell am start -n $PKG/.MainActivity --ez saver true >/dev/null; shot 01s-screensaver 3
 adb shell input tap 900 500; shot 01t-after-wake 2
 show 01-home; show 01s-screensaver; show 01t-after-wake
+# ---- the car's own system connection (CarShell): DiLink's adbd listens inside on 5555; here the
+# emulator's adbd is switched to the same, then OpenDrive's Choose path must make OpenDrive Home
+# the home app through it (answering the "Allow USB debugging?" question if the emulator asks)
+echo "=== car connection test"
+adb install -r "$(dirname "$1")/OpenDriveHome.apk" && echo "home add-on installed"
+adb logcat -d >> "$OUT/logcat-before-sizes.txt"; adb logcat -c
+adb shell cmd role remove-role-holder android.app.role.HOME io.github.opendrive.byd.home 2>&1
+echo "home before:"; adb shell cmd role get-role-holders android.app.role.HOME
+adb tcpip 5555 2>&1; sleep 5; timeout 60 adb wait-for-device; sleep 5
+adb devices
+adb shell am start -n $PKG/.MainActivity --ez link true >/dev/null 2>&1; sleep 6
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
+echo "screen texts:"; python3 -c "import xml.etree.ElementTree as E;print([n.get('text') for n in E.parse('ui.xml').iter('node') if n.get('text')])" 2>/dev/null
+tap "Always allow from this computer" 2>/dev/null; sleep 1; tap "Allow" 2>/dev/null; sleep 8
+echo "home after:"; adb shell cmd role get-role-holders android.app.role.HOME
+shot 30-car-report 1; show 30-car-report
+adb logcat -d -s OpenDriveCar:I | grep -v "^-" | cut -c 33- | tail -40
+echo "secure settings permission:"; adb shell dumpsys package $PKG | grep -i "WRITE_SECURE_SETTINGS"
+tap "OK" 2>/dev/null; sleep 2
+echo "bars on OpenDrive home (want immersive.full=*):"; adb shell settings get global policy_control
+adb shell am start -a android.intent.action.SHOW_ALARMS >/dev/null; sleep 3
+echo "bars inside another app (want null):"; adb shell settings get global policy_control
+adb shell input keyevent KEYCODE_HOME; sleep 4
+echo "after Home button:"; top
+echo "bars back on home (want immersive.full=*):"; adb shell settings get global policy_control
+shot 31-home-after-link 1; show 31-home-after-link
+
 adb shell "cmd notification post -S bigtext -t 'Mom' msg1 'Are you on the way? Dinner is at 7'"
 shot 02-home-message 3
 
@@ -141,6 +168,8 @@ if [ -f "$HOMEAPK" ]; then
   adb shell input keyevent KEYCODE_HOME
   shot 18-home-button-opens-opendrive 4
   echo "Home button:" >> "$OUT/opened.txt"; top
+  echo "crash log after Home button:"; timeout 20 adb logcat -d -b crash | tail -40
+  timeout 20 adb logcat -d | grep -iE "FATAL|ANR in|Watchdog|system_server|lowmemorykiller" | tail -25
 fi
 cat "$OUT/opened.txt"
 
@@ -162,32 +191,6 @@ for sz in 0 2 4; do
 done
 adb shell am start -n $PKG/.MainActivity --es page home --ei size 2 >/dev/null; sleep 2
 for f in size2-home size4-home size4-launcher size2-launcher 19-climate 20-home-apps-page; do show $f; done
-
-# ---- the car's own system connection (CarShell): DiLink's adbd listens inside on 5555; here the
-# emulator's adbd is switched to the same, then OpenDrive's Choose path must make OpenDrive Home
-# the home app through it (answering the "Allow USB debugging?" question if the emulator asks)
-echo "=== car connection test"
-adb logcat -d >> "$OUT/logcat-before-sizes.txt"; adb logcat -c
-adb shell cmd role remove-role-holder android.app.role.HOME io.github.opendrive.byd.home 2>&1
-echo "home before:"; adb shell cmd role get-role-holders android.app.role.HOME
-adb tcpip 5555 2>&1; sleep 5; timeout 60 adb wait-for-device; sleep 5
-adb devices
-adb shell am start -n $PKG/.MainActivity --ez link true >/dev/null 2>&1; sleep 6
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
-echo "screen texts:"; python3 -c "import xml.etree.ElementTree as E;print([n.get('text') for n in E.parse('ui.xml').iter('node') if n.get('text')])" 2>/dev/null
-tap "Always allow from this computer" 2>/dev/null; sleep 1; tap "Allow" 2>/dev/null; sleep 8
-echo "home after:"; adb shell cmd role get-role-holders android.app.role.HOME
-shot 30-car-report 1; show 30-car-report
-adb logcat -d -s OpenDriveCar:I | grep -v "^-" | cut -c 33- | tail -40
-echo "secure settings permission:"; adb shell dumpsys package $PKG | grep -i "WRITE_SECURE_SETTINGS"
-tap "OK" 2>/dev/null; sleep 2
-echo "bars on OpenDrive home (want immersive.full=*):"; adb shell settings get global policy_control
-adb shell am start -a android.intent.action.SHOW_ALARMS >/dev/null; sleep 3
-echo "bars inside another app (want null):"; adb shell settings get global policy_control
-adb shell input keyevent KEYCODE_HOME; sleep 4
-echo "after Home button:"; top
-echo "bars back on home (want immersive.full=*):"; adb shell settings get global policy_control
-shot 31-home-after-link 1; show 31-home-after-link
 
 adb logcat -d > "$OUT/logcat.txt"
 cat "$OUT/logcat-before-sizes.txt" >> "$OUT/logcat.txt"
