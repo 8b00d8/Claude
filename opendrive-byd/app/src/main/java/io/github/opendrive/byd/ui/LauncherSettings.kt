@@ -1,5 +1,8 @@
 package io.github.opendrive.byd.ui
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,6 +33,7 @@ import io.github.opendrive.byd.byd.BydTarget
 import io.github.opendrive.byd.vehicle.Ctl
 import io.github.opendrive.byd.vehicle.VehicleState
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LauncherSettings(ui: Ui, a: Actions) {
     val s = ui.setup
@@ -39,7 +43,8 @@ fun LauncherSettings(ui: Ui, a: Actions) {
                 Section("Customize") {
                     Row_(Icons.Outlined.Palette, "Accent colour", Od.Accents[s.accent.coerceIn(0, Od.Accents.lastIndex)].first) {}
                     Spacer(Modifier.height(14.dp))
-                    Row(Modifier.padding(start = 62.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    // wraps onto a second line when there is no room
+                    FlowRow(Modifier.padding(start = 62.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Od.Accents.forEachIndexed { i, (name, c) ->
                             Box(
                                 Modifier.size(44.dp).clip(CircleShape).background(c)
@@ -199,7 +204,7 @@ fun LauncherSettings(ui: Ui, a: Actions) {
                 }
             }
         }
-        Panel(Modifier.width(460.dp).fillMaxHeight(), pad = 0.dp) {
+        Panel(Modifier.fillMaxWidth(.36f).fillMaxHeight(), pad = 0.dp) {
             Column(Modifier.fillMaxSize()) {
                 Column(Modifier.padding(start = 26.dp, end = 26.dp, top = 26.dp, bottom = 10.dp)) {
                     Caption("Shortcuts")
@@ -246,17 +251,23 @@ private fun Row_(
     onClick: (() -> Unit)? = null,
     end: @Composable () -> Unit,
 ) {
-    Row(Modifier.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Od.CardHi), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = if (ok == false) Od.Amber else Od.Text, modifier = Modifier.size(22.dp))
+    // narrow (large screen size): the control goes under the text instead of squeezing it
+    BoxWithConstraints(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)) {
+        val narrow = maxWidth < 560.dp
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Od.CardHi), contentAlignment = Alignment.Center) {
+                    Icon(icon, null, tint = if (ok == false) Od.Amber else Od.Text, modifier = Modifier.size(22.dp))
+                }
+                Spacer(Modifier.width(18.dp))
+                Column(Modifier.weight(1f)) {
+                    T(title, 17.sp, weight = FontWeight.Medium, lines = 2)
+                    T(sub, 14.sp, Od.Dim, lines = 3)
+                }
+                if (!narrow) { Spacer(Modifier.width(16.dp)); end() }
+            }
+            if (narrow) Box(Modifier.padding(start = 62.dp, top = 10.dp)) { end() }
         }
-        Spacer(Modifier.width(18.dp))
-        Column(Modifier.weight(1f)) {
-            T(title, 17.sp, weight = FontWeight.Medium)
-            T(sub, 14.sp, Od.Dim, lines = 2)
-        }
-        Spacer(Modifier.width(16.dp))
-        end()
     }
 }
 

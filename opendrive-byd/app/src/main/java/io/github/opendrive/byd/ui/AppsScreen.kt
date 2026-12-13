@@ -37,7 +37,7 @@ fun AppsScreen(ui: Ui, a: Actions) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Row(Modifier.fillMaxWidth().height(150.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 150.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 BigEntry(
                     Icons.Outlined.Settings, "Settings",
                     "The car's BYD settings: Wi-Fi, Bluetooth, display, sound and more",
@@ -51,32 +51,29 @@ fun AppsScreen(ui: Ui, a: Actions) {
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) { Caption("The car", Modifier.padding(top = 22.dp, bottom = 6.dp, start = 4.dp)) }
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                listOf(
-                    BydTarget.PHONE, BydTarget.CLIMATE, BydTarget.CAMERA, BydTarget.ENERGY,
-                    BydTarget.VEHICLE, BydTarget.MUSIC, BydTarget.RADIO, BydTarget.NAVIGATION,
-                ).forEach { t ->
-                    val icon = bydIcon(t)
-                    val shape = RoundedCornerShape(22.dp)
-                    Box(
-                        Modifier.weight(1f).height(104.dp).clip(shape).background(Od.Card).border(1.dp, Od.Line, shape)
-                            .combinedClickable(onClick = { a.byd(t) }, onLongClick = { a.pinKey("byd:${t.name}") })
-                            .padding(14.dp),
-                    ) {
-                        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                            Icon(icon, null, tint = Od.Accent, modifier = Modifier.size(28.dp))
-                            Spacer(Modifier.height(10.dp))
-                            T(t.title, 15.sp)
-                        }
-                    }
+        items(
+            listOf(
+                BydTarget.PHONE, BydTarget.CLIMATE, BydTarget.CAMERA, BydTarget.ENERGY,
+                BydTarget.VEHICLE, BydTarget.MUSIC, BydTarget.RADIO, BydTarget.NAVIGATION,
+            ),
+        ) { t ->
+            val shape = RoundedCornerShape(22.dp)
+            Box(
+                Modifier.fillMaxWidth().height(104.dp).clip(shape).background(Od.Card).border(1.dp, Od.Line, shape)
+                    .combinedClickable(onClick = { a.byd(t) }, onLongClick = { a.pinKey("byd:${t.name}") })
+                    .padding(10.dp),
+            ) {
+                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Icon(bydIcon(t), null, tint = Od.Accent, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.height(10.dp))
+                    T(t.title, 15.sp)
                 }
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.padding(top = 22.dp, bottom = 6.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Caption("All apps", Modifier.weight(1f))
-                T("Press and hold anything to pin it to the side bar", 13.sp, Od.Faint)
+                Caption("All apps", Modifier.padding(end = 16.dp))
+                T("Press and hold anything to pin it to the side bar", 13.sp, Od.Faint, modifier = Modifier.weight(1f), lines = 2)
             }
         }
         items(ui.apps, key = { it.key }) { app ->

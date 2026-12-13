@@ -2,6 +2,8 @@ package io.github.opendrive.byd.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,8 +31,8 @@ fun SetupScreen(s: Setup, a: Actions) {
             .clickable(remember { MutableInteractionSource() }, null) {},
         contentAlignment = Alignment.Center,
     ) {
-        Row(Modifier.fillMaxSize().padding(56.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(end = 56.dp)) {
+        Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).padding(40.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 40.dp).verticalScroll(rememberScrollState())) {
                 Box(Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(Od.AccentSoft), contentAlignment = Alignment.Center) {
                     Icon(Icons.Outlined.DirectionsCar, null, tint = Od.Accent, modifier = Modifier.size(34.dp))
                 }
@@ -45,8 +47,8 @@ fun SetupScreen(s: Setup, a: Actions) {
                 Spacer(Modifier.height(36.dp))
                 Pill("Start") { a.finishSetup() }
             }
-            Panel(Modifier.width(640.dp), pad = 26.dp) {
-                Column {
+            Panel(Modifier.fillMaxWidth(.55f), pad = 26.dp) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     Step(Icons.Outlined.Home, "Home button opens OpenDrive",
                         if (s.homeAddon) "Tap Choose, tap OpenDrive Home in the list, then Set as default"
                         else "Install the small OpenDrive Home add-on, then come back",
@@ -70,7 +72,7 @@ private fun Step(icon: ImageVector, title: String, sub: String, done: Boolean, b
         }
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f)) {
-            T(title, 18.sp, weight = FontWeight.Medium)
+            T(title, 18.sp, weight = FontWeight.Medium, lines = 2)
             T(sub, 14.sp, Od.Dim, lines = 2)
         }
         if (done) Icon(Icons.Outlined.CheckCircle, "Done", tint = Od.Green, modifier = Modifier.size(28.dp))

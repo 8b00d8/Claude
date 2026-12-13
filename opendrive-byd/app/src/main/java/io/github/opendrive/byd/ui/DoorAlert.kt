@@ -7,6 +7,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -53,12 +55,12 @@ fun DoorAlert(doors: Map<Ctl, Boolean>, art: DoorArt?, a: Actions) {
             .clickable(remember { MutableInteractionSource() }, null) {},
         contentAlignment = Alignment.Center,
     ) {
-        Row(Modifier.fillMaxSize().padding(48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).padding(32.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                 if (art?.found == true) BydCar(art, doors) else DoorPlan(doors)
             }
             Spacer(Modifier.width(48.dp))
-            Column(Modifier.width(520.dp)) {
+            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
                 val all = open.isEmpty()
                 Icon(
                     if (all) Icons.Outlined.CheckCircle else Icons.Outlined.WarningAmber, null,
@@ -97,7 +99,7 @@ fun DoorAlert(doors: Map<Ctl, Boolean>, art: DoorArt?, a: Actions) {
 @Composable
 private fun BydCar(art: DoorArt, doors: Map<Ctl, Boolean>) {
     val body = art.body ?: return
-    Box(Modifier.fillMaxHeight().aspectRatio(body.width.toFloat() / body.height), contentAlignment = Alignment.Center) {
+    Box(Modifier.aspectRatio(body.width.toFloat() / body.height), contentAlignment = Alignment.Center) {
         Image(body, "Car", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         Ctl.openings.forEach { c ->
             val img = art.parts[c] ?: return@forEach
@@ -116,17 +118,20 @@ private fun BydCar(art: DoorArt, doors: Map<Ctl, Boolean>) {
 
 /** No BYD pictures on this device: the six openings as tiles, placed where they are on the car. */
 @Composable
-private fun DoorPlan(doors: Map<Ctl, Boolean>) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+private fun DoorPlan(doors: Map<Ctl, Boolean>) = BoxWithConstraints(contentAlignment = Alignment.Center) {
+    // the plan is 300 x 660 at full size; shrink it evenly to fit the room there is
+    val u = minOf(1f, maxHeight / 660.dp, maxWidth / 300.dp)
+    val g = 14.dp * u
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(g)) {
         Caption("Front")
-        PlanTile(Ctl.HOOD, doors, 300.dp, 96.dp)
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            PlanTile(Ctl.DOOR_FL, doors, 143.dp, 150.dp); PlanTile(Ctl.DOOR_FR, doors, 143.dp, 150.dp)
+        PlanTile(Ctl.HOOD, doors, 300.dp * u, 96.dp * u)
+        Row(horizontalArrangement = Arrangement.spacedBy(g)) {
+            PlanTile(Ctl.DOOR_FL, doors, 143.dp * u, 150.dp * u); PlanTile(Ctl.DOOR_FR, doors, 143.dp * u, 150.dp * u)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            PlanTile(Ctl.DOOR_RL, doors, 143.dp, 150.dp); PlanTile(Ctl.DOOR_RR, doors, 143.dp, 150.dp)
+        Row(horizontalArrangement = Arrangement.spacedBy(g)) {
+            PlanTile(Ctl.DOOR_RL, doors, 143.dp * u, 150.dp * u); PlanTile(Ctl.DOOR_RR, doors, 143.dp * u, 150.dp * u)
         }
-        PlanTile(Ctl.TRUNK, doors, 300.dp, 96.dp)
+        PlanTile(Ctl.TRUNK, doors, 300.dp * u, 96.dp * u)
         Caption("Rear")
     }
 }

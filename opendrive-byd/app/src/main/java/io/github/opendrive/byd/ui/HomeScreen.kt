@@ -1,5 +1,7 @@
 package io.github.opendrive.byd.ui
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
@@ -37,9 +39,43 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun HomeScreen(ui: Ui, a: Actions) {
+fun HomeScreen(ui: Ui, a: Actions) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    // with less room (larger screen size, smaller screen) the page scrolls instead of squeezing
+    if (maxHeight >= 400.dp && maxWidth >= 980.dp) HomeRoomy(ui, a, minOf(420.dp, maxWidth * .37f))
+    else HomeCompact(ui, a, maxWidth)
+}
+
+@Composable
+private fun HomeCompact(ui: Ui, a: Actions, width: Dp) {
+    val gap = 20.dp
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap)) {
+        val messages = ui.setup.showMessages && ui.setup.notifications
+        if (width >= 640.dp) Row(Modifier.fillMaxWidth().height(430.dp), horizontalArrangement = Arrangement.spacedBy(gap)) {
+            DriveCard(ui.car, Modifier.weight(1f).fillMaxHeight())
+            if (ui.setup.showMedia) MediaCard(ui, a, Modifier.weight(1f).fillMaxHeight())
+        } else {
+            DriveCard(ui.car, Modifier.fillMaxWidth().height(430.dp))
+            if (ui.setup.showMedia) MediaCard(ui, a, Modifier.fillMaxWidth().height(300.dp))
+        }
+        if (messages) MessagesCard(ui, Modifier.fillMaxWidth().height(240.dp))
+        val cols = (width / 190.dp).toInt().coerceIn(2, 4)
+        (0 until 12).chunked(cols).forEach { row ->
+            Row(Modifier.fillMaxWidth().height(124.dp), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                row.forEach { i ->
+                    val p = ui.tiles.getOrNull(i)
+                    QuickTile(p, if (p != null) detail(p, ui) else "", Modifier.weight(1f).fillMaxHeight(),
+                        onClick = { if (p != null) a.open(p) else a.editTile(i) }, onLongClick = { a.editTile(i) })
+                }
+                repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeRoomy(ui: Ui, a: Actions, driveWidth: Dp) {
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-        DriveCard(ui.car, Modifier.width(420.dp).fillMaxHeight())
+        DriveCard(ui.car, Modifier.width(driveWidth).fillMaxHeight())
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             // messages need notification access, which BYD blocks; without it the card stays hidden
             val messages = ui.setup.showMessages && ui.setup.notifications
@@ -171,7 +207,7 @@ private fun MediaCard(ui: Ui, a: Actions, modifier: Modifier) {
                         m.title == null -> {
                             T(if (m.playing) "Playing" else "Music", 22.sp, weight = FontWeight.Medium)
                             Spacer(Modifier.height(4.dp))
-                            T("Buttons below control what is playing. Tap here for the car's music", 15.sp, Od.Dim, lines = 2)
+                            T("Tap for the car's music", 15.sp, Od.Dim, lines = 2)
                         }
                         else -> {
                             T(m.title.orEmpty(), 24.sp, weight = FontWeight.Medium, lines = 2)

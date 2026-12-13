@@ -1,5 +1,7 @@
 package io.github.opendrive.byd.ui
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -129,10 +131,12 @@ data class Setup(
 @Composable
 fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
     Box(Modifier.fillMaxSize().background(Od.background)) {
-        Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
+        val short = maxHeight < 600.dp
+        Row(Modifier.fillMaxSize()) {
             Rail(page, ui.dock, a)
-            Column(Modifier.weight(1f).fillMaxHeight().padding(start = 8.dp, end = 28.dp, bottom = 24.dp)) {
-                TopBar(page, ui)
+            Column(Modifier.weight(1f).fillMaxHeight().padding(start = 8.dp, end = 28.dp, bottom = if (short) 12.dp else 24.dp)) {
+                TopBar(page, ui, if (short) 64.dp else 84.dp)
                 Box(Modifier.weight(1f)) {
                     when (page) {
                         Page.HOME -> HomeScreen(ui, a)
@@ -140,8 +144,9 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
                         Page.LAUNCHER -> LauncherSettings(ui, a)
                     }
                 }
-                if (ui.setup.showClimate) ClimateBar(ui, a, Modifier.padding(top = 16.dp))
+                if (ui.setup.showClimate) ClimateBar(ui, a, Modifier.padding(top = if (short) 10.dp else 16.dp), if (short) 68.dp else 84.dp)
             }
+        }
         }
         Banner(banner, Modifier.align(Alignment.TopCenter))
         AnimatedVisibility(ui.showSetup, enter = fadeIn(), exit = fadeOut()) { SetupScreen(ui.setup, a) }
@@ -209,7 +214,7 @@ fun rememberNow(): Date {
 }
 
 @Composable
-private fun TopBar(page: Page, ui: Ui) {
+private fun TopBar(page: Page, ui: Ui, height: Dp = 84.dp) {
     val now = rememberNow()
     val hour = remember(now) { java.util.Calendar.getInstance().apply { time = now }.get(java.util.Calendar.HOUR_OF_DAY) }
     val title = when (page) {
@@ -217,14 +222,15 @@ private fun TopBar(page: Page, ui: Ui) {
         Page.APPS -> "Apps"
         Page.LAUNCHER -> "Launcher settings"
     }
-    Row(Modifier.fillMaxWidth().height(84.dp), verticalAlignment = Alignment.CenterVertically) {
+    val short = height < 80.dp
+    Row(Modifier.fillMaxWidth().height(height), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            T(title, 30.sp, weight = FontWeight.Medium)
+            T(title, if (short) 26.sp else 30.sp, weight = FontWeight.Medium)
             T(SimpleDateFormat("EEEE d MMMM", Locale.ENGLISH).format(now), 15.sp, Od.Dim)
         }
         ui.phone?.let { Chip(Icons.Outlined.Bluetooth, it) ; Spacer(Modifier.width(12.dp)) }
         ui.car.outsideTempC?.let { Chip(Icons.Outlined.Thermostat, "%.0f°".format(it)); Spacer(Modifier.width(20.dp)) }
-        T(SimpleDateFormat("HH:mm", Locale.ENGLISH).format(now), 44.sp, weight = FontWeight.Light)
+        T(SimpleDateFormat("HH:mm", Locale.ENGLISH).format(now), if (short) 36.sp else 44.sp, weight = FontWeight.Light)
     }
 }
 
