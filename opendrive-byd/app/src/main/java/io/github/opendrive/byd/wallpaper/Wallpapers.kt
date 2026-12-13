@@ -43,7 +43,7 @@ object Wallpapers {
             val thumb = ii.optString("thumburl").takeIf { it.isNotBlank() } ?: continue
             if (w < 1600 || h <= 0 || w < h * 1.2) continue // landscape and large enough for the screen
             // the same picture at the screen's width (1920 is one of Commons' standard sizes)
-            val full = if ("/500px-" in thumb) thumb.replace("/500px-", "/1920px-") else ii.optString("url")
+            val full = if ("/500px-" in thumb && w > 1920) thumb.replace("/500px-", "/1920px-") else ii.optString("url")
             val artist = ii.optJSONObject("extmetadata")?.optJSONObject("Artist")?.optString("value")
                 ?.replace(Regex("<[^>]*>"), "")?.trim()?.take(60)
             val title = p.optString("title").removePrefix("File:").substringBeforeLast('.')
