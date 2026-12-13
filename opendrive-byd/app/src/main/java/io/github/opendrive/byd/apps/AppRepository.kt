@@ -62,10 +62,10 @@ class AppRepository(private val context: Context, private val prefs: Prefs) {
         val byPkg = list.groupBy { it.packageName }
         val picks = preferred.mapNotNull { byPkg[it]?.firstOrNull()?.key }.toMutableList()
         for (a in list) {
-            if (picks.size >= 8) break
+            if (picks.size >= 4) break
             if (a.key !in picks) picks += a.key
         }
-        return picks.take(8)
+        return picks.take(4)
     }
 
     /** Returns true if the app is now pinned. */

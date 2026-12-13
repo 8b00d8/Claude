@@ -64,15 +64,15 @@ tap "Launcher settings"; shot 04-launcher-settings 3
 adb shell input swipe 700 900 700 300 400; shot 05-launcher-settings-more 2
 
 # customizing: accent colour, pin anything to a home tile and to the side bar, twelve tiles without the cards
-adb shell am start -n $PKG/.MainActivity --es page launcher; sleep 2
+home; adb shell am start -n $PKG/.MainActivity --es page launcher; sleep 2
 tap "Purple"; shot 05a-accent-purple 2
 home; hold "Display"; shot 05b-tile-picker 2
-tap "Radio"; shot 05c-tile-now-radio 2
+tap "Phone"; shot 05c-tile-now-phone 2
 tap "Pin to side bar"; sleep 2; tap "Climate"; shot 05d-climate-pinned-to-side-bar 2
-adb shell am start -n $PKG/.MainActivity --es page launcher; sleep 2
+home; adb shell am start -n $PKG/.MainActivity --es page launcher; sleep 2
 tap "Now playing card"; tap "Messages card"
 home; shot 05e-twelve-tiles 2
-adb shell am start -n $PKG/.MainActivity --es page launcher; sleep 2
+home; adb shell am start -n $PKG/.MainActivity --es page launcher; sleep 2
 tap "Now playing card"; tap "Messages card"
 
 # the door alert, tried from Launcher settings (in the car a door opening brings it up)

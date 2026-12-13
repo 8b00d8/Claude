@@ -156,18 +156,19 @@ private fun Rail(page: Page, dock: List<Pin>, a: Actions) {
         ) {
             dock.forEach { p ->
                 Box(
-                    Modifier.padding(vertical = 7.dp).size(56.dp).clip(RoundedCornerShape(16.dp))
+                    Modifier.padding(vertical = 5.dp).size(56.dp).clip(RoundedCornerShape(16.dp))
                         .combinedClickable(onClick = { a.open(p) }, onLongClick = { a.removeFromDock(p.key) }),
                     contentAlignment = Alignment.Center,
-                ) { PinIcon(p, 48.dp) }
+                ) { PinIcon(p, 46.dp) }
             }
-            Box(
-                Modifier.padding(vertical = 7.dp).size(48.dp).clip(CircleShape).border(1.5.dp, Od.LineHi, CircleShape)
-                    .clickable { a.addToDock() },
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Outlined.Add, "Pin to side bar", tint = Od.Dim, modifier = Modifier.size(24.dp)) }
         }
-        Spacer(Modifier.height(10.dp))
+        // always visible, below the pins
+        Box(
+            Modifier.padding(vertical = 8.dp).size(48.dp).clip(CircleShape).border(1.5.dp, Od.LineHi, CircleShape)
+                .clickable { a.addToDock() },
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Outlined.Add, "Pin to side bar", tint = Od.Dim, modifier = Modifier.size(24.dp)) }
+        Spacer(Modifier.height(6.dp))
         RailItem(Icons.Outlined.Settings, "Settings", false) { a.byd(BydTarget.SETTINGS) }
         RailItem(Icons.Outlined.Tune, "Launcher settings", page == Page.LAUNCHER) { a.go(Page.LAUNCHER) }
     }
