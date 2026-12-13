@@ -201,20 +201,12 @@ fun LauncherSettings(ui: Ui, a: Actions) {
                     val u = ui.update
                     Row_(Icons.Outlined.SystemUpdate, "OpenDrive updates",
                         when (u) {
-                            Updater.State.Idle -> "Version ${s.version}. Get new versions straight from GitHub"
-                            Updater.State.Checking -> "Checking GitHub…"
-                            is Updater.State.UpToDate -> "Version ${s.version} is the newest"
-                            is Updater.State.Available -> "Version 1.0.${u.version} is ready. It downloads in the browser; tap it there to install"
-                            Updater.State.Opened -> "Tap the finished download to install it"
-                            is Updater.State.Failed -> "OpenDrive cannot reach GitHub on this car. Tap Open to get the newest version in Chrome (${Updater.PAGE})"
+                            is Updater.State.Available -> "Version 1.0.${u.version} is ready. Tap Update: Chrome downloads it, then tap the download to install"
+                            Updater.State.Opened -> "Tap the finished download in Chrome to install it"
+                            else -> "Version ${s.version}. Tap Update to download the newest version in Chrome"
                         },
                         ok = if (u is Updater.State.Available) false else null) {
-                        when (u) {
-                            is Updater.State.Available -> Pill("Install") { a.update() }
-                            Updater.State.Checking -> {}
-                            is Updater.State.Failed -> Pill("Open") { a.update() }
-                            else -> Pill("Check", false) { a.update() }
-                        }
+                        Pill("Update") { a.update() }
                     }
                 }
             }

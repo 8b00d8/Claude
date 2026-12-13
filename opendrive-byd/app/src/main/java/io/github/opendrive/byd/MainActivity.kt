@@ -392,23 +392,16 @@ class MainActivity : ComponentActivity(), Actions {
         refreshSetup()
     }
 
+    /**
+     * The car lets only its browser online, so OpenDrive never tries GitHub itself here: one tap
+     * hands the newest APK straight to Chrome, which downloads it; tapping the download installs it.
+     */
     override fun update() {
-        when (val u = update) {
-            is Updater.State.Available -> {
-                update = if (Updater.openDownload(this, u.url)) Updater.State.Opened else Updater.State.Failed("Could not open the browser")
-                toast("When the download finishes, tap it to install the update")
-            }
-            Updater.State.Checking -> {}
-            // the car often lets only the browser online: hand over to Chrome on the download page
-            is Updater.State.Failed -> {
-                if (Updater.openDownload(this, Updater.PAGE_URL)) toast("Tap OpenDriveBYD.apk, then tap the download to install")
-                else toast("Open Chrome and go to ${Updater.PAGE}")
-            }
-            else -> lifecycleScope.launch {
-                update = Updater.State.Checking
-                update = Updater.check(this@MainActivity)
-            }
-        }
+        val url = (update as? Updater.State.Available)?.url ?: Updater.APK_URL
+        if (Updater.openDownload(this, url)) {
+            update = Updater.State.Opened
+            toast("Downloading the newest OpenDrive in Chrome. When it finishes, tap it to install")
+        } else toast("Open Chrome and go to ${Updater.PAGE}")
     }
 
     override fun finishSetup() {

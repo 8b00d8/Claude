@@ -21,6 +21,8 @@ object Updater {
     /** The download page, short enough to type into the car's browser. */
     const val PAGE = "github.com/8b00d8/Claude/releases/latest"
     const val PAGE_URL = "https://$PAGE"
+    /** The newest OpenDrive itself: Chrome downloads it straight away, no page to look through. */
+    const val APK_URL = "https://github.com/8b00d8/Claude/releases/latest/download/OpenDriveBYD.apk"
     const val HOME_APK_URL = "https://github.com/8b00d8/Claude/releases/latest/download/OpenDriveHome.apk"
 
     sealed interface State {
