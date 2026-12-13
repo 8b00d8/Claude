@@ -34,6 +34,8 @@ jobs:
         run: |
           chmod +x gradlew
           # the tools saved from the last build first (download servers sometimes stall build machines)
+          # if the compiler stalls, print where it is stuck (every Java thread) so it can be fixed
+          ( sleep 300; for p in $(pgrep -f java); do echo "=== STACK $p"; jstack $p 2>/dev/null | grep -B2 -A40 -E '"main"|kotlin|Kotlin|Fir|fir' | head -400; done ) &
           ./gradlew --no-daemon --offline assembleRelease || ./gradlew --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk OpenDriveBYD.apk
       - name: Build the OpenDrive Home add-on
