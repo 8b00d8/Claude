@@ -397,7 +397,8 @@ private fun QuickTile(p: Pin?, sub: String, modifier: Modifier, onClick: () -> U
             .padding(18.dp),
     ) {
         Box(Modifier.align(Alignment.TopEnd)) { PinIcon(p, 40.dp) }
-        Column(Modifier.align(Alignment.BottomStart)) {
+        // keep the name clear of the icon in the corner, however short the tile is
+        Column(Modifier.align(Alignment.BottomStart).padding(end = 46.dp)) {
             T(p.title, 19.sp, weight = FontWeight.Medium)
             T(sub, 14.sp, Od.Dim)
         }

@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -72,7 +73,12 @@ fun ClimateScreen(ui: Ui, a: Actions) = BoxWithConstraints(Modifier.fillMaxSize(
                         ui.car[Ctl.INSIDE_TEMP]?.let { T("Inside $it°", 14.sp, Od.Dim) }
                         ui.car.outsideTempC?.let { T("   Outside ${"%.0f".format(it)}°", 14.sp, Od.Dim) }
                     }
-                    Cabin(c, Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp))
+                    // the drawing, with where the air goes right beside it
+                    Row(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Cabin(c, Modifier.weight(1f).fillMaxHeight())
+                        Spacer(Modifier.width(12.dp))
+                        AirTo(c, a)
+                    }
                     Fan(c, a)
                 }
             }
@@ -158,59 +164,132 @@ private fun Cabin(c: ClimateState, modifier: Modifier) {
     val mode = c.windMode ?: 1
     val left by animateColorAsState(if (on) tempColor(c.driverTempC, true) else Od.Faint, label = "l")
     val right by animateColorAsState(if (on) tempColor(c.passengerTempC, true) else Od.Faint, label = "r")
-    val body = Od.Card
+    val body = Od.CardHi
     val line = Od.LineHi
-    val seat = Od.CardHi
-    val glass = Od.Accent.copy(alpha = .10f)
+    val seat = lerpColor(Od.CardHi, Od.Text, .10f)
+    val tyre = lerpColor(Od.Bg0, Color.Black, .35f)
+    val glass = Od.Accent
     Canvas(modifier) {
-        // the car from above, nose up, sized to fit
+        // the car from above, nose up, sized to fit with room for wheels and mirrors
         val h = size.height
-        val w = minOf(size.width, h * .62f)
+        val w = minOf(size.width * .80f, h * .56f)
         val x0 = (size.width - w) / 2f
-        val r = w * .28f
-        drawRoundRect(body, Offset(x0, 0f), Size(w, h), CornerRadius(r, r))
+        val r = w * .30f
+        // wheels and mirrors first, so the body sits on top of them
+        val ww = w * .11f; val wh = h * .15f
+        for (wy in listOf(h * .15f, h * .70f)) {
+            drawRoundRect(tyre, Offset(x0 - ww * .45f, wy), Size(ww, wh), CornerRadius(ww * .4f, ww * .4f))
+            drawRoundRect(tyre, Offset(x0 + w - ww * .55f, wy), Size(ww, wh), CornerRadius(ww * .4f, ww * .4f))
+        }
+        for (mx in listOf(x0 - w * .10f, x0 + w * .99f)) {
+            drawRoundRect(body, Offset(mx, h * .27f), Size(w * .11f, h * .035f), CornerRadius(20f, 20f))
+            drawRoundRect(line, Offset(mx, h * .27f), Size(w * .11f, h * .035f), CornerRadius(20f, 20f), style = Stroke(1.dp.toPx()))
+        }
+        drawRoundRect(
+            Brush.verticalGradient(listOf(lerpColor(body, Color.White, .06f), body, lerpColor(body, Color.Black, .10f))),
+            Offset(x0, 0f), Size(w, h), CornerRadius(r, r),
+        )
         drawRoundRect(line, Offset(x0, 0f), Size(w, h), CornerRadius(r, r), style = Stroke(2.dp.toPx()))
-        // windscreen
+        // bonnet line, windscreen and roof glass outline
+        drawLine(line, Offset(x0 + w * .30f, h * .03f), Offset(x0 + w * .30f, h * .10f), 1.5.dp.toPx())
+        drawLine(line, Offset(x0 + w * .70f, h * .03f), Offset(x0 + w * .70f, h * .10f), 1.5.dp.toPx())
         val ws = Path().apply {
-            moveTo(x0 + w * .14f, h * .22f); lineTo(x0 + w * .86f, h * .22f)
-            lineTo(x0 + w * .76f, h * .10f); lineTo(x0 + w * .24f, h * .10f); close()
+            moveTo(x0 + w * .12f, h * .23f); lineTo(x0 + w * .88f, h * .23f)
+            lineTo(x0 + w * .77f, h * .11f); lineTo(x0 + w * .23f, h * .11f); close()
         }
-        drawPath(ws, glass); drawPath(ws, line, style = Stroke(1.5.dp.toPx()))
-        // dashboard with its vents
-        drawRoundRect(seat, Offset(x0 + w * .10f, h * .24f), Size(w * .80f, h * .045f), CornerRadius(8f, 8f))
-        // front seats and rear bench
-        val sw = w * .30f; val sh = h * .20f
-        val lx = x0 + w * .12f; val rx = x0 + w * .58f; val sy = h * .40f
-        for (sx in listOf(lx, rx)) {
-            drawRoundRect(seat, Offset(sx, sy), Size(sw, sh), CornerRadius(sw * .25f, sw * .25f))
-            drawRoundRect(seat, Offset(sx + sw * .15f, sy + sh * .88f), Size(sw * .70f, sh * .16f), CornerRadius(10f, 10f))
+        drawPath(ws, Brush.verticalGradient(listOf(glass.copy(alpha = .22f), glass.copy(alpha = .06f)), h * .11f, h * .23f))
+        drawPath(ws, line, style = Stroke(1.5.dp.toPx()))
+        // the dashboard with its four vents (lit in each side's colour when the climate is on)
+        val dashY = h * .245f; val dashH = h * .05f
+        drawRoundRect(seat, Offset(x0 + w * .08f, dashY), Size(w * .84f, dashH), CornerRadius(dashH / 2, dashH / 2))
+        val vents = listOf(.17f, .36f, .64f, .83f).map { x0 + w * it }
+        vents.forEachIndexed { i, vx ->
+            val col = if (!on) line else if (i < 2) left else right
+            drawRoundRect(col, Offset(vx - w * .045f, dashY + dashH * .35f), Size(w * .09f, dashH * .30f), CornerRadius(6f, 6f))
         }
-        drawRoundRect(seat, Offset(x0 + w * .12f, h * .70f), Size(w * .76f, h * .16f), CornerRadius(w * .08f, w * .08f))
-        // rear window
-        drawRoundRect(glass, Offset(x0 + w * .22f, h * .90f), Size(w * .56f, h * .05f), CornerRadius(12f, 12f))
+        // front seats, centre console, rear bench
+        val sw = w * .30f; val sh = h * .21f
+        val lx = x0 + w * .12f; val rx = x0 + w * .58f; val sy = h * .38f
+        for ((sx, col) in listOf(lx to left, rx to right)) {
+            if (on) drawCircle(
+                Brush.radialGradient(listOf(col.copy(alpha = .30f), Color.Transparent), Offset(sx + sw / 2, sy + sh / 2), sw),
+                sw, Offset(sx + sw / 2, sy + sh / 2),
+            )
+            drawRoundRect(seat, Offset(sx, sy), Size(sw, sh * .80f), CornerRadius(sw * .22f, sw * .22f))
+            drawRoundRect(lerpColor(seat, Color.Black, .12f), Offset(sx + sw * .04f, sy + sh * .78f), Size(sw * .92f, sh * .20f), CornerRadius(14f, 14f))
+            drawRoundRect(lerpColor(seat, Color.White, .08f), Offset(sx + sw * .30f, sy + sh * .96f), Size(sw * .40f, sh * .09f), CornerRadius(10f, 10f))
+        }
+        drawRoundRect(lerpColor(seat, Color.Black, .08f), Offset(x0 + w * .45f, dashY + dashH), Size(w * .10f, h * .30f), CornerRadius(12f, 12f))
+        drawRoundRect(seat, Offset(x0 + w * .10f, h * .72f), Size(w * .80f, h * .15f), CornerRadius(w * .08f, w * .08f))
+        drawRoundRect(Brush.verticalGradient(listOf(glass.copy(alpha = .06f), glass.copy(alpha = .20f)), h * .90f, h * .955f),
+            Offset(x0 + w * .22f, h * .90f), Size(w * .56f, h * .055f), CornerRadius(12f, 12f))
 
         if (!on) return@Canvas
         val face = mode == 1 || mode == 2
         val feet = mode in 2..4
         val screen = mode == 4 || mode == 5 || mode >= 6
-        val ventY = h * .265f
-        for ((side, col) in listOf(0 to left, 1 to right)) {
-            val cx = if (side == 0) lx + sw / 2 else rx + sw / 2
-            if (face) airflow(Offset(cx, ventY), Offset(cx, sy + sh * .12f), col, p, fan)
-            if (feet) airflow(Offset(cx + (if (side == 0) -sw * .3f else sw * .3f), ventY + h * .01f), Offset(cx + (if (side == 0) -sw * .32f else sw * .32f), sy - h * .02f), col, (p + .5f) % 1f, fan)
-            if (screen) airflow(Offset(cx, ventY - h * .01f), Offset(cx, h * .13f), col, (p + .25f) % 1f, fan)
+        val out = dashY + dashH
+        for (side in 0..1) {
+            val col = if (side == 0) left else right
+            val sx = if (side == 0) lx else rx
+            val cx = sx + sw / 2
+            val outer = vents[if (side == 0) 0 else 3]; val inner = vents[if (side == 0) 1 else 2]
+            if (face) {
+                // from both vents of this side to the person's chest and face
+                airflow(Offset(outer, out), Offset(cx - sw * .12f, sy + sh * .45f), Offset(outer, sy - h * .02f), col, p, fan)
+                airflow(Offset(inner, out), Offset(cx + sw * .12f, sy + sh * .45f), Offset(inner, sy - h * .02f), col, (p + .5f) % 1f, fan)
+            }
+            if (feet) {
+                // under the dashboard, curling down to the footwell
+                val fx = cx + (if (side == 0) -sw * .30f else sw * .30f)
+                airflow(Offset(cx, out + h * .01f), Offset(fx, sy + sh * .10f), Offset(fx, out + h * .03f), col, (p + .3f) % 1f, fan)
+                airflow(Offset(cx, out + h * .01f), Offset(cx, sy + sh * .05f), Offset(cx, out + h * .05f), col, (p + .8f) % 1f, fan)
+            }
+            if (screen) {
+                // up and spreading across the windscreen
+                for ((k, tx) in listOf(.18f, .34f).withIndex()) {
+                    val x = if (side == 0) x0 + w * tx else x0 + w * (1 - tx)
+                    airflow(Offset(cx, dashY), Offset(x, h * .125f), Offset(cx, h * .17f), col, (p + k * .5f) % 1f, fan)
+                }
+            }
         }
     }
 }
 
-/** A soft stream with moving dots from [a] to [b]. */
-private fun DrawScope.airflow(a: Offset, b: Offset, color: Color, p: Float, fan: Int) {
-    drawLine(color.copy(alpha = .22f), a, b, strokeWidth = 10.dp.toPx(), cap = StrokeCap.Round)
+/** A soft curved stream from [a] to [b] (bending through [c]) with dots moving along it. */
+private fun DrawScope.airflow(a: Offset, b: Offset, c: Offset, color: Color, p: Float, fan: Int) {
+    fun at(t: Float): Offset {
+        val u = 1 - t
+        return Offset(u * u * a.x + 2 * u * t * c.x + t * t * b.x, u * u * a.y + 2 * u * t * c.y + t * t * b.y)
+    }
+    val path = Path().apply { moveTo(a.x, a.y); for (i in 1..20) at(i / 20f).let { lineTo(it.x, it.y) } }
+    drawPath(path, color.copy(alpha = .20f), style = Stroke(9.dp.toPx(), cap = StrokeCap.Round))
+    drawPath(path, color.copy(alpha = .35f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
     val dots = 2 + fan / 2
+    val rad = (3 + fan * .35f).dp.toPx()
     for (i in 0 until dots) {
         val t = (p + i.toFloat() / dots) % 1f
-        val pt = Offset(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
-        drawCircle(color.copy(alpha = 1f - t * .7f), radius = 4.dp.toPx(), center = pt)
+        drawCircle(color.copy(alpha = 1f - t * .75f), radius = rad * (1f - t * .4f), center = at(t))
+    }
+}
+
+/** Where the air goes: five choices beside the drawing. */
+@Composable
+private fun AirTo(c: ClimateState, a: Actions) {
+    Column(
+        Modifier.width(150.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+    ) {
+        Caption("Air to")
+        MODES.forEach { (m, name) ->
+            val active = c.windMode == m && c.on == true
+            val bg by animateColorAsState(if (active) Od.Accent else Od.CardHi, label = "m")
+            Box(
+                Modifier.fillMaxWidth().height(40.dp).clip(CircleShape).background(bg)
+                    .clickable { a.climate("mode_$m") }.padding(horizontal = 14.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) { T(name, 14.sp, if (active) Color.White else Od.Text, FontWeight.SemiBold) }
+        }
     }
 }
 
@@ -259,8 +338,6 @@ private fun Controls(ui: Ui, a: Actions) {
             Toggle(Icons.Outlined.Loop, "Recirculate", c.recirculation == true) { a.climate("recirc") }
             Toggle(Icons.Outlined.DeviceThermostat, "Front demist", ui.car[Ctl.DEFROST_FRONT] == 1) { a.climate("defrost_front") }
             Toggle(Icons.Outlined.DeviceThermostat, "Rear demist", ui.car[Ctl.DEFROST_REAR] == 1) { a.climate("defrost_rear") }
-            Box(Modifier.size(1.dp, 36.dp).background(Od.Line))
-            MODES.forEach { (m, name) -> Toggle(null, name, c.windMode == m) { a.climate("mode_$m") } }
             Box(Modifier.size(1.dp, 36.dp).background(Od.Line))
             Toggle(Icons.Outlined.OpenInNew, "BYD climate", false) { a.climate("open") }
         }
