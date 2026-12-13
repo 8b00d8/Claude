@@ -42,24 +42,25 @@ fun ClimateBar(ui: Ui, a: Actions, modifier: Modifier = Modifier, height: Dp = 8
         val content: @Composable RowScope.() -> Unit = {
             Temp(c.driverTempC, "Driver", roomy, { a.climate("temp_d-") }, { a.climate("temp_d+") })
             if (roomy) Spacer(Modifier.weight(1f)) else Spacer(Modifier.width(12.dp))
-            Chip(Icons.Outlined.PowerSettingsNew, "Climate power", on) { a.climate("power") }
-            Chip(null, "A/C", c.compressorOn == true, label = "A/C") { a.climate("ac") }
-            Chip(null, "Auto", ui.car[Ctl.AC_AUTO] == 1, label = "AUTO") { a.climate("auto") }
+            Chip(Icons.Outlined.PowerSettingsNew, "Climate power", on, tight = !roomy) { a.climate("power") }
+            Chip(null, "A/C", c.compressorOn == true, label = "A/C", tight = !roomy) { a.climate("ac") }
+            Chip(null, "Auto", ui.car[Ctl.AC_AUTO] == 1, label = "AUTO", tight = !roomy) { a.climate("auto") }
             Spacer(Modifier.width(10.dp))
             Row(
                 Modifier.clip(CircleShape).background(Od.CardHi).padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Small(Icons.Rounded.Remove, "Fan down") { a.climate("fan-") }
+                Small(Icons.Rounded.Remove, "Fan down", if (roomy) 46.dp else 40.dp) { a.climate("fan-") }
                 Icon(Icons.Outlined.Air, null, tint = if (on) Od.Accent else Od.Dim, modifier = Modifier.padding(horizontal = 6.dp).size(24.dp))
                 T((c.fanLevel ?: 0).toString(), 20.sp, weight = FontWeight.Medium, modifier = Modifier.padding(end = 6.dp))
-                Small(Icons.Rounded.Add, "Fan up") { a.climate("fan+") }
+                Small(Icons.Rounded.Add, "Fan up", if (roomy) 46.dp else 40.dp) { a.climate("fan+") }
             }
             Spacer(Modifier.width(10.dp))
-            Chip(Icons.Outlined.Loop, "Recirculation", c.recirculation == true) { a.climate("recirc") }
-            Chip(Icons.Outlined.DeviceThermostat, "Front defrost", ui.car[Ctl.DEFROST_FRONT] == 1, label = if (roomy) "FRONT" else "F") { a.climate("defrost_front") }
-            Chip(Icons.Outlined.DeviceThermostat, "Rear defrost", ui.car[Ctl.DEFROST_REAR] == 1, label = if (roomy) "REAR" else "R") { a.climate("defrost_rear") }
-            Box(
+            Chip(Icons.Outlined.Loop, "Recirculation", c.recirculation == true, tight = !roomy) { a.climate("recirc") }
+            Chip(if (roomy) Icons.Outlined.DeviceThermostat else null, "Front defrost", ui.car[Ctl.DEFROST_FRONT] == 1, label = "FRONT", tight = !roomy) { a.climate("defrost_front") }
+            Chip(if (roomy) Icons.Outlined.DeviceThermostat else null, "Rear defrost", ui.car[Ctl.DEFROST_REAR] == 1, label = "REAR", tight = !roomy) { a.climate("defrost_rear") }
+            // compact: the Climate tile and side-bar pin still open the car's own climate window
+            if (roomy) Box(
                 Modifier.padding(start = 6.dp).size(48.dp).clip(CircleShape).clickable { a.climate("open") }
                     .semantics { contentDescription = "Open the car's climate" },
                 contentAlignment = Alignment.Center,
@@ -78,32 +79,32 @@ fun ClimateBar(ui: Ui, a: Actions, modifier: Modifier = Modifier, height: Dp = 8
 @Composable
 private fun Temp(t: Float?, who: String, roomy: Boolean, down: () -> Unit, up: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Small(Icons.Rounded.Remove, "$who colder", down)
-        Column(Modifier.width(if (roomy) 96.dp else 80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            T(t?.let { "%.1f°".format(it) } ?: "--", if (roomy) 28.sp else 24.sp, weight = FontWeight.Light)
+        Small(Icons.Rounded.Remove, "$who colder", if (roomy) 46.dp else 40.dp, down)
+        Column(Modifier.width(if (roomy) 96.dp else 70.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            T(t?.let { "%.1f°".format(it) } ?: "--", if (roomy) 28.sp else 22.sp, weight = FontWeight.Light)
             T(who.uppercase(), 10.sp, Od.Faint, FontWeight.SemiBold, spacing = 1.2.sp)
         }
-        Small(Icons.Rounded.Add, "$who warmer", up)
+        Small(Icons.Rounded.Add, "$who warmer", if (roomy) 46.dp else 40.dp, up)
     }
 }
 
 @Composable
-private fun Small(icon: ImageVector, desc: String, onClick: () -> Unit) {
+private fun Small(icon: ImageVector, desc: String, size: Dp = 46.dp, onClick: () -> Unit) {
     Box(
-        Modifier.size(46.dp).clip(CircleShape).background(Od.CardHi).clickable(onClick = onClick)
+        Modifier.size(size).clip(CircleShape).background(Od.CardHi).clickable(onClick = onClick)
             .semantics { contentDescription = desc },
         contentAlignment = Alignment.Center,
     ) { Icon(icon, null, tint = Od.Text, modifier = Modifier.size(24.dp)) }
 }
 
 @Composable
-private fun Chip(icon: ImageVector?, desc: String, active: Boolean, label: String? = null, onClick: () -> Unit) {
+private fun Chip(icon: ImageVector?, desc: String, active: Boolean, label: String? = null, tight: Boolean = false, onClick: () -> Unit) {
     val bg by animateColorAsState(if (active) Od.Accent else Od.CardHi, label = "chip")
     val fg = if (active) Color.White else Od.Dim
     Row(
-        Modifier.padding(horizontal = 4.dp).height(50.dp).clip(CircleShape).background(bg).clickable(onClick = onClick)
+        Modifier.padding(horizontal = if (tight) 3.dp else 4.dp).height(if (tight) 44.dp else 50.dp).clip(CircleShape).background(bg).clickable(onClick = onClick)
             .semantics { contentDescription = desc }
-            .padding(horizontal = if (label != null) 16.dp else 13.dp),
+            .padding(horizontal = if (tight) 11.dp else if (label != null) 16.dp else 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) Icon(icon, null, tint = fg, modifier = Modifier.size(22.dp))

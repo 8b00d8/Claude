@@ -94,6 +94,9 @@ private fun HomeRoomy(ui: Ui, a: Actions, driveWidth: Dp) {
 @Composable
 private fun DriveCard(car: VehicleState, modifier: Modifier) {
     Panel(modifier, pad = 28.dp) {
+      BoxWithConstraints(Modifier.fillMaxSize()) {
+        // a short card gets smaller numbers so everything stays inside it
+        val tight = maxHeight < 430.dp
         Column(Modifier.fillMaxSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Caption("Drive", Modifier.weight(1f))
@@ -101,15 +104,15 @@ private fun DriveCard(car: VehicleState, modifier: Modifier) {
             }
             Spacer(Modifier.weight(.6f))
             Row(verticalAlignment = Alignment.Bottom) {
-                T("%.0f".format(car.speedKmh ?: 0f), 92.sp, weight = FontWeight.ExtraLight, spacing = (-3).sp)
+                T("%.0f".format(car.speedKmh ?: 0f), if (tight) 64.sp else 92.sp, weight = FontWeight.ExtraLight, spacing = (-3).sp)
                 Spacer(Modifier.width(10.dp))
-                T("km/h", 18.sp, Od.Dim, modifier = Modifier.padding(bottom = 18.dp))
+                T("km/h", 18.sp, Od.Dim, modifier = Modifier.padding(bottom = if (tight) 12.dp else 18.dp))
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(if (tight) 8.dp else 14.dp))
             GearRow(car.gear)
             Spacer(Modifier.weight(1f))
-            car.batteryPct?.let { Level("Battery", it, car.evRangeKm, Od.Green); Spacer(Modifier.height(16.dp)) }
-            car.fuelPct?.let { Level("Fuel", it, car.fuelRangeKm, Od.Amber); Spacer(Modifier.height(16.dp)) }
+            car.batteryPct?.let { Level("Battery", it, car.evRangeKm, Od.Green); Spacer(Modifier.height(if (tight) 8.dp else 16.dp)) }
+            car.fuelPct?.let { Level("Fuel", it, car.fuelRangeKm, Od.Amber); Spacer(Modifier.height(if (tight) 8.dp else 16.dp)) }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Od.Line))
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.Bottom) {
@@ -117,7 +120,7 @@ private fun DriveCard(car: VehicleState, modifier: Modifier) {
                     Caption("Total range")
                     Spacer(Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.Bottom) {
-                        T(car.totalRangeKm?.toString() ?: "—", 40.sp, weight = FontWeight.Light)
+                        T(car.totalRangeKm?.toString() ?: "—", if (tight) 30.sp else 40.sp, weight = FontWeight.Light)
                         T(" km", 16.sp, Od.Dim, modifier = Modifier.padding(bottom = 7.dp))
                     }
                 }
@@ -130,6 +133,7 @@ private fun DriveCard(car: VehicleState, modifier: Modifier) {
                 }
             }
         }
+      }
     }
 }
 
