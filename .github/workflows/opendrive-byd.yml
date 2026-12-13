@@ -44,6 +44,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="opendrive-byd-${GITHUB_REF_NAME//\//-}"
+          # screenshots are build artifacts now; remove the old screenshot releases so only downloads remain
+          gh release delete "opendrive-byd-screenshots-${GITHUB_REF_NAME//\//-}" --yes --cleanup-tag || true
+          gh release delete "opendrive-screenshots-${GITHUB_REF_NAME//\//-}" --yes --cleanup-tag || true
           gh release delete "$TAG" --yes --cleanup-tag || true
           gh release create "$TAG" opendrive-byd/OpenDriveBYD.apk \
             --target "$GITHUB_SHA" --latest \
