@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
@@ -344,8 +345,10 @@ private fun Car(c: ClimateState, left: Color, right: Color, seats: List<Int>, mo
         drawPath(cabin, Color(0xFF0D1117))
         drawPath(cabin, Color(0xFF2A3240), style = Stroke(1.5.dp.toPx()))
         // windscreen and rear glass tint
-        drawRect(Brush.verticalGradient(listOf(accent.copy(alpha = .30f), Color.Transparent), o(0f, .215f).y, o(0f, .33f).y), o(.10f, .215f), Size(w * .80f, h * .115f))
-        drawRect(Brush.verticalGradient(listOf(Color.Transparent, accent.copy(alpha = .22f)), o(0f, .80f).y, o(0f, .885f).y), o(.10f, .80f), Size(w * .80f, h * .085f))
+        clipPath(cabin) {
+            drawRect(Brush.verticalGradient(listOf(accent.copy(alpha = .30f), Color.Transparent), o(0f, .215f).y, o(0f, .33f).y), o(.08f, .215f), Size(w * .84f, h * .115f))
+            drawRect(Brush.verticalGradient(listOf(Color.Transparent, accent.copy(alpha = .22f)), o(0f, .80f).y, o(0f, .885f).y), o(.08f, .80f), Size(w * .84f, h * .085f))
+        }
 
         // dashboard with four vents, lit in each side's colour
         val dashY = .33f

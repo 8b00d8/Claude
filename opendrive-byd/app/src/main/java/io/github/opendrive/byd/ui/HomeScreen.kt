@@ -395,11 +395,14 @@ private fun QuickTile(p: Pin?, sub: String, modifier: Modifier, onClick: () -> U
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(18.dp),
     ) {
-        Box(Modifier.align(Alignment.TopEnd)) { PinIcon(p, 40.dp) }
-        // keep the name clear of the icon in the corner, however short the tile is
-        Column(Modifier.align(Alignment.BottomStart).padding(end = 46.dp)) {
-            T(p.title, 19.sp, weight = FontWeight.Medium)
-            T(sub, 14.sp, Od.Dim)
+        // icon beside the name, so the name has the whole width and never meets the icon
+        Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
+            PinIcon(p, 40.dp)
+            Spacer(Modifier.width(14.dp))
+            Column {
+                T(p.title, 18.sp, weight = FontWeight.Medium)
+                T(sub, 13.sp, Od.Dim)
+            }
         }
     }
 }
