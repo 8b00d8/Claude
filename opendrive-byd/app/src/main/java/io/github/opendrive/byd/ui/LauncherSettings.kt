@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import io.github.opendrive.byd.Prefs
 import io.github.opendrive.byd.Updater
 import io.github.opendrive.byd.byd.BydTarget
+import io.github.opendrive.byd.vehicle.Ctl
 import io.github.opendrive.byd.vehicle.VehicleState
 
 @Composable
@@ -120,6 +121,22 @@ fun LauncherSettings(ui: Ui, a: Actions) {
                         "Doors, boot and bonnet, while parked. Uses the car's own BYD pictures") {
                         Toggle(s.doorAlert) { a.toggle("door_alert") }
                     }
+                    Line()
+                    // what the car reports right now: open a door and this line changes
+                    val names = mapOf(
+                        Ctl.DOOR_FL to "front left door", Ctl.DOOR_FR to "front right door",
+                        Ctl.DOOR_RL to "rear left door", Ctl.DOOR_RR to "rear right door",
+                        Ctl.TRUNK to "boot", Ctl.HOOD to "bonnet",
+                    )
+                    val known = Ctl.openings.filter { it in ui.car.values }
+                    val open = known.filter { (ui.car[it] ?: 0) > 0 }
+                    Row_(Icons.Outlined.DirectionsCar, "Now",
+                        when {
+                            known.isEmpty() -> "The car is not reporting its doors"
+                            open.isEmpty() -> "All closed (${known.size} of 6 reported by the car)"
+                            else -> "Open: " + open.joinToString(", ") { names[it].orEmpty() }
+                        },
+                        ok = if (known.isEmpty()) false else null) {}
                     Line()
                     val art = ui.doorArt
                     Row_(Icons.Outlined.Image, "BYD car pictures",

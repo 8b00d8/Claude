@@ -96,20 +96,56 @@ class BydAutoSource private constructor(app: Context) : VehicleSource {
         )
     }
 
+    // ---- doors, boot and bonnet ----
+    // BYD's devices share a generic get(deviceType, featureId). The feature numbers below are the
+    // ones the open-source BYDMate project reads on real BYD cars (DiLink 3 and 5):
+    // doors and bonnet 0 = closed, 1 = open; boot 2 = closed, 1 = open, 3 = moving.
+    private val bodywork = device(BODYWORK)
+    private val featureGet: java.lang.reflect.Method? = (bodywork ?: ac)?.let { d ->
+        generateSequence<Class<*>>(d.javaClass) { it.superclass }.flatMap { it.declaredMethods.asSequence() }
+            .firstOrNull { m ->
+                m.name == "get" && m.parameterTypes.size == 2 &&
+                    m.parameterTypes.all { it == Int::class.javaPrimitiveType } &&
+                    (m.returnType == Int::class.javaPrimitiveType || m.returnType == Integer::class.java)
+            }?.apply { runCatching { isAccessible = true } }
+    }
+
+    private fun feature(fid: Int): Int? {
+        val m = featureGet ?: return null
+        val d = bodywork ?: ac ?: return null
+        return (runCatching { m.invoke(d, BODYWORK_TYPE, fid) }.getOrNull() as? Number)?.toInt()
+    }
+
+    private fun readOpenings(): Map<Ctl, Int> {
+        val out = HashMap<Ctl, Int>()
+        for ((c, fid) in DOOR_FEATURES) {
+            when (val v = feature(fid)) {
+                0 -> out[c] = 0
+                1 -> out[c] = 1
+                else -> if (c == Ctl.TRUNK && v == 2) out[c] = 0 else if (c == Ctl.TRUNK && v == 3) out[c] = 1
+            }
+        }
+        return out
+    }
+
     private fun readControls(): Map<Ctl, Int> {
         val out = HashMap<Ctl, Int>()
+        val openings = readOpenings()
         // AUTO: BYD's control mode is 0 = auto, 1 = manual
         ac?.let { a -> Reflect.number(a, listOf("getAcControlMode"))?.let { out[Ctl.AC_AUTO] = if (it.toInt() == 0) 1 else 0 } }
         for ((c, b) in controls) {
             val v = ControlResolver.read(b) ?: continue
             out[c] = when {
                 c == Ctl.AC_AUTO && Ctl.AC_AUTO in out -> continue
+                // doors, boot, bonnet: only 1 means open; closed, moving and "no answer" are not
+                c in Ctl.openings -> openings[c] ?: if (v == 1) 1 else 0
                 c.max == 1 && !c.readOnly -> if (v == 1) 1 else 0
                 c.max in 2..3 -> v.coerceIn(0, c.max)
                 c.max == 100 -> v.coerceIn(0, 100)
                 else -> v
             }
         }
+        out.putAll(openings)
         return out
     }
 
@@ -195,6 +231,14 @@ class BydAutoSource private constructor(app: Context) : VehicleSource {
 
     companion object {
         const val PKG = "android.hardware.bydauto"
+
+        /** BYD device type of the body functions in get(type, feature). */
+        private const val BODYWORK_TYPE = 1001
+        private val DOOR_FEATURES = mapOf(
+            Ctl.DOOR_FL to 692060168, Ctl.DOOR_FR to 692060170,
+            Ctl.DOOR_RL to 692060172, Ctl.DOOR_RR to 692060174,
+            Ctl.HOOD to 692060188, Ctl.TRUNK to 1074790416,
+        )
         const val SPEED = "$PKG.speed.BYDAutoSpeedDevice"
         const val STATISTIC = "$PKG.statistic.BYDAutoStatisticDevice"
         const val AC = "$PKG.ac.BYDAutoAcDevice"

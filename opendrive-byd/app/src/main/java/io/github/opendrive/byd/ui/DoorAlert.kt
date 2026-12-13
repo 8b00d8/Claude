@@ -101,6 +101,9 @@ private fun BydCar(art: DoorArt, doors: Map<Ctl, Boolean>) {
         Image(body, "Car", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         Ctl.openings.forEach { c ->
             val img = art.parts[c] ?: return@forEach
+            // a door picture only lines up if it is drawn on the same canvas as the car
+            val same = kotlin.math.abs(img.width.toFloat() / img.height - body.width.toFloat() / body.height) < .03f
+            if (!same) return@forEach
             val t by animateFloatAsState(if (doors[c] == true) 1f else 0f, tween(650), label = "door")
             if (t > 0f) Image(
                 img, null,
