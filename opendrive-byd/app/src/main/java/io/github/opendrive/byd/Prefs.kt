@@ -47,6 +47,11 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putInt("theme_mode", v).apply()
 
     /** The climate bar along the bottom of the screen. */
+    /** Screen size: index into Od.Sizes (2 = normal). */
+    var uiSize: Int
+        get() = sp.getInt("ui_size", 2)
+        set(v) = sp.edit().putInt("ui_size", v).apply()
+
     var showClimate: Boolean
         get() = sp.getBoolean("show_climate", true)
         set(v) = sp.edit().putBoolean("show_climate", v).apply()

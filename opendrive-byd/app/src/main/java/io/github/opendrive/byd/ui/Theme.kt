@@ -49,6 +49,15 @@ object Od {
         "Amber" to Color(0xFFFFB547), "Coral" to Color(0xFFFF6B6B), "Purple" to Color(0xFFA78BFA),
         "Pink" to Color(0xFFF472B6), "Silver" to Color(0xFFCBD5E1),
     )
+    /**
+     * Screen size choices. The layout is first fitted to the screen (see [DESIGN_W]), so it looks
+     * the same on any car; these then make everything smaller or larger.
+     */
+    val Sizes = listOf("Very small" to .78f, "Small" to .88f, "Normal" to 1f, "Large" to 1.14f, "Very large" to 1.3f)
+    /** The screen the layout is designed and tested for, in dp: 1920 x 1080 pixels at 1.5x. */
+    const val DESIGN_W = 1280f
+    const val DESIGN_H = 720f
+
     var Accent by mutableStateOf(Accents[0].second)
     val AccentSoft: Color get() = Accent.copy(alpha = .15f)
     val Green = Color(0xFF34D399)
@@ -103,6 +112,8 @@ fun T(
 ) = Text(
     text, modifier = modifier, color = color, fontSize = size, fontWeight = weight,
     maxLines = lines, overflow = TextOverflow.Ellipsis, letterSpacing = spacing,
+    // reports text that does not fit, so the automatic test can list every cut label
+    onTextLayout = { if (it.hasVisualOverflow) android.util.Log.w("OpenDriveCut", text) },
 )
 
 /** Small capitals above a section or card. */

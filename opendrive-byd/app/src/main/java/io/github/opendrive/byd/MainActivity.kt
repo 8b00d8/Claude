@@ -19,6 +19,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -117,33 +122,41 @@ class MainActivity : ComponentActivity(), Actions {
             BackHandler(enabled = page != Page.HOME || doorsShown) {
                 if (doorsShown) dismissDoors() else page = Page.HOME
             }
-            Root(
-                page,
-                Ui(
-                    car = car, media = media, apps = apps, dock = dock, tiles = tiles, pinned = pinned, notices = notices,
-                    phone = phone, doorArt = doorArt, doors = if (doorsShown) doors else null,
-                    setup = setup, targets = targets, dataMode = vm.prefs.dataMode, update = update, showSetup = showSetup,
-                ),
-                banner, this,
-            )
-            when (val pk = picking) {
-                is Picking.Target -> PinPicker(
-                    "${pk.t.title} opens…", "Pick the car's app for this button", apps,
-                    noneLabel = "Automatic", noneIcon = Icons.Outlined.AutoAwesome, showCar = false,
-                    onPick = { key -> vm.prefs.setTarget(pk.t.name, key); picking = null; refreshTargets() },
-                    onDismiss = { picking = null },
+            // fit the layout to this screen, then apply the chosen size
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val base = LocalDensity.current
+                val fit = minOf(constraints.maxWidth / Od.DESIGN_W, constraints.maxHeight / Od.DESIGN_H)
+                val zoom = Od.Sizes[setup.size.coerceIn(0, Od.Sizes.lastIndex)].second
+                CompositionLocalProvider(LocalDensity provides Density(fit * zoom, base.fontScale)) {
+                Root(
+                    page,
+                    Ui(
+                        car = car, media = media, apps = apps, dock = dock, tiles = tiles, pinned = pinned, notices = notices,
+                        phone = phone, doorArt = doorArt, doors = if (doorsShown) doors else null,
+                        setup = setup, targets = targets, dataMode = vm.prefs.dataMode, update = update, showSetup = showSetup,
+                    ),
+                    banner, this,
                 )
-                is Picking.Tile -> PinPicker(
-                    "Pin to this tile", "One of the car's windows, or any app", apps, noneLabel = "Empty",
-                    onPick = { key -> setTile(pk.index, key.orEmpty()); picking = null },
-                    onDismiss = { picking = null },
-                )
-                Picking.Dock -> PinPicker(
-                    "Pin to the side bar", "One of the car's windows, or any app", apps, noneLabel = null,
-                    onPick = { key -> if (key != null && key !in pinned) pinKey(key); picking = null },
-                    onDismiss = { picking = null },
-                )
-                null -> {}
+                when (val pk = picking) {
+                    is Picking.Target -> PinPicker(
+                        "${pk.t.title} opens…", "Pick the car's app for this button", apps,
+                        noneLabel = "Automatic", noneIcon = Icons.Outlined.AutoAwesome, showCar = false,
+                        onPick = { key -> vm.prefs.setTarget(pk.t.name, key); picking = null; refreshTargets() },
+                        onDismiss = { picking = null },
+                    )
+                    is Picking.Tile -> PinPicker(
+                        "Pin to this tile", "One of the car's windows, or any app", apps, noneLabel = "Empty",
+                        onPick = { key -> setTile(pk.index, key.orEmpty()); picking = null },
+                        onDismiss = { picking = null },
+                    )
+                    Picking.Dock -> PinPicker(
+                        "Pin to the side bar", "One of the car's windows, or any app", apps, noneLabel = null,
+                        onPick = { key -> if (key != null && key !in pinned) pinKey(key); picking = null },
+                        onDismiss = { picking = null },
+                    )
+                    null -> {}
+                }
+                }
             }
         }
     }
@@ -161,6 +174,8 @@ class MainActivity : ComponentActivity(), Actions {
             PAGE_DOORS -> { dismissedAt = null }
             PAGE_DOOR_TEST -> testDoors()
         }
+        // the automatic test switches sizes this way
+        i?.getIntExtra("size", -1)?.takeIf { it in Od.Sizes.indices }?.let { vm.prefs.uiSize = it; refreshSetup() }
     }
 
     override fun onResume() {
@@ -194,6 +209,7 @@ class MainActivity : ComponentActivity(), Actions {
             showMedia = p.showMedia,
             showMessages = p.showMessages,
             accent = p.accent,
+            size = p.uiSize,
             themeMode = p.themeMode,
             showClimate = p.showClimate,
             version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty(),
@@ -244,6 +260,7 @@ class MainActivity : ComponentActivity(), Actions {
             "show_media" -> p.showMedia = !p.showMedia
             "show_messages" -> p.showMessages = !p.showMessages
             "show_climate" -> p.showClimate = !p.showClimate
+            "size_0", "size_1", "size_2", "size_3", "size_4" -> p.uiSize = what.last().digitToInt()
             "theme_0", "theme_1", "theme_2" -> p.themeMode = what.last().digitToInt()
             "reset_tiles" -> { tileKeys = Prefs.DEFAULT_TILES; p.homeTiles = Prefs.DEFAULT_TILES; toast("Home tiles reset") }
         }

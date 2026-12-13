@@ -51,6 +51,11 @@ fun LauncherSettings(ui: Ui, a: Actions) {
                         }
                     }
                     Line()
+                    Row_(Icons.Outlined.ZoomIn, "Screen size",
+                        "Make everything smaller or larger: ${Od.Sizes[s.size.coerceIn(0, Od.Sizes.lastIndex)].first}") {
+                        Segmented(listOf("XS", "S", "M", "L", "XL"), s.size) { a.toggle("size_$it") }
+                    }
+                    Line()
                     Row_(Icons.Outlined.Brightness6, "Day and night",
                         when (s.themeMode) { 1 -> "Always light"; 2 -> "Always dark"; else -> "Follows the car: light by day, dark at night" }) {
                         Segmented(listOf("Auto", "Light", "Dark"), s.themeMode) { a.toggle("theme_$it") }

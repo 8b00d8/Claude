@@ -125,7 +125,27 @@ if [ -f "$HOMEAPK" ]; then
 fi
 cat "$OUT/opened.txt"
 
+# ---- screen sizes: every page at each size; the app logs each text that does not fit (OpenDriveCut)
+show() { echo "IMG $1"; base64 -w 0 "$OUT/$1.png"; echo; echo "END $1"; }
+adb logcat -d > "$OUT/logcat-before-sizes.txt"
+for sz in 0 2 4; do
+  adb logcat -d >> "$OUT/logcat-before-sizes.txt"; adb logcat -c
+  adb shell am start -n $PKG/.MainActivity --es page home --ei size $sz >/dev/null; sleep 3
+  shot size$sz-home 2
+  adb shell am start -n $PKG/.MainActivity --es page apps >/dev/null; shot size$sz-apps 3
+  adb shell am start -n $PKG/.MainActivity --es page launcher >/dev/null; shot size$sz-launcher 3
+  for k in 1 2 3 4; do adb shell input swipe 700 900 700 300 400; sleep 1; done; shot size$sz-launcher-end 2
+  adb shell am start -n $PKG/.MainActivity --es page home >/dev/null; sleep 2
+  hold "Wi-Fi"; shot size$sz-picker 2; adb shell input keyevent KEYCODE_BACK; sleep 1
+  adb shell am start -n $PKG/.MainActivity --es page door_test >/dev/null; shot size$sz-doors 3
+  sleep 8
+  echo "=== cut texts at size $sz:"; adb logcat -d -s OpenDriveCut:W | grep -v "^-" | sed 's/^.*OpenDriveCut: //' | sort -u
+done
+adb shell am start -n $PKG/.MainActivity --es page home --ei size 2 >/dev/null; sleep 2
+for f in size0-home size4-home size4-launcher size4-launcher-end size4-apps size4-doors size0-launcher; do show $f; done
+
 adb logcat -d > "$OUT/logcat.txt"
+cat "$OUT/logcat-before-sizes.txt" >> "$OUT/logcat.txt"
 grep OpenDriveDoorArt "$OUT/logcat.txt" > "$OUT/door-art.txt" || true
 if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; then
   echo "CRASH DETECTED"; grep -A30 "FATAL EXCEPTION" "$OUT/logcat.txt" | head -60
