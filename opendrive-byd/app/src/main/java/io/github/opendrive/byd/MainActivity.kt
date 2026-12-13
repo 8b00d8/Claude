@@ -263,6 +263,17 @@ class MainActivity : ComponentActivity(), Actions {
     private fun applyCarBars() {
         // the car's own bars follow the system setting; the window request below covers plain Android
         io.github.opendrive.byd.car.CarBars.set(this, vm.prefs.hideCarBars && resumed)
+        // DiLink keeps windows out of the strips where its bars were, even with the bars hidden:
+        // with the bars hidden, OpenDrive's window takes the whole screen, those strips included
+        val whole = vm.prefs.hideCarBars && checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+        @Suppress("DEPRECATION")
+        val flags = android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_OVERSCAN or
+            android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN
+        if (whole) window.addFlags(flags) else window.clearFlags(flags)
+        if (android.os.Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = if (whole) android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            else android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
+        }
         val c = WindowCompat.getInsetsController(window, window.decorView)
         if (vm.prefs.hideCarBars) {
             c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -460,6 +471,9 @@ class MainActivity : ComponentActivity(), Actions {
             appendLine(if (widgets) "$ok Widgets from any app can be added" else "$no Widgets need the car's connection")
             appendLine(if (usageAllowed()) "$ok OpenDrive opens when the car starts" else "$no Opening when the car starts needs the car's connection")
             carInfo?.let { appendLine(); append("Car: ${it.model}  ·  ${it.software}  ·  Android ${it.android}") }
+            // how much of the screen OpenDrive's window really gets
+            val real = android.graphics.Point().also { @Suppress("DEPRECATION") windowManager.defaultDisplay.getRealSize(it) }
+            appendLine(); append("Screen: OpenDrive ${window.decorView.width} x ${window.decorView.height} of ${real.x} x ${real.y}")
         }
         android.util.Log.i("OpenDriveCar", "report:\n$text\n${(r as? io.github.opendrive.byd.car.CarShell.Outcome.Done)?.output.orEmpty()}")
         val d = android.app.AlertDialog.Builder(this).setTitle("Car connection").setMessage(text).setPositiveButton("OK", null)
