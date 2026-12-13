@@ -12,15 +12,26 @@ android {
         applicationId = "io.github.opendrive.byd"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        // CI numbers every build, so the in-app updater can tell a newer one apart
+        val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = build
+        versionName = "1.0.$build"
     }
 
+    // One fixed key for every build, so each new APK installs as an update over the last one.
+    // It only identifies this open-source app's builds; it is not secret.
+    signingConfigs {
+        create("opendrive") {
+            storeFile = file("opendrive-byd.keystore")
+            storePassword = "opendrive-byd"
+            keyAlias = "opendrive"
+            keyPassword = "opendrive-byd"
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Signed with the debug key so the CI-built release APK installs directly.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("opendrive")
         }
     }
     compileOptions {

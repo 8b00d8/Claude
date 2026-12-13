@@ -76,6 +76,8 @@ interface Actions {
     /** Pins (or unpins) a car window "byd:NAME" or an app to the side bar. */
     fun pinKey(key: String)
     fun setAccent(index: Int)
+    /** Checks GitHub for a newer OpenDrive, or installs the one found. */
+    fun update()
 }
 
 /** Everything a screen shows. */
@@ -96,6 +98,7 @@ data class Ui(
     /** For each shortcut, the name of the app it opens on this car (null = nothing found). */
     val targets: Map<BydTarget, String?>,
     val dataMode: io.github.opendrive.byd.Prefs.DataMode,
+    val update: io.github.opendrive.byd.Updater.State = io.github.opendrive.byd.Updater.State.Idle,
 )
 
 data class Setup(

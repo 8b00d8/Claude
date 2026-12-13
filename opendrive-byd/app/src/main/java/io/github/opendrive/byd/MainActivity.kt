@@ -48,6 +48,8 @@ class MainActivity : ComponentActivity(), Actions {
     }
     private var picking by mutableStateOf<Picking?>(null)
     private var tileKeys by mutableStateOf<List<String>>(emptyList())
+    private var update by mutableStateOf<Updater.State>(Updater.State.Idle)
+    private var updateFile: java.io.File? = null
 
     /** Door alert: shown while true; [dismissedAt] remembers what was open when it was closed by hand. */
     private var doorsShown by mutableStateOf(false)
@@ -62,6 +64,8 @@ class MainActivity : ComponentActivity(), Actions {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         tileKeys = vm.prefs.homeTiles
+        // quietly look for a newer version once per start; Launcher settings shows "Install" if there is one
+        lifecycleScope.launch { Updater.check(this@MainActivity).let { if (it is Updater.State.Available) update = it } }
         Od.Accent = Od.Accents[vm.prefs.accent.coerceIn(0, Od.Accents.lastIndex)].second
         handle(intent)
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -102,7 +106,7 @@ class MainActivity : ComponentActivity(), Actions {
                 Ui(
                     car = car, media = media, apps = apps, dock = dock, tiles = tiles, pinned = pinned, notices = notices,
                     phone = phone, doorArt = doorArt, doors = if (doorsShown) doors else null,
-                    setup = setup, targets = targets, dataMode = vm.prefs.dataMode,
+                    setup = setup, targets = targets, dataMode = vm.prefs.dataMode, update = update,
                 ),
                 banner, this,
             )
@@ -250,6 +254,32 @@ class MainActivity : ComponentActivity(), Actions {
         vm.prefs.accent = index
         Od.Accent = Od.Accents[index].second
         refreshSetup()
+    }
+
+    override fun update() {
+        when (val u = update) {
+            is Updater.State.Available -> {
+                if (!Updater.canInstall(this)) {
+                    toast("Allow OpenDrive to install updates, then come back and tap Install again")
+                    Updater.askInstallPermission(this)
+                    return
+                }
+                lifecycleScope.launch {
+                    update = Updater.State.Downloading(0)
+                    val f = Updater.download(this@MainActivity, u.url) { p -> runOnUiThread { update = Updater.State.Downloading(p) } }
+                    if (f == null) { update = Updater.State.Failed("Download failed. Try again"); return@launch }
+                    updateFile = f
+                    update = if (Updater.install(this@MainActivity, f)) Updater.State.Installing else Updater.State.Failed("Android would not open the installer")
+                    delay(8000)
+                    if (update == Updater.State.Installing) update = u
+                }
+            }
+            Updater.State.Checking, is Updater.State.Downloading -> {}
+            else -> lifecycleScope.launch {
+                update = Updater.State.Checking
+                update = Updater.check(this@MainActivity)
+            }
+        }
     }
 
     private fun setTile(index: Int, key: String) {
