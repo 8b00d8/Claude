@@ -44,5 +44,5 @@ jobs:
           gh release delete "$TAG" --yes --cleanup-tag || true
           gh release create "$TAG" OpenDriveLauncher.apk \
             --target "$GITHUB_SHA" --prerelease \
-            --title "OpenDrive Launcher (${GITHUB_REF_NAME})" \
+            --title "Download: OpenDrive Launcher (old app)" \
             --notes "Latest APK built from ${GITHUB_SHA}. Download OpenDriveLauncher.apk and install it on the car."

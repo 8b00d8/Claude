@@ -40,13 +40,10 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash opendrive-launcher/ci/emulator-test.sh opendrive-launcher/app/build/outputs/apk/release/app-release.apk
-      - name: Publish screenshots
+      - name: Keep screenshots (as a build artifact, not a release)
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="opendrive-screenshots-${GITHUB_REF_NAME//\//-}"
-          gh release delete "$TAG" --yes --cleanup-tag || true
-          gh release create "$TAG" shots/* --target "$GITHUB_SHA" --prerelease \
-            --title "OpenDrive emulator screenshots (${GITHUB_REF_NAME})" \
-            --notes "Automated emulator run of ${GITHUB_SHA} on a 1920x1080 car-sized screen with demo data."
+        uses: actions/upload-artifact@v4
+        with:
+          name: opendrive-screenshots
+          path: shots
+          if-no-files-found: ignore

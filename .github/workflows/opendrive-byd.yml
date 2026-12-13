@@ -46,9 +46,9 @@ jobs:
           TAG="opendrive-byd-${GITHUB_REF_NAME//\//-}"
           gh release delete "$TAG" --yes --cleanup-tag || true
           gh release create "$TAG" opendrive-byd/OpenDriveBYD.apk \
-            --target "$GITHUB_SHA" --prerelease \
-            --title "OpenDrive BYD (${GITHUB_REF_NAME})" \
-            --notes "Latest APK built from ${GITHUB_SHA}. Installs next to the older OpenDrive Launcher.
+            --target "$GITHUB_SHA" --latest \
+            --title "Download: OpenDrive BYD (new app)" \
+            --notes "Tap OpenDriveBYD.apk below to download, then open it to install. Built from ${GITHUB_SHA}. Installs next to the older OpenDrive Launcher.
 
           versionCode: ${GITHUB_RUN_NUMBER}"
       - name: Enable KVM
@@ -64,15 +64,10 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash opendrive-byd/ci/emulator-test.sh opendrive-byd/OpenDriveBYD.apk
-      - name: Publish screenshots
+      - name: Keep screenshots (as a build artifact, not a release)
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          [ -d shots ] || exit 0
-          find shots -type f -empty -delete
-          TAG="opendrive-byd-screenshots-${GITHUB_REF_NAME//\//-}"
-          gh release delete "$TAG" --yes --cleanup-tag || true
-          gh release create "$TAG" shots/* --target "$GITHUB_SHA" --prerelease \
-            --title "OpenDrive BYD emulator screenshots (${GITHUB_REF_NAME})" \
-            --notes "Automated emulator run of ${GITHUB_SHA} on a 1920x1080 car-sized screen with demo data."
+        uses: actions/upload-artifact@v4
+        with:
+          name: opendrive-byd-screenshots
+          path: shots
+          if-no-files-found: ignore
