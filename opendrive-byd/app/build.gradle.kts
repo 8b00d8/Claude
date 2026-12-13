@@ -45,6 +45,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    // installed straight onto the car, never through Google Play, so Play's minimum target does not apply
+    lint { disable += "ExpiredTargetSdkVersion" }
     buildFeatures { compose = true }
 }
 

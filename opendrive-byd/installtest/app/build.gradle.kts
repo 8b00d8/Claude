@@ -21,5 +21,7 @@ android {
         create("byd") { dimension = "t"; applicationIdSuffix = ".byd"; resValue("string", "name", "Test 4 BYD permissions") }
         create("extras") { dimension = "t"; applicationIdSuffix = ".extras"; resValue("string", "name", "Test 5 Extras") }
     }
+    // installed straight onto the car, never through Google Play, so Play's minimum target does not apply
+    lint { disable += "ExpiredTargetSdkVersion" }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 }
