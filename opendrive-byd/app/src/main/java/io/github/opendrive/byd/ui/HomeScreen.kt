@@ -270,14 +270,13 @@ private fun QuickTiles(ui: Ui, a: Actions, modifier: Modifier) {
 @Composable
 private fun QuickTile(tile: Tile, modifier: Modifier, onClick: () -> Unit) {
     Panel(modifier, onClick = onClick, radius = 24.dp, pad = 18.dp) {
-        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(52.dp).clip(CircleShape).background(Od.AccentSoft), contentAlignment = Alignment.Center) {
-                Icon(tile.icon, null, tint = Od.Accent, modifier = Modifier.size(26.dp))
-            }
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                T(tile.t.title, 18.sp, weight = FontWeight.Medium)
-                Spacer(Modifier.height(2.dp))
+        Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier.align(Alignment.TopEnd).size(40.dp).clip(CircleShape).background(Od.AccentSoft),
+                contentAlignment = Alignment.Center,
+            ) { Icon(tile.icon, null, tint = Od.Accent, modifier = Modifier.size(22.dp)) }
+            Column(Modifier.align(Alignment.BottomStart)) {
+                T(tile.t.title, 19.sp, weight = FontWeight.Medium)
                 T(tile.sub, 14.sp, Od.Dim)
             }
         }
