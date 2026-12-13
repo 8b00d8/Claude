@@ -73,6 +73,11 @@ class Prefs(context: Context) {
         get() = sp.getString("board", null)
         set(v) = sp.edit().putString("board", v).apply()
 
+    /** The car allowed OpenDrive's system connection once (see CarShell); it then keeps the home set. */
+    var carLinked: Boolean
+        get() = sp.getBoolean("car_linked", false)
+        set(v) = sp.edit().putBoolean("car_linked", v).apply()
+
     var homeTiles: List<String>
         get() = sp.getString("home_tiles", null)?.split('\n') ?: DEFAULT_TILES
         set(v) = sp.edit().putString("home_tiles", v.joinToString("\n")).apply()

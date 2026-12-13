@@ -117,7 +117,7 @@ fun LauncherSettings(ui: Ui, a: Actions) {
                     Row_(Icons.Outlined.Home, "Home button opens OpenDrive",
                         when {
                             s.isHome -> "The car's Home button brings you here"
-                            s.homeAddon -> "Tap Choose, tap \"OpenDrive Home\" in the list, then Set as default"
+                            s.homeAddon -> "Tap Choose. When the car asks \"Allow USB debugging?\", tick Always allow and tap Allow"
                             else -> "Needs the small OpenDrive Home add-on from the download page"
                         },
                         ok = s.isHome) {

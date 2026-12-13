@@ -312,13 +312,50 @@ class MainActivity : ComponentActivity(), Actions {
             else toast("Open Chrome, go to ${Updater.PAGE} and tap OpenDriveHome.apk")
             return
         }
-        // The add-on asks Android itself ("Set OpenDrive Home as the default home app?"). That is
-        // Android's own question, not a Settings page, so the car's block on settings pages does not apply.
-        val ask = Intent().setClassName(HOME_ADDON, "$HOME_ADDON.SetDefault").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (runCatching { startActivity(ask) }.isFailure) {
-            toast("Update OpenDrive Home from ${Updater.PAGE}, then try again")
+        linkCar()
+    }
+
+    /**
+     * Sets OpenDrive Home as the car's home app through the car's own system connection (see
+     * CarShell): the car asks once "Allow USB debugging?", and from then on OpenDrive can set the
+     * home, allow widgets, music and messages by itself. If the car has that connection switched
+     * off, Android's own "default home app" question is the fallback.
+     */
+    private var linking = false
+    private fun linkCar() {
+        if (linking) return
+        linking = true
+        toast("Connecting to the car…")
+        lifecycleScope.launch {
+            val r = withContext(Dispatchers.IO) {
+                io.github.opendrive.byd.car.CarShell.run(
+                    this@MainActivity,
+                    io.github.opendrive.byd.car.CarShell.HOME + io.github.opendrive.byd.car.CarShell.extras(packageName),
+                    onAsk = { runOnUiThread { longToast("The car now asks \"Allow USB debugging?\": tick Always allow, then tap Allow") } },
+                )
+            }
+            linking = false
+            android.util.Log.i("OpenDriveCar", r.toString())
+            when (r) {
+                is io.github.opendrive.byd.car.CarShell.Outcome.Done -> {
+                    vm.prefs.carLinked = true
+                    refreshSetup()
+                    if (setup.isHome) toast("Done: the Home button now opens OpenDrive")
+                    else longToast("The car accepted, but kept its own home. Press the Home button once, then try Choose again")
+                }
+                io.github.opendrive.byd.car.CarShell.Outcome.NotAllowed ->
+                    longToast("The car did not allow it. Tap Choose again and tap Allow when the car asks")
+                else -> {
+                    // no system connection on this car: Android's own "default home app" question
+                    longToast("This car's system connection is off. Trying Android's own home question instead")
+                    val ask = Intent().setClassName(HOME_ADDON, "$HOME_ADDON.SetDefault").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    if (runCatching { startActivity(ask) }.isFailure) toast("Update OpenDrive Home from ${Updater.PAGE}, then try again")
+                }
+            }
         }
     }
+
+    private fun longToast(s: String) = android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_LONG).show()
 
     /** Song names and messages: the notification access page, found several ways. */
     private fun openNotificationAccess() {

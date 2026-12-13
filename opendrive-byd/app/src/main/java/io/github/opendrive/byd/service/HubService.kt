@@ -58,7 +58,24 @@ class HubService : Service() {
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
+            keepHome()
             if (prefs.autostart && !reversing) MainActivity.open(c, MainActivity.PAGE_HOME)
+        }
+    }
+
+    /**
+     * DiLink puts its own home back when the car wakes. Once the car has allowed OpenDrive's system
+     * connection, OpenDrive Home is quietly made the home app again (no question is asked twice).
+     */
+    private fun keepHome() {
+        if (!prefs.carLinked) return
+        scope.launch(Dispatchers.IO) {
+            val home = packageManager.resolveActivity(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY,
+            )?.activityInfo?.packageName
+            if (home == io.github.opendrive.byd.car.CarShell.HOME_ADDON) return@launch
+            val r = io.github.opendrive.byd.car.CarShell.run(this@HubService, io.github.opendrive.byd.car.CarShell.HOME, allowMs = 5000)
+            android.util.Log.i("OpenDriveCar", "home was $home, set again: $r")
         }
     }
 
@@ -91,6 +108,8 @@ class HubService : Service() {
             this, homeKeyReceiver, IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS), ContextCompat.RECEIVER_EXPORTED,
         )
         refresh()
+        // and every minute, in case DiLink swaps its home back while the screen stays on
+        scope.launch { while (true) { keepHome(); kotlinx.coroutines.delay(60_000) } }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

@@ -48,7 +48,7 @@ fun SetupScreen(s: Setup, a: Actions) {
             Panel(Modifier.fillMaxWidth(.55f), pad = 26.dp) {
                 Column {
                     Step(Icons.Outlined.Home, "Home button opens OpenDrive",
-                        if (s.homeAddon) "Tap Choose, tap OpenDrive Home in the list, then Set as default"
+                        if (s.homeAddon) "Tap Choose. When the car asks \"Allow USB debugging?\", tick Always allow and tap Allow"
                         else "Install the small OpenDrive Home add-on, then come back",
                         s.isHome, if (s.homeAddon) "Choose" else "Get it") { a.fix("home") }
                     Gap()
@@ -71,7 +71,7 @@ private fun Step(icon: ImageVector, title: String, sub: String, done: Boolean, b
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f)) {
             T(title, 18.sp, weight = FontWeight.Medium, lines = 2)
-            T(sub, 14.sp, Od.Dim, lines = 2)
+            T(sub, 14.sp, Od.Dim, lines = 3)
         }
         if (done) Icon(Icons.Outlined.CheckCircle, "Done", tint = Od.Green, modifier = Modifier.size(28.dp))
         else Pill(button, false, onAllow)

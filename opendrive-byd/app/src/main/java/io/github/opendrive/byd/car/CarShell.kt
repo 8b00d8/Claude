@@ -1,0 +1,212 @@
+package io.github.opendrive.byd.car
+
+import android.content.Context
+import android.util.Base64
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.File
+import java.math.BigInteger
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.security.KeyFactory
+import java.security.KeyPairGenerator
+import java.security.PrivateKey
+import java.security.Signature
+import java.security.interfaces.RSAPublicKey
+import java.security.spec.PKCS8EncodedKeySpec
+import javax.crypto.Cipher
+
+/**
+ * Talks to the car's own system shell, on the car itself: DiLink keeps its debugging connection
+ * listening inside the head unit (127.0.0.1:5555), the same way other DiLink launchers use it.
+ * The first time, the car asks "Allow USB debugging?" on its screen; with "Always allow" ticked it
+ * never asks again. No computer and no cable are involved.
+ *
+ * With it OpenDrive can do what BYD's settings pages refuse: make OpenDrive Home the home app
+ * (and again after the car wakes, when DiLink puts its own home back), allow widgets, music and
+ * message access, and drawing over other apps.
+ *
+ * This is a small client for the standard ADB wire protocol (CNXN, AUTH, OPEN, WRTE, OKAY, CLSE),
+ * written here so nothing depends on desktop Java libraries.
+ */
+object CarShell {
+    private const val HOST = "127.0.0.1"
+    private const val PORT = 5555
+
+    private const val CNXN = 0x4e584e43
+    private const val AUTH = 0x48545541
+    private const val OPEN = 0x4e45504f
+    private const val OKAY = 0x59414b4f
+    private const val CLSE = 0x45534c43
+    private const val WRTE = 0x45545257
+    private const val VERSION = 0x01000001
+    private const val MAX_DATA = 256 * 1024
+    private const val AUTH_TOKEN = 1
+    private const val AUTH_SIGNATURE = 2
+    private const val AUTH_PUBLIC_KEY = 3
+
+    sealed interface Outcome {
+        data class Done(val output: String) : Outcome
+        /** Nothing listens: this car has its internal debugging connection switched off. */
+        data object Closed : Outcome
+        /** The car's "Allow" question was not answered (or was refused). */
+        data object NotAllowed : Outcome
+        data class Failed(val why: String) : Outcome
+    }
+
+    /**
+     * Runs [commands] one after another and returns everything they printed. Blocks (call it off
+     * the main thread); waits up to [allowMs] for the person to answer the car's question.
+     */
+    fun run(c: Context, commands: List<String>, allowMs: Int = 60_000, onAsk: () -> Unit = {}): Outcome {
+        val socket = Socket()
+        try {
+            try {
+                socket.connect(InetSocketAddress(HOST, PORT), 3000)
+            } catch (t: Throwable) {
+                return Outcome.Closed
+            }
+            socket.soTimeout = 10_000
+            val io = Wire(socket)
+            val (key, pub) = keys(c)
+            io.send(CNXN, VERSION, MAX_DATA, "host::\u0000".toByteArray())
+            var signed = false
+            var offered = false
+            while (true) {
+                val m = try { io.read() } catch (t: java.net.SocketTimeoutException) { return Outcome.NotAllowed }
+                when (m.cmd) {
+                    CNXN -> break
+                    AUTH -> if (m.arg0 == AUTH_TOKEN) {
+                        when {
+                            !signed -> { io.send(AUTH, AUTH_SIGNATURE, 0, sign(key, m.data)); signed = true }
+                            !offered -> {
+                                // our key is new to the car: it now shows "Allow USB debugging?"
+                                io.send(AUTH, AUTH_PUBLIC_KEY, 0, pub)
+                                offered = true
+                                socket.soTimeout = allowMs
+                                onAsk()
+                            }
+                            else -> return Outcome.NotAllowed
+                        }
+                    }
+                }
+            }
+            socket.soTimeout = 15_000
+            val out = StringBuilder()
+            commands.forEachIndexed { i, cmd -> out.append(io.shell(i + 1, cmd)) }
+            return Outcome.Done(out.toString())
+        } catch (t: Throwable) {
+            return Outcome.Failed(t.javaClass.simpleName + (t.message?.let { ": $it" } ?: ""))
+        } finally {
+            runCatching { socket.close() }
+        }
+    }
+
+    private class Msg(val cmd: Int, val arg0: Int, val arg1: Int, val data: ByteArray)
+
+    private class Wire(s: Socket) {
+        private val inp = DataInputStream(BufferedInputStream(s.getInputStream()))
+        private val out = BufferedOutputStream(s.getOutputStream())
+
+        fun send(cmd: Int, a0: Int, a1: Int, data: ByteArray = ByteArray(0)) {
+            val h = ByteBuffer.allocate(24).order(ByteOrder.LITTLE_ENDIAN)
+            h.putInt(cmd).putInt(a0).putInt(a1).putInt(data.size)
+                .putInt(data.fold(0) { s, b -> s + (b.toInt() and 0xff) }).putInt(cmd.inv())
+            out.write(h.array()); out.write(data); out.flush()
+        }
+
+        fun read(): Msg {
+            val h = ByteArray(24)
+            inp.readFully(h)
+            val b = ByteBuffer.wrap(h).order(ByteOrder.LITTLE_ENDIAN)
+            val cmd = b.int; val a0 = b.int; val a1 = b.int; val len = b.int
+            val d = ByteArray(len)
+            inp.readFully(d)
+            return Msg(cmd, a0, a1, d)
+        }
+
+        /** One "shell:" stream: everything the command prints, until the car closes it. */
+        fun shell(local: Int, cmd: String): String {
+            send(OPEN, local, 0, "shell:$cmd\u0000".toByteArray())
+            val buf = ByteArrayOutputStream()
+            while (true) {
+                val m = read()
+                if (m.arg1 != local) continue
+                when (m.cmd) {
+                    WRTE -> { buf.write(m.data); send(OKAY, local, m.arg0) }
+                    CLSE -> { send(CLSE, local, m.arg0); break }
+                }
+            }
+            return buf.toString(Charsets.UTF_8.name())
+        }
+    }
+
+    // ---- OpenDrive's own key, made once and kept in its private files
+
+    private fun keys(c: Context): Pair<PrivateKey, ByteArray> {
+        val priv = File(c.filesDir, "car.key")
+        val pub = File(c.filesDir, "car.pub")
+        if (!priv.exists() || !pub.exists()) {
+            val kp = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.genKeyPair()
+            priv.writeBytes(kp.private.encoded)
+            pub.writeBytes(publicKey(kp.public as RSAPublicKey))
+        }
+        val key = KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(priv.readBytes()))
+        return key to pub.readBytes()
+    }
+
+    /** Android's format for an ADB public key: its RSAPublicKey struct, base64, then a name. */
+    private fun publicKey(k: RSAPublicKey): ByteArray {
+        val n = k.modulus
+        val r32 = BigInteger.ONE.shiftLeft(32)
+        val n0inv = r32.subtract(n.mod(r32).modInverse(r32)).mod(r32)
+        val rr = BigInteger.ONE.shiftLeft(4096).mod(n)
+        val b = ByteBuffer.allocate(4 + 4 + 256 + 256 + 4).order(ByteOrder.LITTLE_ENDIAN)
+        b.putInt(64).putInt(n0inv.toInt())
+        for (i in 0 until 64) b.putInt(n.shiftRight(32 * i).mod(r32).toLong().toInt())
+        for (i in 0 until 64) b.putInt(rr.shiftRight(32 * i).mod(r32).toLong().toInt())
+        b.putInt(k.publicExponent.toInt())
+        val text = Base64.encodeToString(b.array(), Base64.NO_WRAP) + " opendrive@car\u0000"
+        return text.toByteArray()
+    }
+
+    /** SHA-1 DigestInfo header: the token is signed as if it were a SHA-1 digest (PKCS#1 v1.5). */
+    private val SHA1_INFO = byteArrayOf(
+        0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14,
+    )
+
+    private fun sign(key: PrivateKey, token: ByteArray): ByteArray {
+        val digestInfo = SHA1_INFO + token
+        return runCatching {
+            Signature.getInstance("NONEwithRSA").run { initSign(key); update(digestInfo); sign() }
+        }.getOrElse {
+            // the same bytes by hand: 00 01 FF..FF 00 DigestInfo, raw RSA with the private key
+            val pad = ByteArray(256 - digestInfo.size)
+            pad[0] = 0; pad[1] = 1
+            for (i in 2 until pad.size - 1) pad[i] = 0xff.toByte()
+            pad[pad.size - 1] = 0
+            Cipher.getInstance("RSA/ECB/NoPadding").run { init(Cipher.ENCRYPT_MODE, key); doFinal(pad + digestInfo) }
+        }
+    }
+
+    // ---- what OpenDrive asks the car for
+
+    const val HOME_ADDON = "io.github.opendrive.byd.home"
+
+    /** Make OpenDrive Home the home app, the way Android's own settings would. */
+    val HOME = listOf(
+        "cmd package set-home-activity $HOME_ADDON/$HOME_ADDON.Home 2>&1",
+        "cmd role add-role-holder --user 0 android.app.role.HOME $HOME_ADDON 2>&1",
+    )
+
+    /** Everything else BYD's settings pages refuse to open. */
+    fun extras(pkg: String) = listOf(
+        "cmd appwidget grantbind --package $pkg --user 0 2>&1",
+        "cmd notification allow_listener $pkg/$pkg.phone.NotificationListener 2>&1",
+        "appops set $pkg SYSTEM_ALERT_WINDOW allow 2>&1",
+    )
+}
