@@ -89,7 +89,16 @@ fun MapCard(a: Actions, modifier: Modifier, editing: Boolean) {
                     setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 }
             },
-            update = { w -> if (w.tag != url) { w.tag = url; w.loadUrl(url) } },
+            update = { w ->
+                if (w.tag != url) {
+                    w.tag = url
+                    // Google serves its embedded map only inside a frame: a tiny page holds it, full size
+                    val html = "<html><head><meta name=viewport content='width=device-width,initial-scale=1'>" +
+                        "<style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}iframe{border:0;width:100%;height:100%}</style>" +
+                        "</head><body><iframe src='" + url.replace("&", "&amp;") + "' allowfullscreen></iframe></body></html>"
+                    w.loadDataWithBaseURL("https://www.google.com/", html, "text/html", "utf-8", null)
+                }
+            },
             modifier = Modifier.fillMaxSize(),
         )
         // while editing the home, the card is moved, not the map
