@@ -194,7 +194,7 @@ class MainActivity : ComponentActivity(), Actions {
                         car = car, media = media, apps = apps, dock = dock, tiles = tiles, pinned = pinned, notices = notices,
                         phone = phone, doorArt = doorArt, doors = if (doorsShown) doors else null,
                         setup = setup, targets = targets, dataMode = vm.prefs.dataMode, update = update, showSetup = showSetup, carInfo = carInfo,
-                        board = board, editing = editing, saver = saver, net = net, weather = weather, wallpaper = wallpaper, nav = nav, mapWidget = mapWidget,
+                        board = board, editing = editing, jumpPage = jumpPage, jumpNonce = jumpNonce, saver = saver, net = net, weather = weather, wallpaper = wallpaper, nav = nav, mapWidget = mapWidget,
                     ),
                     banner, this@MainActivity,
                 )
@@ -266,6 +266,7 @@ class MainActivity : ComponentActivity(), Actions {
             "car" -> page = Page.CAR; "wallpaper" -> page = Page.WALLPAPER
             "energy" -> page = Page.ENERGY; "trips" -> page = Page.TRIPS; "awards" -> page = Page.AWARDS
         }
+        if (i?.hasExtra("drive_test") == true) io.github.opendrive.byd.ui.DriveTest.on = i.getBooleanExtra("drive_test", false)
         if (i?.hasExtra("demo_charging") == true) io.github.opendrive.byd.vehicle.DemoSource.charging = i.getBooleanExtra("demo_charging", false)
         if (i?.getBooleanExtra("seed_trips", false) == true) io.github.opendrive.byd.vehicle.TripTracker.seedForTest()
         if (i?.getBooleanExtra("first_wallpaper", false) == true) lifecycleScope.launch {
@@ -353,7 +354,8 @@ class MainActivity : ComponentActivity(), Actions {
             val min = vm.prefs.saverMin
             val idle = android.os.SystemClock.elapsedRealtime() - lastTouch
             val reversing = vm.vehicle.state.value.gear?.trim()?.uppercase()?.startsWith("R") == true
-            val moving = vm.prefs.saverParked && !vm.vehicle.state.value.parked
+            val st = vm.vehicle.state.value
+            val moving = vm.prefs.saverParked && st.source == io.github.opendrive.byd.vehicle.VehicleState.Source.BYD && !st.parked
             if (reversing || moving) { saver = false; lastTouch = android.os.SystemClock.elapsedRealtime() }
             else if (!saver && min > 0 && idle >= min * 60_000L && !showSetup && picking == null && !editing) saver = true
         }
@@ -464,6 +466,7 @@ class MainActivity : ComponentActivity(), Actions {
             startAllowed = usageAllowed(),
             saverMin = p.saverMin,
             saverParked = p.saverParked,
+            driveView = p.driveView,
             version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty(),
         )
     }
@@ -547,6 +550,7 @@ class MainActivity : ComponentActivity(), Actions {
             "hide_car_bars" -> { p.hideCarBars = !p.hideCarBars; applyCarBars() }
             "saver_0", "saver_1", "saver_2", "saver_5", "saver_10", "saver_15", "saver_30" -> { p.saverMin = what.substringAfter('_').toInt(); lastTouch = android.os.SystemClock.elapsedRealtime() }
             "saver_parked" -> p.saverParked = !p.saverParked
+            "drive_view" -> p.driveView = !p.driveView
             "size_0", "size_1", "size_2", "size_3", "size_4" -> p.uiSize = what.last().digitToInt()
             "theme_0", "theme_1", "theme_2" -> p.themeMode = what.last().digitToInt()
             "reset_tiles" -> { tileKeys = Prefs.DEFAULT_TILES; p.homeTiles = Prefs.DEFAULT_TILES; toast("Home tiles reset") }
@@ -1110,6 +1114,29 @@ class MainActivity : ComponentActivity(), Actions {
     /** The home page on screen: new pieces go there. */
     private var homePage = 0
     override fun homePage(p: Int) { homePage = p }
+    private var jumpPage by mutableStateOf(0)
+    private var jumpNonce by mutableStateOf(0)
+
+    /** A piece to the page before or after: where it fits there (smaller if it must), then that page shows. */
+    override fun boardMovePage(id: Int, dir: Int) {
+        val item = board.firstOrNull { it.id == id } ?: return
+        val to = item.page + dir
+        if (to < 0) return
+        val rest = board.filterNot { it.id == id }
+        var w = item.w; var h = item.h
+        var spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(rest, w, h, to)
+        while (spot == null && (w > 1 || h > 1)) {
+            if (w >= h && w > 1) w-- else h--
+            spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(rest, w, h, to)
+        }
+        if (spot == null) { toast("That page is full: make room there first"); return }
+        // pages left empty behind it close up, so no blank page stays in the middle
+        var moved = rest + item.copy(x = spot.first, y = spot.second, w = w, h = h, page = to)
+        val used = moved.map { it.page }.distinct().sorted()
+        moved = moved.map { it.copy(page = used.indexOf(it.page)) }
+        saveBoard(moved)
+        jumpPage = used.indexOf(to); jumpNonce++
+    }
 
     /** Every app gets an icon on the app pages once; one taken off stays off, a new install is added. */
     private fun placeNewApps(apps: List<AppEntry>) {

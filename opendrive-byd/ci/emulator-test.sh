@@ -166,6 +166,13 @@ adb shell am start -n $PKG/.MainActivity --ez add_menu true >/dev/null; shot 52p
 adb shell input keyevent KEYCODE_BACK; sleep 1
 echo "=== app pages and music"
 adb shell am start -n $PKG/.MainActivity --ez media_board true >/dev/null; sleep 2; adb shell input swipe 300 500 1600 500 400; shot 52b-music 3; show 52b-music
+echo "=== driving view and moving pieces between pages"
+adb shell am start -n $PKG/.MainActivity --es page home --ez drive_test true >/dev/null; shot 53-drive-view 8; show 53-drive-view
+adb shell am start -n $PKG/.MainActivity --es page home --ez drive_test false >/dev/null; sleep 24
+adb shell am start -n $PKG/.MainActivity --ez map_board true --es page home >/dev/null; sleep 3
+tap "Edit home"; shot 54-edit-arrows 2; show 54-edit-arrows
+tap "To the next page"; shot 54b-moved 3; show 54b-moved
+tap "Done"; sleep 1
 adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION 2>/dev/null
 adb emu geo fix -122.0312 37.3318 >/dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity --ez map_board true >/dev/null; shot 52m-live-map 25; show 52m-live-map; adb logcat -d -s OpenDriveMap | tail -20

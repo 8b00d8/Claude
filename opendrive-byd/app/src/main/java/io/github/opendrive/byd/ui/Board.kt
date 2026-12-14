@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.outlined.Bolt
@@ -229,6 +231,19 @@ private fun Placed(item: BoardItem, cellW: Dp, cellH: Dp, editing: Boolean, a: A
                     .clickable { a.boardRemove(item.id) },
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Outlined.Close, "Remove", tint = Color.White, modifier = Modifier.size(22.dp)) }
+            // to the page before or after
+            Row(Modifier.align(Alignment.TopEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (item.page > 0) Box(
+                    Modifier.size(38.dp).clip(CircleShape).background(Od.CardHi).border(1.dp, Od.LineHi, CircleShape)
+                        .clickable { a.boardMovePage(item.id, -1) },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Outlined.ChevronLeft, "To the page before", tint = Od.Text, modifier = Modifier.size(24.dp)) }
+                Box(
+                    Modifier.size(38.dp).clip(CircleShape).background(Od.CardHi).border(1.dp, Od.LineHi, CircleShape)
+                        .clickable { a.boardMovePage(item.id, 1) },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Outlined.ChevronRight, "To the next page", tint = Od.Text, modifier = Modifier.size(24.dp)) }
+            }
             Box(
                 Modifier.align(Alignment.BottomEnd).padding(6.dp).size(42.dp).clip(CircleShape).background(Od.Accent)
                     .pointerInput(item) {

@@ -167,6 +167,10 @@ private fun HomePage(ui: Ui, a: Actions) {
             Toggle(s.clock24) { a.toggle("clock24") }
         }
         Line()
+        Row_(Icons.Outlined.DirectionsCar, "Driving view", "While driving: a big map, your speed and the music, nothing else", onClick = { a.toggle("drive_view") }) {
+            Toggle(s.driveView) { a.toggle("drive_view") }
+        }
+        Line()
         Row_(Icons.Outlined.WbSunny, "Greeting", "\"Good morning\" and the date on the home screen", onClick = { a.toggle("greeting") }) {
             Toggle(s.greeting) { a.toggle("greeting") }
         }

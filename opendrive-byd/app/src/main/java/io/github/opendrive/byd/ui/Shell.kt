@@ -62,6 +62,8 @@ interface Actions {
     fun go(page: Page)
     /** The home page now on screen (pieces are added there). */
     fun homePage(p: Int) {}
+    /** Moves a piece to the page before (-1) or after (+1) its own. */
+    fun boardMovePage(id: Int, dir: Int) {}
     /** Opens the car's own window (BYD settings, Wi-Fi, climate, camera...). */
     fun byd(t: BydTarget)
     fun launch(app: AppEntry)
@@ -136,6 +138,9 @@ data class Ui(
     val mapWidget: Int = 0,
     /** True while the home board is being arranged. */
     val editing: Boolean = false,
+    /** Turn the home to this page (changes with [jumpNonce] each time). */
+    val jumpPage: Int = 0,
+    val jumpNonce: Int = 0,
     /** The screensaver is up. */
     val saver: Boolean = false,
     val net: Net = Net(),
@@ -186,6 +191,7 @@ data class Setup(
     val startAllowed: Boolean = false,
     val saverMin: Int = 10,
     val saverParked: Boolean = true,
+    val driveView: Boolean = true,
     val version: String = "",
     /** 0 nothing, 1 OpenDrive's door picture, 2 the car's 360 camera. */
     val doorMode: Int = 2,

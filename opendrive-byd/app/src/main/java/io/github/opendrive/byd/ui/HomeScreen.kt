@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.animation.core.*
 import androidx.compose.ui.Alignment
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -49,6 +50,18 @@ fun HomeScreen(ui: Ui, a: Actions) = BoxWithConstraints(Modifier.fillMaxSize()) 
     val used = (ui.board.maxOfOrNull { it.page } ?: 0) + 1
     val state = rememberPagerState { if (ui.editing) used + 1 else used }
     LaunchedEffect(state.currentPage) { a.homePage(state.currentPage) }
+    // a piece moved to another page: that page comes into view
+    LaunchedEffect(ui.jumpNonce) { if (ui.jumpNonce > 0) state.animateScrollToPage(ui.jumpPage) }
+    val scope = rememberCoroutineScope()
+    // driving: a simple view (big map, speed, music) once moving, back to the home after a stop
+    var driving by remember { mutableStateOf(false) }
+    // only the car's real speed (the demo car is always driving)
+    val speed = if (ui.car.source == VehicleState.Source.BYD || DriveTest.on) ui.car.speedKmh ?: 0f else 0f
+    LaunchedEffect(speed > 8f, speed < 1f) {
+        if (speed > 8f) driving = true
+        else if (speed < 1f) { kotlinx.coroutines.delay(20_000); driving = false }
+    }
+    if (ui.setup.driveView && driving && !ui.editing) { DriveView(ui, a); return@BoxWithConstraints }
     Column(Modifier.fillMaxSize()) {
         // while arranging the board, sideways swipes move pieces instead of turning the page
         HorizontalPager(state, Modifier.weight(1f).fillMaxWidth(), pageSpacing = 28.dp, beyondViewportPageCount = 1, userScrollEnabled = !ui.editing) { i ->
@@ -66,11 +79,27 @@ fun HomeScreen(ui: Ui, a: Actions) = BoxWithConstraints(Modifier.fillMaxSize()) 
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             repeat(state.pageCount) { i ->
                 val on = i == state.currentPage
-                Box(Modifier.padding(horizontal = 4.dp).size(if (on) 22.dp else 8.dp, 8.dp).clip(CircleShape).background(if (on) Od.Accent else Od.LineHi))
+                // while arranging, a tap on a dot turns to that page
+                Box(Modifier.then(if (ui.editing) Modifier.clip(CircleShape).clickable { scope.launch { state.animateScrollToPage(i) } } else Modifier).padding(horizontal = 4.dp, vertical = 8.dp)) {
+                    Box(Modifier.size(if (on) 22.dp else if (ui.editing) 14.dp else 8.dp, if (ui.editing) 14.dp else 8.dp).clip(CircleShape).background(if (on) Od.Accent else Od.LineHi))
+                }
             }
         }
         }
     }
+}
+
+/** The automatic test: the demo car's speed counts as real, to see the driving view. */
+object DriveTest { var on by mutableStateOf(false) }
+
+/** While driving: a big map with the speed and the music beside it, nothing else to read. */
+@Composable
+private fun DriveView(ui: Ui, a: Actions) = Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.weight(.36f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        SpeedCard(ui, Modifier.weight(1f).fillMaxWidth(), null)
+        MediaCard(ui, a, Modifier.weight(1.3f).fillMaxWidth())
+    }
+    MapCard(ui, a, Modifier.weight(.64f).fillMaxHeight(), false)
 }
 
 /** One page of apps: a fixed grid, so icons line up from page to page. */

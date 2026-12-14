@@ -141,6 +141,11 @@ class Prefs(context: Context) {
         get() = sp.getInt("saver_min", 10)
         set(v) = sp.edit().putInt("saver_min", v).apply()
 
+    /** While driving, the home shows a simple view: big map, speed and music. */
+    var driveView: Boolean
+        get() = sp.getBoolean("drive_view", true)
+        set(v) = sp.edit().putBoolean("drive_view", v).apply()
+
     /** Screensaver only while the car is parked (never over the map while driving). */
     var saverParked: Boolean
         get() = sp.getBoolean("saver_parked", true)
