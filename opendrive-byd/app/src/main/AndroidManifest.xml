@@ -2,16 +2,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Floating Home button and opening the door alert over other apps -->
+    <!-- Over other apps: achievement cards, the door alert and the floating Home button -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Given by the car's own connection (never asked on screen): lets OpenDrive hide the car's
          top bar and bottom buttons while its home is showing, the same way other DiLink launchers do -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
-    <!-- Also from the car's connection: which app is in front, so the car's own home can be replaced when the car starts -->
+    <!-- Also from the car's connection: which app is in front (closing the door camera OpenDrive opened) -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- The car's own data (speed, battery, doors, climate...): BYD's permission names. The car's
-         connection grants those it lets apps have ("Allow everything") -->
+    <!-- The car's own data, only the parts OpenDrive reads or sets: speed, gear, battery and charging,
+         engine, climate, doors and locks, lights, tyres, radar, seat belts, trips and the car's settings -->
     <uses-permission android:name="android.permission.BYDAUTO_AC_COMMON" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.BYDAUTO_AC_GET" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.BYDAUTO_AC_SET" tools:ignore="ProtectedPermissions" />
