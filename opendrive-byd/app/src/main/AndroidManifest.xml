@@ -193,6 +193,21 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- switched on for a moment only: a new home app makes Android forget the chosen one and ask
+             "Complete action using" again, where OpenDrive can be picked with Always -->
+        <activity-alias
+            android:name=".AskHome"
+            android:targetActivity=".MainActivity"
+            android:label="OpenDrive"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
         <service
             android:name=".service.HubService"
             android:exported="false" />

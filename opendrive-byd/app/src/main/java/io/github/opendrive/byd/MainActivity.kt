@@ -655,7 +655,7 @@ class MainActivity : ComponentActivity(), Actions {
         val homeAsk = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
             ?.activityInfo?.packageName.let { it == null || it == "android" || it.contains("resolver") }
         when (what) {
-            "home" -> pickPage("Home button opens OpenDrive", "Choose OpenDrive and tap Always. On the Default apps page: Home app → OpenDrive.",
+            "home" -> if (!askHomeAgain()) pickPage("Home button opens OpenDrive", "Choose OpenDrive and tap Always. On the Default apps page: Home app → OpenDrive.",
                 (if (homeAsk) listOf("Android's \"Complete action using\" question" to Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)) else emptyList()) + listOf(
                     "Home app page" to Intent(Settings.ACTION_HOME_SETTINGS),
                     "Default apps page" to Intent("android.settings.MANAGE_DEFAULT_APPS_SETTINGS"),
@@ -677,6 +677,20 @@ class MainActivity : ComponentActivity(), Actions {
             else -> linkCar()
         }
     }
+
+    /**
+     * Makes Android ask "Complete action using" for the Home button again, even when the car's home
+     * was chosen with Always: a second home entry is switched on for a moment, which makes Android
+     * forget the choice, then the Home question is opened and the extra entry switched off again.
+     */
+    private fun askHomeAgain(): Boolean = runCatching {
+        enableHomeEntry()
+        val extra = android.content.ComponentName(this, "$packageName.AskHome")
+        packageManager.setComponentEnabledSetting(extra, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
+        startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        packageManager.setComponentEnabledSetting(extra, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+        longToast("Choose OpenDrive, then tap Always")
+    }.onFailure { android.util.Log.w("OpenDriveHome", "ask again failed", it) }.isSuccess
 
     /**
      * The Android pages that can give a permission, as a list to choose from: the car blocks some
