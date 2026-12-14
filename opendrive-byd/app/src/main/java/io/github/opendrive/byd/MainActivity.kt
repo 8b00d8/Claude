@@ -557,8 +557,20 @@ class MainActivity : ComponentActivity(), Actions {
     /** Opens the first of [tries] the car has; returns the one that opened, or null. */
     private fun openFirst(tries: List<Intent>): Intent? = tries.firstOrNull { i ->
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        i.resolveActivity(packageManager) != null && runCatching { startActivity(i) }.isSuccess
+        realPage(i) && runCatching { startActivity(i) }.isSuccess
     }
+
+    /**
+     * True when Android has a real page for this. BYD's settings app answers many of Android's
+     * settings pages with its own "not supported" screen (an activity named UnsupportActivity), and
+     * opening that still counts as success, so the page it would open is checked by name first.
+     */
+    private fun realPage(i: Intent): Boolean = runCatching {
+        val info = packageManager.resolveActivity(i, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo ?: return@runCatching false
+        val fake = info.name.contains("unsupport", ignoreCase = true) || info.name.contains("notsupport", ignoreCase = true)
+        android.util.Log.i("OpenDrivePage", "${i.action ?: i.component?.className} -> ${info.packageName}/${info.name}${if (fake) " (car's not-supported screen)" else ""}")
+        !fake
+    }.getOrDefault(false)
 
     /**
      * Home button. Android lets only an app with a home-screen entry be the home app, and the car's
@@ -698,7 +710,7 @@ class MainActivity : ComponentActivity(), Actions {
      * of them, so if one does not open (or opens the wrong screen), the next one can be tried.
      */
     private fun pickPage(title: String, hint: String, pages: List<Pair<String, Intent>>) {
-        val ok = pages.filter { runCatching { it.second.resolveActivity(packageManager) != null }.getOrDefault(false) }
+        val ok = pages.filter { realPage(it.second) }
         if (ok.isEmpty()) { blocked(title); return }
         tryPages(title, hint, ok)
     }
