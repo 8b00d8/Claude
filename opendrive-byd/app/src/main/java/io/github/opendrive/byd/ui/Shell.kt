@@ -209,7 +209,9 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
             Box(Modifier.fillMaxSize().background(if (Od.light) Color.White.copy(alpha = .35f + veil) else Color.Black.copy(alpha = .42f + veil)))
         }
         // with the car's bars hidden, Android still keeps their strips empty: use the whole screen instead
-        val edges = if (ui.setup.barsHidden) Modifier else Modifier.windowInsetsPadding(WindowInsets.systemBars)
+        // OpenDrive hides the screen's bars itself too (plain Android screens follow that); some screens
+        // still report the hidden bars' space, which left the dock floating above the bottom edge
+        val edges = if (ui.setup.barsHidden || ui.setup.hideCarBars) Modifier else Modifier.windowInsetsPadding(WindowInsets.systemBars)
         BoxWithConstraints(Modifier.fillMaxSize().then(edges)) {
         val short = maxHeight < 600.dp
         val content: @Composable (Modifier) -> Unit = { m ->
