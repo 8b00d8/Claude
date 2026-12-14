@@ -645,50 +645,53 @@ class MainActivity : ComponentActivity(), Actions {
     private fun plainFix(what: String) {
         val app = android.net.Uri.parse("package:$packageName")
         fun cls(c: String) = Intent().setClassName("com.android.settings", "com.android.settings.$c")
-        // the real Android page for each permission, then OpenDrive's own app page, then Android's Settings app
+        // OpenDrive's own app page (all its permissions) and Android's Settings app: always offered
         val last = listOf(
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app),
-            cls("Settings"),
-            Intent(Settings.ACTION_SETTINGS),
+            "OpenDrive's app page (its permissions)" to Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app),
+            "Android Settings app" to cls("Settings"),
+            "Android Settings" to Intent(Settings.ACTION_SETTINGS),
         )
+        // the Home button's own question only when no home app is set yet (else it just opens that home)
+        val homeAsk = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo?.packageName.let { it == null || it == "android" || it.contains("resolver") }
         when (what) {
-            "home" -> openChain(listOf(
-                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
-                Intent(Settings.ACTION_HOME_SETTINGS),
-                Intent("android.settings.MANAGE_DEFAULT_APPS_SETTINGS"),
-            ) + last, "Choose OpenDrive and tap Always (or: Apps → Default apps → Home app → OpenDrive)")
-            "notifications" -> openChain(listOf(
-                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
-                cls("Settings\$NotificationAccessSettingsActivity"),
-            ) + last, "Turn on OpenDrive in Notification access, then press Back")
-            "overlay" -> openChain(listOf(
-                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, app),
-                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION),
-                cls("Settings\$OverlaySettingsActivity"),
-            ) + last, "Turn on OpenDrive in Display over other apps, then press Back")
-            "start" -> openChain(listOf(
-                Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),
-                cls("Settings\$UsageAccessSettingsActivity"),
-            ) + last, "Turn on OpenDrive in Usage access, then press Back")
-            "settings" -> openChain(last.drop(1), "Find Apps → OpenDrive to tick its permissions")
+            "home" -> pickPage("Home button opens OpenDrive", "Choose OpenDrive and tap Always. On the Default apps page: Home app → OpenDrive.",
+                (if (homeAsk) listOf("Android's \"Complete action using\" question" to Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)) else emptyList()) + listOf(
+                    "Home app page" to Intent(Settings.ACTION_HOME_SETTINGS),
+                    "Default apps page" to Intent("android.settings.MANAGE_DEFAULT_APPS_SETTINGS"),
+                ) + last)
+            "notifications" -> pickPage("Song names and messages", "Turn on OpenDrive, then press Back.", listOf(
+                "Notification access page" to Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
+                "Notification access (Settings app)" to cls("Settings\$NotificationAccessSettingsActivity"),
+            ) + last)
+            "overlay" -> pickPage("Floating Home button", "Turn on OpenDrive in Display over other apps, then press Back.", listOf(
+                "Display over other apps (OpenDrive)" to Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, app),
+                "Display over other apps page" to Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION),
+                "Display over other apps (Settings app)" to cls("Settings\$OverlaySettingsActivity"),
+            ) + last)
+            "start" -> pickPage("Open when the car starts", "Turn on OpenDrive in Usage access, then press Back. With OpenDrive as the Home this is not needed.", listOf(
+                "Usage access page" to Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),
+                "Usage access (Settings app)" to cls("Settings\$UsageAccessSettingsActivity"),
+            ) + last)
+            "settings" -> pickPage("Android settings", "Go to Apps → OpenDrive and tick what you need.", last)
             else -> linkCar()
         }
     }
 
     /**
-     * Opens the first page of [tries] that really comes up. The car blocks some pages without an
-     * error OpenDrive can see (it just shows its own message), so when OpenDrive is still on screen
-     * a moment later, the next page is tried.
+     * The Android pages that can give a permission, as a list to choose from: the car blocks some
+     * of them, so if one does not open (or opens the wrong screen), the next one can be tried.
      */
-    private fun openChain(tries: List<Intent>, hint: String) {
-        val list = tries.filter { runCatching { it.resolveActivity(packageManager) != null }.getOrDefault(false) }
-        fun go(k: Int) {
-            if (k >= list.size) { longToast("The car blocks every Android settings page for this"); return }
-            val ok = runCatching { startActivity(list[k].addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
-            if (ok && k == 0) longToast(hint)
-            window.decorView.postDelayed({ if (resumed && !isFinishing) { android.util.Log.i("OpenDrivePerm", "blocked: ${list[k]}"); go(k + 1) } else if (k > 0) longToast(hint) }, if (ok) 1500L else 0L)
-        }
-        go(0)
+    private fun pickPage(title: String, hint: String, pages: List<Pair<String, Intent>>) {
+        val ok = pages.filter { runCatching { it.second.resolveActivity(packageManager) != null }.getOrDefault(false) }
+        if (ok.isEmpty()) { longToast("This car has no Android page for this: use the car's connection (Turn on)"); return }
+        android.app.AlertDialog.Builder(this).setTitle(title)
+            .setItems(ok.map { it.first }.toTypedArray()) { _, k ->
+                if (runCatching { startActivity(ok[k].second.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) longToast(hint)
+                else toast("That page did not open: try the next one")
+            }
+            .setNegativeButton("Close", null).show()
+        longToast("If a page does not open, come back and pick the next one")
     }
 
     /**
