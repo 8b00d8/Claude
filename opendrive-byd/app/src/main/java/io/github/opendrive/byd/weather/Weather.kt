@@ -66,11 +66,12 @@ data class Weather(
             val cur = j.getJSONObject("current")
             val daily = j.optJSONObject("daily")
             Weather(
-                tempC = cur.getDouble("temperature_2m").toFloat(),
+                // whole degrees, so a reading of -0.3 shows as 0°, not -0°
+                tempC = Math.round(cur.getDouble("temperature_2m")).toFloat().let { if (it == -0f) 0f else it },
                 code = cur.optInt("weather_code", -1),
                 day = cur.optInt("is_day", 1) == 1,
-                highC = daily?.optJSONArray("temperature_2m_max")?.optDouble(0)?.takeIf { !it.isNaN() }?.toFloat(),
-                lowC = daily?.optJSONArray("temperature_2m_min")?.optDouble(0)?.takeIf { !it.isNaN() }?.toFloat(),
+                highC = daily?.optJSONArray("temperature_2m_max")?.optDouble(0)?.takeIf { !it.isNaN() }?.let { Math.round(it).toFloat() },
+                lowC = daily?.optJSONArray("temperature_2m_min")?.optDouble(0)?.takeIf { !it.isNaN() }?.let { Math.round(it).toFloat() },
                 place = place,
             )
         }.onFailure { android.util.Log.i("OpenDriveWeather", "no weather: $it") }.getOrNull()
