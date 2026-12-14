@@ -416,6 +416,9 @@ class MainActivity : ComponentActivity(), Actions {
         val home = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
         return Setup(
             plain = p.noCarConnection && !p.carLinked,
+            notifPage = realPage(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)),
+            overlayPage = realPage(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName"))),
+            widgetAsk = widgetAsk(),
             isHome = home?.activityInfo?.packageName == packageName,
             linked = p.carLinked,
             widgets = widgetsOk,
@@ -497,7 +500,7 @@ class MainActivity : ComponentActivity(), Actions {
                 )
                 .setPositiveButton("Open car settings") { _, _ -> byd(BydTarget.SETTINGS) }
                 .setNegativeButton("Close", null).show()
-            "widgets" -> longToast("When you add a widget, the screen asks once: tick Always and tap Create")
+            "widgets" -> if (widgetAsk()) longToast("When you add a widget, the screen asks once: tick Always and tap Create") else noWidgetAsk()
             "bars" -> { vm.prefs.hideCarBars = true; applyCarBars(); longToast("OpenDrive's home now hides the screen's bars. Swipe from the edge to see them") }
             // the car's data: BYD's own "Advanced permissions" switch, in the car's settings
             "cardata" -> { byd(BydTarget.SETTINGS); longToast("In the car's settings: Basic settings → Advanced permissions → turn on Use advanced permissions") }
@@ -647,9 +650,13 @@ class MainActivity : ComponentActivity(), Actions {
         val text = buildString {
             appendLine(conn); appendLine()
             appendLine(if (isHome) "$ok Home button opens OpenDrive" else "$no Home button still opens ${homeName ?: "the car's own home"}")
-            appendLine(if (bars) "$ok The car's top bar and bottom buttons hide on OpenDrive's home" else "$no Hiding the car's bars needs the car's connection")
-            appendLine(if (widgets) "$ok Widgets from any app can be added" else "• Widgets: the screen asks once when you add one; tap Always and Create")
-            appendLine(if (usageAllowed()) "$ok OpenDrive opens by itself after the car starts (this is not the Home button)" else (if (isHome) "$ok OpenDrive opens when the car starts (it is the Home)" else "$no Opening when the car starts needs OpenDrive as the Home"))
+            appendLine(if (bars) "$ok The car's top bar and bottom buttons hide on OpenDrive's home"
+                else if (vm.prefs.hideCarBars) "• OpenDrive asks Android to hide its bar on the home; swipe from the bottom edge to see it"
+                else "• Android's bar stays on OpenDrive's home")
+            appendLine(if (widgets) "$ok Widgets from any app can be added"
+                else if (widgetAsk()) "• Widgets: the screen asks once when you add one; tap Always and Create"
+                else "$no Widgets from other apps need the car's connection (this car has no question for them)")
+            appendLine(if (isHome) "$ok OpenDrive opens when the car starts (it is the Home)" else "$no Opening when the car starts comes with OpenDrive as the Home")
             carInfo?.let { appendLine(); append("Car: ${it.model}  ·  ${it.software}  ·  Android ${it.android}") }
             // how much of the screen OpenDrive's window really gets
             val real = android.graphics.Point().also { @Suppress("DEPRECATION") windowManager.defaultDisplay.getRealSize(it) }
@@ -801,7 +808,11 @@ class MainActivity : ComponentActivity(), Actions {
     /** Widgets allowed, checked when OpenDrive comes up and after the car's connection (not every second). */
     private var widgetsOk = false
 
-    private fun allAllowed() = setup.let { it.linked && it.isHome && it.barsHidden && it.startAllowed && it.notifications && it.overlay && it.widgets }
+    // without the car's connection only the Home can be set by hand; the rest is optional there
+    private fun allAllowed() = setup.let { if (it.plain) it.isHome else it.linked && it.isHome && it.barsHidden && it.startAllowed && it.notifications && it.overlay && it.widgets }
+
+    /** True when Android's "allow this widget" question really exists on this car. */
+    private fun widgetAsk(): Boolean = realPage(Intent(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_BIND))
 
     override fun permissions() { refreshSetup(); showSetup = true }
 
@@ -1007,9 +1018,8 @@ class MainActivity : ComponentActivity(), Actions {
     private fun androidInstall(apk: java.io.File, url: String) {
         if (android.os.Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
             // Android's own permission page for it, straight away
-            val ok = runCatching {
-                startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:$packageName")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }.isSuccess
+            val page = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:$packageName")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val ok = realPage(page) && runCatching { startActivity(page) }.isSuccess
             if (ok) longToast("Turn on \"Allow from this source\", press Back, then tap Update again")
             else { toast("The car blocks that page: using Chrome"); chromeUpdate(url) }
             return
@@ -1227,10 +1237,23 @@ class MainActivity : ComponentActivity(), Actions {
             .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
             .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.profile)
+        if (!realPage(ask)) {
+            host.deleteAppWidgetId(id); pendingWidget = null; pendingMap = false
+            noWidgetAsk(); return
+        }
         if (runCatching { @Suppress("DEPRECATION") startActivityForResult(ask, REQ_BIND) }.isFailure) {
             host.deleteAppWidgetId(id); pendingWidget = null
             longToast("The car did not allow the widget. Open Launcher settings, Home button, tap Choose and tap Allow when the car asks, then add it again")
         }
+    }
+
+    /** This car has no question for widgets: say so, and where they can be allowed. */
+    private fun noWidgetAsk() {
+        android.app.AlertDialog.Builder(this).setTitle("Widgets")
+            .setMessage("This car has no Android question for allowing widgets from other apps, so OpenDrive cannot ask for them here.\n\n" +
+                "The car's own connection allows them once: tap Car connection steps. OpenDrive's own cards (drive, map, music, climate…) work without it.")
+            .setPositiveButton("Car connection steps") { _, _ -> fix("carconn") }
+            .setNegativeButton("OK", null).show()
     }
 
     private fun configureWidget(id: Int, info: android.appwidget.AppWidgetProviderInfo) {

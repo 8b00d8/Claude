@@ -149,6 +149,11 @@ data class Ui(
 data class Setup(
     /** This screen has no car connection: each step uses Android's own settings page instead. */
     val plain: Boolean = false,
+    /** Android pages this car really has (BYD answers many with its own "not supported" screen). */
+    val notifPage: Boolean = true,
+    val overlayPage: Boolean = true,
+    /** Android's "allow this widget" question exists on this car (BYD's often has none). */
+    val widgetAsk: Boolean = true,
     val isHome: Boolean = false,
     val guard: Boolean = false,
     val overlay: Boolean = false,

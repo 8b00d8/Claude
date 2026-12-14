@@ -65,15 +65,28 @@ fun SetupScreen(ui: Ui, a: Actions) {
                     Gap()
                     Step(Icons.Outlined.Home, "Home button opens OpenDrive", if (s.plain) "Choose OpenDrive, then tap Always" else "OpenDrive is the car's Home", s.isHome, "Allow") { a.fix("home") }
                     Gap()
-                    Step(Icons.Outlined.Fullscreen, "Hide the car's bars", "Its clock and buttons hide on OpenDrive's home", s.barsHidden || (s.plain && s.hideCarBars), "Allow") { a.fix(if (s.plain) "bars" else "link") }
+                    Step(Icons.Outlined.Fullscreen, "Hide the car's bars",
+                        if (s.plain) "Android's bar hides on OpenDrive's home: swipe from the bottom edge to see it" else "Its clock and buttons hide on OpenDrive's home",
+                        s.barsHidden || (s.plain && s.hideCarBars), "Allow") { a.fix(if (s.plain) "bars" else "link") }
                     Gap()
-                    Step(Icons.Outlined.PowerSettingsNew, "Open when the car starts", "Takes the place of the car's own home", s.startAllowed || (s.plain && s.isHome), "Allow") { a.fix("start") }
+                    if (!s.plain) {
+                        Step(Icons.Outlined.PowerSettingsNew, "Open when the car starts", "Takes the place of the car's own home", s.startAllowed || s.isHome, "Allow") { a.fix("start") }
+                        Gap()
+                    }
+                    if (s.plain && !s.widgetAsk && !s.widgets)
+                        Step(Icons.Outlined.Widgets, "Widgets from other apps", "This car has no question for them: only the car connection allows them", false, "Turn on") { a.fix("carconn") }
+                    else
+                        Step(Icons.Outlined.Widgets, "Widgets", if (s.plain) "The screen asks once when you add one: tick Always, tap Create" else "Any app's widget on your home", s.widgets || s.plain, "Allow") { a.fix(if (s.plain) "widgets" else "link") }
                     Gap()
-                    Step(Icons.Outlined.Widgets, "Widgets", if (s.plain) "The screen asks once when you add one: tick Always, tap Create" else "Any app's widget on your home", s.widgets || s.plain, "Allow") { a.fix(if (s.plain) "widgets" else "link") }
+                    if (s.plain && !s.notifPage && !s.notifications)
+                        Step(Icons.Outlined.MusicNote, "Song names and messages", "This car has no page for it: the music buttons still work. The car connection allows it", false, "Turn on") { a.fix("carconn") }
+                    else
+                        Step(Icons.Outlined.MusicNote, "Song names and messages", "Notification access", s.notifications, "Allow") { a.fix("notifications") }
                     Gap()
-                    Step(Icons.Outlined.MusicNote, "Song names and messages", "Notification access", s.notifications, "Allow") { a.fix("notifications") }
-                    Gap()
-                    Step(Icons.Outlined.RadioButtonChecked, "Floating Home button", "Appear over other apps", s.overlay, "Allow") { a.fix("overlay") }
+                    if (s.plain && !s.overlayPage && !s.overlay)
+                        Step(Icons.Outlined.RadioButtonChecked, "Floating Home button", "Not needed with OpenDrive as the Home. This car has no page for it", false, "Turn on") { a.fix("carconn") }
+                    else
+                        Step(Icons.Outlined.RadioButtonChecked, "Floating Home button", "Appear over other apps (not needed with OpenDrive as the Home)", s.overlay, "Allow") { a.fix("overlay") }
                     Gap()
                     Step(Icons.Outlined.DirectionsCar, "Car data",
                         if (s.carLive) "Speed, battery, doors and climate, live from the car"
