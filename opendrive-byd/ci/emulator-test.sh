@@ -164,6 +164,10 @@ adb shell am start -n $PKG/.MainActivity --es fake_nav "Turn right onto Main Str
 adb shell am start -n $PKG/.MainActivity --es fake_nav "" >/dev/null; sleep 1
 adb shell am start -n $PKG/.MainActivity --ez add_menu true >/dev/null; shot 52p-add-menu 3; show 52p-add-menu
 adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION 2>/dev/null
+adb emu geo fix -122.0312 37.3318 >/dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity --ez map_board true >/dev/null; shot 52m-live-map 12; show 52m-live-map
+adb shell input keyevent KEYCODE_BACK; sleep 1
 echo "=== energy, charging, trips, achievements"
 adb shell am start -n $PKG/.MainActivity --ez seed_trips true --es open energy >/dev/null; shot 53-energy-flow 4; show 53-energy-flow
 adb shell am start -n $PKG/.MainActivity --ez demo_charging true --es open energy >/dev/null; shot 53c-charging 40; show 53c-charging

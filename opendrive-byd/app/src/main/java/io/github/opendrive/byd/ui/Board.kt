@@ -99,7 +99,7 @@ data class BoardItem(val id: Int, val kind: String, val x: Int, val y: Int, val 
         /** The size an OpenDrive card starts at on the board. */
         fun cardSize(k: String): Pair<Int, Int> = when (k) {
             "clock" -> 3 to 3; "drive" -> 4 to 8; "media" -> 5 to 4
-            "speed" -> 4 to 5; "energy" -> 4 to 4; "flow" -> 5 to 4; "car" -> 4 to 5; "trip" -> 6 to 2; "nav" -> 5 to 4
+            "speed" -> 4 to 5; "energy" -> 4 to 4; "flow" -> 5 to 4; "car" -> 4 to 5; "trip" -> 6 to 2; "nav" -> 5 to 4; "map" -> 6 to 5
             else -> 4 to 4
         }
 
@@ -250,6 +250,7 @@ private fun Piece(item: BoardItem, ui: Ui, a: Actions) {
         k == "car" -> CarCard(ui, fill, if (ui.editing) null else ({ a.go(Page.CAR) }))
         k == "trip" -> TripCard(ui, fill, if (ui.editing) null else ({ a.go(Page.TRIPS) }))
         k == "nav" -> NavCard(ui, a, fill, ui.editing)
+        k == "map" -> MapCard(a, fill, ui.editing)
         k.startsWith("pin:") -> {
             val p = Pin.of(k.removePrefix("pin:"), ui.apps.associateBy { it.key })?.takeIf { ui.available(it) }
             if (p == null) BoardItem.empty += item.id else BoardItem.empty -= item.id
@@ -345,7 +346,7 @@ fun AddToHome(
                         Triple("drive", "Drive", Icons.Outlined.DirectionsCar), Triple("speed", "Speed", Icons.Outlined.Speed),
                         Triple("energy", "Battery and fuel", Icons.Outlined.BatteryChargingFull),
                         Triple("flow", "Power flow: what drives the car", Icons.Outlined.Bolt), Triple("car", "Car: doors and lights", Icons.Outlined.SensorDoor),
-                        Triple("trip", "Trip", Icons.Outlined.Timeline), Triple("nav", "Navigation (Google Maps)", Icons.Outlined.Navigation),
+                        Triple("trip", "Trip", Icons.Outlined.Timeline), Triple("nav", "Navigation (Google Maps)", Icons.Outlined.Navigation), Triple("map", "Live map", Icons.Outlined.Map),
                         Triple("media", "Music", Icons.Outlined.MusicNote), Triple("clock", "Clock", Icons.Outlined.Schedule),
                     ) + (if (ui.setup.notifications) listOf(Triple("messages", "Messages", Icons.Outlined.Chat)) else emptyList())
                     cards.forEach { (k, label, icon) ->

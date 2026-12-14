@@ -273,6 +273,11 @@ class MainActivity : ComponentActivity(), Actions {
             ))
             page = Page.HOME; editing = false
         }
+        if (i?.getBooleanExtra("map_board", false) == true) {
+            fun b(id: Int, k: String, x: Int, y: Int, w: Int, h: Int) = io.github.opendrive.byd.ui.BoardItem(id, k, x, y, w, h)
+            saveBoard(listOf(b(1, "drive", 0, 0, 4, 8), b(2, "map", 4, 0, 8, 8)))
+            page = Page.HOME; editing = false
+        }
         if (i?.getBooleanExtra("add_menu", false) == true) {
             io.github.opendrive.byd.ui.Widgets.providers(this).forEach { w ->
                 android.util.Log.i("OpenDriveWidgetList", io.github.opendrive.byd.ui.Names.app(this, w.provider.packageName) + " | " +
