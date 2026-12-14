@@ -141,6 +141,9 @@ private fun GoogleWebMap(pos: Location?, modifier: Modifier, onFail: () -> Unit)
                 settings.domStorageEnabled = true
                 settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                 setBackgroundColor(android.graphics.Color.rgb(232, 234, 237))
+                // Google's map in a frame needs its own cookies, which Android's web view blocks in frames by default
+                android.webkit.CookieManager.getInstance().setAcceptCookie(true)
+                android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                 webViewClient = object : android.webkit.WebViewClient() {
                     override fun shouldOverrideUrlLoading(v: android.webkit.WebView, r: android.webkit.WebResourceRequest) = true
                     override fun onPageFinished(v: android.webkit.WebView, u: String) { android.util.Log.i("OpenDriveMap", "google map page ready") }

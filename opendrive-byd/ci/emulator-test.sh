@@ -165,11 +165,11 @@ adb shell am start -n $PKG/.MainActivity --es fake_nav "" >/dev/null; sleep 1
 adb shell am start -n $PKG/.MainActivity --ez add_menu true >/dev/null; shot 52p-add-menu 3; show 52p-add-menu
 adb shell input keyevent KEYCODE_BACK; sleep 1
 echo "=== app pages and music"
-home; adb shell input swipe 1600 500 300 500 400; shot 52a-app-page 3; show 52a-app-page
 adb shell am start -n $PKG/.MainActivity --ez media_board true >/dev/null; sleep 2; adb shell input swipe 300 500 1600 500 400; shot 52b-music 3; show 52b-music
 adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION 2>/dev/null
 adb emu geo fix -122.0312 37.3318 >/dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity --ez map_board true >/dev/null; shot 52m-live-map 25; show 52m-live-map; adb logcat -d -s OpenDriveMap | tail -20
+adb shell input swipe 1600 500 300 500 400; shot 52a-app-page 3; show 52a-app-page
 adb shell input keyevent KEYCODE_BACK; sleep 1
 echo "=== energy, charging, trips, achievements"
 adb shell am start -n $PKG/.MainActivity --ez seed_trips true --es open energy >/dev/null; shot 53-energy-flow 4; show 53-energy-flow
