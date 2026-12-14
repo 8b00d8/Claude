@@ -152,6 +152,17 @@ adb shell am start -n $PKG/.MainActivity --ez first_wallpaper true >/dev/null; s
 adb logcat -d -s OpenDriveWallpaper | tail -8
 home; shot 49h-home-wallpaper 2; show 49h-home-wallpaper
 adb shell am start -n $PKG/.MainActivity --ei settings_cat 0 >/dev/null; shot 49s-look-settings 3; show 49s-look-settings
+echo "=== widget picker"
+adb shell am start -n $PKG/.MainActivity --ez add_menu true >/dev/null; shot 50-widget-picker 4; show 50-widget-picker
+adb logcat -d -s OpenDriveWidgetList:I | sed 's/.*OpenDriveWidgetList: //' | sort -u
+adb shell input swipe 1300 850 1300 250 600; shot 50b-widget-picker-more 2; show 50b-widget-picker-more
+adb shell input swipe 1300 850 1300 250 600; shot 50c-widget-picker-more 2; show 50c-widget-picker-more
+adb shell input keyevent KEYCODE_BACK; sleep 1; home
+echo "=== car page looks"
+adb shell am start -n $PKG/.MainActivity --es open car >/dev/null; shot 51-car-night 4; show 51-car-night
+adb shell cmd uimode night no; sleep 3; shot 51d-car-day 1; show 51d-car-day
+adb shell am start -n $PKG/.MainActivity --ei style 1 >/dev/null; shot 51s-car-simple 3; show 51s-car-simple
+adb shell cmd uimode night yes; adb shell am start -n $PKG/.MainActivity --ei style 0 >/dev/null; sleep 2; home
 echo "=== widget test"
 adb shell am start -n $PKG/.MainActivity --es page home --ez add_widget true >/dev/null; sleep 6
 # the widget's own setup screen (the clock asks which face): pick one, then it lands on the home screen

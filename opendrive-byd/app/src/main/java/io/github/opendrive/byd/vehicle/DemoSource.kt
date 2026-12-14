@@ -54,6 +54,11 @@ class DemoSource : VehicleSource {
             tyresKpa = listOf(250f, 252f, 248f, 251f),
             climate = climate,
             values = synchronized(values) {
+                // a winding road: the wheel turns, and the indicator blinks before each bend
+                val steer = (38 * sin(t / 3.1) * sin(t / 11)).toInt()
+                values[Ctl.STEERING] = steer
+                values[Ctl.TURN_LEFT] = if (steer > 22) 1 else 0
+                values[Ctl.TURN_RIGHT] = if (steer < -22) 1 else 0
                 values[Ctl.ENGINE_RPM] = if (values[Ctl.ENERGY_MODE] == 1 && speed > 60) (1400 + speed * 12).toInt() else 0
                 HashMap(values)
             },

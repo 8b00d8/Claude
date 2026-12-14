@@ -6,6 +6,7 @@ import io.github.opendrive.byd.vehicle.BydAutoSource.Companion.CHARGING
 import io.github.opendrive.byd.vehicle.BydAutoSource.Companion.DOORLOCK
 import io.github.opendrive.byd.vehicle.BydAutoSource.Companion.ENERGY
 import io.github.opendrive.byd.vehicle.BydAutoSource.Companion.ENGINE
+import io.github.opendrive.byd.vehicle.BydAutoSource.Companion.INSTRUMENT
 import io.github.opendrive.byd.vehicle.BydAutoSource.Companion.LIGHT
 import io.github.opendrive.byd.vehicle.BydAutoSource.Companion.RADAR
 import io.github.opendrive.byd.vehicle.BydAutoSource.Companion.SENSOR
@@ -109,6 +110,10 @@ val SPECS: Map<Ctl, Spec> = mapOf(
     Ctl.FOLLOW_HOME to Spec(listOf(LIGHT, SETTING), keys = listOf(listOf("follow", "home"), listOf("home", "light"), listOf("light", "delay"))),
     Ctl.MIRROR_AUTO_FOLD to Spec(listOf(BODYWORK, SETTING), keys = listOf(listOf("mirror", "auto", "fold"), listOf("auto", "fold"), listOf("lock", "fold"))),
     Ctl.AUTO_LOCK to Spec(listOf(DOORLOCK, SETTING, BODYWORK), keys = listOf(listOf("speed", "lock"), listOf("auto", "lock"), listOf("drive", "lock"))),
+    Ctl.STEERING to Spec(listOf(SENSOR, INSTRUMENT, BODYWORK), get = listOf("getSteeringWheelAngle", "getSteerWheelAngle", "getSteeringAngle"),
+        keys = listOf(listOf("steer", "angle"), listOf("wheel", "angle")), prefer = listOf("steer", "angle")),
+    Ctl.TURN_LEFT to Spec(listOf(LIGHT, INSTRUMENT), keys = listOf(listOf("left", "turn"), listOf("left", "indicator")), prefer = listOf("light", "state", "status")),
+    Ctl.TURN_RIGHT to Spec(listOf(LIGHT, INSTRUMENT), keys = listOf(listOf("right", "turn"), listOf("right", "indicator")), prefer = listOf("light", "state", "status")),
     Ctl.ENGINE_RPM to Spec(listOf(ENGINE), get = listOf("getEngineSpeed"), keys = listOf(listOf("engine", "speed"), listOf("rpm"))),
 )
 

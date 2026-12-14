@@ -71,6 +71,9 @@ enum class Ctl(val max: Int, val moving: Boolean = true, val readOnly: Boolean =
     CHARGING(1, readOnly = true),
     CHARGE_POWER(400, readOnly = true), // kW
     ENGINE_RPM(9000, readOnly = true),
+    /** Steering wheel angle in degrees, positive = turned left (when the car reports it). */
+    STEERING(900, readOnly = true),
+    TURN_LEFT(1, readOnly = true), TURN_RIGHT(1, readOnly = true),
     /** Rear parking sensors, left to right: distance in cm (0 = nothing detected). */
     RADAR_RL(255, readOnly = true), RADAR_RML(255, readOnly = true), RADAR_RMR(255, readOnly = true), RADAR_RR(255, readOnly = true),
     // energy & charging

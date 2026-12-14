@@ -6,6 +6,8 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.view.View
 import android.widget.TextView
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +21,11 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material.icons.outlined.Widgets
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material.icons.outlined.Chat
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -106,7 +113,10 @@ object Widgets {
 
     /** Every widget the installed apps offer, by name. */
     fun providers(c: Context): List<AppWidgetProviderInfo> = runCatching {
-        manager(c).installedProviders.sortedBy { it.loadLabel(c.packageManager).lowercase() }
+        manager(c).installedProviders
+            // widgets their app asks launchers not to list
+            .filter { android.os.Build.VERSION.SDK_INT < 28 || (it.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER) == 0 }
+            .sortedBy { runCatching { it.loadLabel(c.packageManager) }.getOrNull().orEmpty().lowercase() }
     }.getOrDefault(emptyList())
 
     fun view(c: Context, id: Int): View {
@@ -275,7 +285,13 @@ internal fun ClockCard(ui: Ui, modifier: Modifier) {
     }
 }
 
-/** What can be added: OpenDrive's cards, a shortcut, or any app's own widget. */
+/** One widget offered in the picker, with a readable name and its app. */
+private class Offer(val info: AppWidgetProviderInfo, val name: String, val app: String, val w: Int, val h: Int)
+
+/**
+ * What can be added to the home: OpenDrive's own cards, a shortcut, or any app's widget. Widgets
+ * are grouped by app, with each widget's own preview picture and a readable name.
+ */
 @Composable
 fun AddToHome(
     ui: Ui,
@@ -287,42 +303,105 @@ fun AddToHome(
 ) {
     val ctx = LocalContext.current
     val icons = remember(ui.apps) { ui.apps.associateBy { it.packageName } }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        Panel(Modifier.width(620.dp).heightIn(max = 680.dp), color = Od.CardHi, pad = 0.dp) {
-            androidx.compose.foundation.lazy.LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
-                item {
-                    Column(Modifier.padding(26.dp)) {
-                        T("Add to home", 24.sp, weight = FontWeight.Medium)
-                        T("Then drag it where you want it and pull its corner to size it", 15.sp, Od.Dim, lines = 2)
+    val groups = remember(providers) {
+        providers.map { p ->
+            val (w, h) = Widgets.cells(ctx, p)
+            Offer(p, Names.widget(ctx, p), Names.app(ctx, p.provider.packageName), w, h)
+        }.groupBy { it.app }.toSortedMap(String.CASE_INSENSITIVE_ORDER)
+    }
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Panel(Modifier.fillMaxWidth(.92f).fillMaxHeight(.9f), color = Od.CardHi, pad = 0.dp) {
+            Row(Modifier.fillMaxSize()) {
+                // left: OpenDrive's own cards and a shortcut
+                Column(Modifier.width(300.dp).fillMaxHeight().background(Od.Card).padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    T("Add to home", 26.sp, weight = FontWeight.Medium)
+                    T("Then drag it where you want it and pull its corner to size it", 14.sp, Od.Dim, lines = 3)
+                    Spacer(Modifier.height(8.dp))
+                    Caption("OpenDrive")
+                    val cards = listOf(
+                        Triple("drive", "Drive", Icons.Outlined.Speed), Triple("media", "Music", Icons.Outlined.MusicNote),
+                        Triple("clock", "Clock", Icons.Outlined.Schedule),
+                    ) + (if (ui.setup.notifications) listOf(Triple("messages", "Messages", Icons.Outlined.Chat)) else emptyList())
+                    cards.forEach { (k, label, icon) ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Od.CardHi).clickable { onCard(k) }.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) { AddIcon(icon); Spacer(Modifier.width(14.dp)); T(label, 17.sp) }
                     }
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Od.CardHi).clickable(onClick = onShortcut).padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) { AddIcon(Icons.Outlined.Add); Spacer(Modifier.width(14.dp)); T("Shortcut to an app or a car window", 16.sp, lines = 2) }
+                    Spacer(Modifier.weight(1f))
+                    T("${providers.size} widgets from ${groups.size} apps", 13.sp, Od.Faint)
                 }
-                item { Caption("OpenDrive", Modifier.padding(start = 26.dp, bottom = 6.dp)) }
-                val cards = listOf("clock" to "Clock", "drive" to "Drive: speed, battery, fuel, trip", "media" to "Music") +
-                    (if (ui.setup.notifications) listOf("messages" to "Messages") else emptyList())
-                items(cards.size) { i ->
-                    val (k, label) = cards[i]
-                    AddRow({ onCard(k) }) { AddIcon(Icons.Outlined.Widgets); Spacer(Modifier.width(16.dp)); T(label, 17.sp) }
-                }
-                item {
-                    AddRow(onShortcut) { AddIcon(Icons.Outlined.Add); Spacer(Modifier.width(16.dp)); T("Shortcut to an app or one of the car's windows", 17.sp, lines = 2) }
-                }
-                item { Caption("Widgets from your apps", Modifier.padding(start = 26.dp, top = 18.dp, bottom = 6.dp)) }
-                if (providers.isEmpty()) item { T("No app on this car offers widgets", 15.sp, Od.Dim, modifier = Modifier.padding(horizontal = 26.dp)) }
-                items(providers.size) { i ->
-                    val p = providers[i]
-                    val app = icons[p.provider.packageName]
-                    val (w, h) = Widgets.cells(ctx, p)
-                    AddRow({ onWidget(p) }) {
-                        if (app != null) androidx.compose.foundation.Image(app.icon, null, Modifier.size(44.dp)) else AddIcon(Icons.Outlined.Widgets)
-                        Spacer(Modifier.width(16.dp))
-                        Column(Modifier.weight(1f)) {
-                            T(p.loadLabel(ctx.packageManager), 17.sp)
-                            T((app?.label ?: p.provider.packageName) + "  ·  $w × $h", 13.sp, Od.Dim)
+                // right: every app's widgets
+                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                    androidx.compose.foundation.lazy.grid.GridCells.Adaptive(210.dp),
+                    Modifier.weight(1f).fillMaxHeight(),
+                    contentPadding = PaddingValues(24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    if (groups.isEmpty()) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                        T("No app on this car offers widgets", 16.sp, Od.Dim)
+                    }
+                    groups.forEach { (app, list) ->
+                        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "h:$app") {
+                            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                val icon = icons[list.first().info.provider.packageName]?.icon
+                                if (icon != null) androidx.compose.foundation.Image(icon, null, Modifier.size(30.dp))
+                                else Icon(Icons.Outlined.Widgets, null, tint = Od.Accent, modifier = Modifier.size(30.dp))
+                                Spacer(Modifier.width(12.dp))
+                                T(app, 19.sp, weight = FontWeight.Medium)
+                                Spacer(Modifier.width(10.dp))
+                                T(if (list.size == 1) "1 widget" else "${list.size} widgets", 13.sp, Od.Faint)
+                            }
                         }
+                        items(list.size, key = { i -> "w:${list[i].info.provider.flattenToString()}" }) { i -> WidgetOffer(list[i], icons[list[i].info.provider.packageName]?.icon) { onWidget(list[i].info) } }
                     }
                 }
             }
         }
+    }
+}
+
+/** A widget in the picker: its preview picture, name and size. */
+@Composable
+private fun WidgetOffer(o: Offer, appIcon: androidx.compose.ui.graphics.ImageBitmap?, onClick: () -> Unit) {
+    val ctx = LocalContext.current
+    var preview by remember(o.info) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    LaunchedEffect(o.info) {
+        preview = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val d = o.info.loadPreviewImage(ctx, 0) ?: return@runCatching null
+                val iw = d.intrinsicWidth.takeIf { it > 0 } ?: 400; val ih = d.intrinsicHeight.takeIf { it > 0 } ?: 300
+                val scale = minOf(1f, 420f / maxOf(iw, ih))
+                d.toBitmap((iw * scale).toInt().coerceAtLeast(1), (ih * scale).toInt().coerceAtLeast(1)).asImageBitmap()
+            }.getOrNull()
+        }
+    }
+    Column(
+        Modifier.clip(RoundedCornerShape(18.dp)).background(Od.Card).border(1.dp, Od.Line, RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(12.dp),
+    ) {
+        Box(
+            Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(12.dp))
+                .background(Brush.linearGradient(listOf(Od.Accent.copy(alpha = .16f), Od.Accent.copy(alpha = .04f)))),
+            contentAlignment = Alignment.Center,
+        ) {
+            val p = preview
+            when {
+                p != null -> androidx.compose.foundation.Image(p, o.name, Modifier.fillMaxSize().padding(8.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+                appIcon != null -> androidx.compose.foundation.Image(appIcon, null, Modifier.size(54.dp))
+                else -> Icon(Icons.Outlined.Widgets, null, tint = Od.Accent, modifier = Modifier.size(44.dp))
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        T(o.name, 16.sp, weight = FontWeight.Medium)
+        T("${o.w} × ${o.h} spaces", 12.sp, Od.Dim)
     }
 }
 

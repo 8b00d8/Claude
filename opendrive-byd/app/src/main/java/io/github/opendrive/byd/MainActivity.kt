@@ -249,6 +249,14 @@ class MainActivity : ComponentActivity(), Actions {
         }
         i?.getIntExtra("settings_cat", -1)?.takeIf { it >= 0 }?.let { io.github.opendrive.byd.ui.SettingsNav.cat = it; page = Page.LAUNCHER }
         // the automatic test: another app's widget, added the way the Add button does
+        // the automatic test: the "Add to home" picker, and every widget's name in the log
+        if (i?.getBooleanExtra("add_menu", false) == true) {
+            io.github.opendrive.byd.ui.Widgets.providers(this).forEach { w ->
+                android.util.Log.i("OpenDriveWidgetList", io.github.opendrive.byd.ui.Names.app(this, w.provider.packageName) + " | " +
+                    io.github.opendrive.byd.ui.Names.widget(this, w) + " | was: " + runCatching { w.loadLabel(packageManager) }.getOrNull())
+            }
+            page = Page.HOME; editing = true; picking = Picking.BoardAdd
+        }
         if (i?.getBooleanExtra("add_widget", false) == true) {
             val all = io.github.opendrive.byd.ui.Widgets.providers(this)
             val info = all.firstOrNull { "clock" in it.provider.className.lowercase() } ?: all.firstOrNull()
