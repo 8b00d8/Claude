@@ -163,7 +163,7 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("dock_climate", true)
         set(v) = sp.edit().putBoolean("dock_climate", v).apply()
     var dockClock: Boolean
-        get() = sp.getBoolean("dock_clock", true)
+        get() = sp.getBoolean("dock_clock", false)
         set(v) = sp.edit().putBoolean("dock_clock", v).apply()
     var dockSettings: Boolean
         get() = sp.getBoolean("dock_settings", true)

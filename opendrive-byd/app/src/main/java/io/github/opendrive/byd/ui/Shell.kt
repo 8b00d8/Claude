@@ -201,7 +201,7 @@ data class Setup(
     val dockStyle: Int = 1,
     val dockBg: Int = 1,
     val dockClimate: Boolean = true,
-    val dockClock: Boolean = true,
+    val dockClock: Boolean = false,
     val dockSettings: Boolean = true,
     val version: String = "",
     /** 0 nothing, 1 OpenDrive's door picture, 2 the car's 360 camera. */
