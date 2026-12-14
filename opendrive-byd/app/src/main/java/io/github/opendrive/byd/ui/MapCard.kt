@@ -86,7 +86,7 @@ private object Tiles {
  * Open Maps opens Google Maps for directions.
  */
 @Composable
-fun MapCard(a: Actions, modifier: Modifier, editing: Boolean) {
+fun MapCard(ui: Ui, a: Actions, modifier: Modifier, editing: Boolean) {
     val c = LocalContext.current
     fun granted() = c.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
         c.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -97,11 +97,25 @@ fun MapCard(a: Actions, modifier: Modifier, editing: Boolean) {
         life.lifecycle.addObserver(o); onDispose { life.lifecycle.removeObserver(o) }
     }
     val pos by rememberPosition(allowed)
-    var zoom by remember { mutableStateOf(16) }
-    var tick by remember { mutableStateOf(0) }
     val dark = !Od.light
     val shape = RoundedCornerShape(Od.Radius)
     LaunchedEffect(pos) { pos?.let { android.util.Log.i("OpenDriveMap", "position %.5f, %.5f".format(java.util.Locale.US, it.latitude, it.longitude)) } }
+    // Google Maps' own live map, when the car has it
+    if (ui.mapWidget != 0) Box(modifier.clip(shape)) {
+        WidgetPiece(ui.mapWidget, Modifier.fillMaxSize())
+        if (editing) Box(Modifier.fillMaxSize().pointerInput(Unit) {})
+        RouteBanner(ui, Modifier.align(Alignment.TopStart).padding(12.dp))
+        if (!editing) Row(Modifier.align(Alignment.BottomStart).padding(12.dp)) { Chip(Icons.Outlined.Navigation, "Open Maps") { a.maps(null) } }
+    } else OwnMap(ui, a, modifier, editing, allowed, pos, dark)
+}
+
+@Composable
+private fun OwnMap(ui: Ui, a: Actions, modifier: Modifier, editing: Boolean, allowed: Boolean, pos: Location?, dark: Boolean) {
+    val c = LocalContext.current
+    var zoom by remember { mutableStateOf(16) }
+    var tick by remember { mutableStateOf(0) }
+    val shape = RoundedCornerShape(Od.Radius)
+    val hasGoogle = ui.apps.any { it.packageName == "com.google.android.apps.maps" }
     Box(modifier.clip(shape).background(if (dark) Color(0xFF1B1F24) else Color(0xFFEDEAE3))) {
         val p = pos
         if (p != null) androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
@@ -146,9 +160,31 @@ fun MapCard(a: Actions, modifier: Modifier, editing: Boolean) {
                 (c as? android.app.Activity)?.requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION), 77)
             }
             if (!editing) Chip(Icons.Outlined.Navigation, "Open Maps") { a.maps(null) }
+            if (!editing && hasGoogle) Chip(Icons.Outlined.Map, "Use Google map") { a.fix("googlemap") }
         }
+        RouteBanner(ui, Modifier.align(Alignment.TopStart).padding(12.dp))
         T("© OpenStreetMap contributors", 10.sp, if (dark) Color.White.copy(alpha = .5f) else Color.Black.copy(alpha = .45f),
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 6.dp))
+    }
+}
+
+/** While a route runs in Google Maps (or another map app): the next turn and the arrival, over the map. */
+@Composable
+private fun RouteBanner(ui: Ui, modifier: Modifier) {
+    val nav = ui.nav ?: return
+    Row(
+        modifier.widthIn(max = 520.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF0E7C4A)).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val arrow = remember(nav.arrow) { nav.arrow?.asImageBitmap() }
+        if (arrow != null) androidx.compose.foundation.Image(arrow, null, Modifier.size(44.dp))
+        else Icon(Icons.Outlined.Navigation, null, tint = Color.White, modifier = Modifier.size(36.dp))
+        Spacer(Modifier.width(14.dp))
+        Column {
+            T(nav.title, 22.sp, Color.White, FontWeight.Medium, lines = 2)
+            if (nav.text.isNotBlank()) T(nav.text, 15.sp, Color.White.copy(alpha = .85f))
+            if (nav.sub.isNotBlank()) T(nav.sub, 15.sp, Color.White, FontWeight.Medium)
+        }
     }
 }
 

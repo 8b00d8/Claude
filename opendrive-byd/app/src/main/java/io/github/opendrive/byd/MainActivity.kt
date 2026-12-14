@@ -64,6 +64,9 @@ class MainActivity : ComponentActivity(), Actions {
     private var editing by mutableStateOf(false)
     /** A widget waiting for Android's permission or its own setup screen. */
     private var pendingWidget: Pair<Int, android.appwidget.AppWidgetProviderInfo>? = null
+    /** The widget being added is Google's map for the map card, not a piece of its own. */
+    private var pendingMap = false
+    private var mapWidget by mutableStateOf(0)
     private var picking by mutableStateOf<Picking?>(null)
     private var tileKeys by mutableStateOf<List<String>>(emptyList())
     private var update by mutableStateOf<Updater.State>(Updater.State.Idle)
@@ -83,7 +86,11 @@ class MainActivity : ComponentActivity(), Actions {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         tileKeys = vm.prefs.homeTiles
-        board = io.github.opendrive.byd.ui.BoardItem.list(vm.prefs.board) ?: io.github.opendrive.byd.ui.BoardItem.defaults(tileKeys)
+        board = io.github.opendrive.byd.ui.BoardItem.list(vm.prefs.board)?.takeIf { vm.prefs.homeV2 } ?: io.github.opendrive.byd.ui.BoardItem.defaults(tileKeys)
+        if (!vm.prefs.homeV2) { vm.prefs.board = io.github.opendrive.byd.ui.BoardItem.save(board); vm.prefs.homeV2 = true }
+        mapWidget = vm.prefs.mapWidget
+        // the map card shows Google's own map when Google Maps has its map widget (asks nothing here)
+        window.decorView.post { setupGoogleMap(ask = false) }
         // quietly look for a newer version once per start; Launcher settings shows "Install" if there is one
         lifecycleScope.launch { Updater.check(this@MainActivity).let { if (it is Updater.State.Available) update = it } }
         Od.Accent = Od.Accents[vm.prefs.accent.coerceIn(0, Od.Accents.lastIndex)].second
@@ -181,7 +188,7 @@ class MainActivity : ComponentActivity(), Actions {
                         car = car, media = media, apps = apps, dock = dock, tiles = tiles, pinned = pinned, notices = notices,
                         phone = phone, doorArt = doorArt, doors = if (doorsShown) doors else null,
                         setup = setup, targets = targets, dataMode = vm.prefs.dataMode, update = update, showSetup = showSetup, carInfo = carInfo,
-                        board = board, editing = editing, saver = saver, net = net, weather = weather, wallpaper = wallpaper, nav = nav,
+                        board = board, editing = editing, saver = saver, net = net, weather = weather, wallpaper = wallpaper, nav = nav, mapWidget = mapWidget,
                     ),
                     banner, this@MainActivity,
                 )
@@ -462,6 +469,7 @@ class MainActivity : ComponentActivity(), Actions {
             // every permission comes through the car's own connection instead, all at once
             "overlay", "notifications", "accessibility", "home", "start", "all", "link" ->
                 if (vm.prefs.noCarConnection && !vm.prefs.carLinked && what != "all" && what != "link") plainFix(what) else linkCar()
+            "googlemap" -> setupGoogleMap(ask = true)
             "widgets" -> longToast("When you add a widget, the screen asks once: tick Always and tap Create")
             "bars" -> { vm.prefs.hideCarBars = true; applyCarBars(); longToast("OpenDrive's home now hides the screen's bars. Swipe from the edge to see them") }
             // the car's data: BYD's own "Advanced permissions" switch, in the car's settings
@@ -574,7 +582,7 @@ class MainActivity : ComponentActivity(), Actions {
             }
             linking = false
             android.util.Log.i("OpenDriveCar", r.toString())
-            if (r is io.github.opendrive.byd.car.CarShell.Outcome.Done) vm.prefs.carLinked = true
+            if (r is io.github.opendrive.byd.car.CarShell.Outcome.Done) { vm.prefs.carLinked = true; setupGoogleMap(ask = false) }
             if (r is io.github.opendrive.byd.car.CarShell.Outcome.Closed) vm.prefs.noCarConnection = true
             widgetsOk = widgetsAllowed()
             refreshSetup()
@@ -947,6 +955,21 @@ class MainActivity : ComponentActivity(), Actions {
             }
         }
         if (spot == null) {
+            // the big map gives up half its width for the new piece
+            val m = board.firstOrNull { it.kind == "map" && it.w > 4 }
+            if (m != null) {
+                val smaller = m.copy(w = 4)
+                val rest = board.map { if (it.id == m.id) smaller else it }
+                w = size.first.coerceAtMost(m.w - 4); h = size.second
+                spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(rest, w, h)
+                while (spot == null && (w > 2 || h > 2)) {
+                    if (w >= h && w > 2) w-- else h--
+                    spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(rest, w, h)
+                }
+                if (spot != null) keep = rest
+            }
+        }
+        if (spot == null) {
             toast("The home is full: remove a card or make one smaller, then add again")
             return false
         }
@@ -1011,6 +1034,12 @@ class MainActivity : ComponentActivity(), Actions {
 
     private fun placeWidget(id: Int, info: android.appwidget.AppWidgetProviderInfo) {
         pendingWidget = null
+        if (pendingMap) {
+            pendingMap = false
+            vm.prefs.mapWidget = id; mapWidget = id
+            android.util.Log.i("OpenDriveMap", "google map widget ${info.provider.flattenToShortString()} as $id")
+            return
+        }
         android.util.Log.i("OpenDriveWidget", "placed ${info.provider.flattenToShortString()} as widget $id")
         if (!boardPlace("widget:$id", io.github.opendrive.byd.ui.Widgets.cells(this, info)))
             runCatching { io.github.opendrive.byd.ui.Widgets.host(this).deleteAppWidgetId(id) }
@@ -1026,7 +1055,35 @@ class MainActivity : ComponentActivity(), Actions {
         }
     }
 
+    /** Google Maps' live map widget ("Traffic nearby"), if Google Maps on this car has it. */
+    private fun googleMapInfo() = io.github.opendrive.byd.ui.Widgets.providers(this).filter { it.provider.packageName == "com.google.android.apps.maps" }
+        .sortedByDescending { runCatching { it.loadLabel(packageManager) }.getOrNull().orEmpty().contains("traffic", true) }
+        .firstOrNull { runCatching { it.loadLabel(packageManager) }.getOrNull().orEmpty().let { l -> l.contains("traffic", true) || l.contains("map", true) } }
+
+    /**
+     * Puts Google's map in the map card. Quietly when the car already allows widgets; with [ask],
+     * Android's one-time "allow widgets" question when it does not.
+     */
+    private fun setupGoogleMap(ask: Boolean) {
+        val mgr = io.github.opendrive.byd.ui.Widgets.manager(this)
+        if (vm.prefs.mapWidget != 0 && runCatching { mgr.getAppWidgetInfo(vm.prefs.mapWidget) }.getOrNull() != null) { mapWidget = vm.prefs.mapWidget; return }
+        if (vm.prefs.mapWidget != 0) { vm.prefs.mapWidget = 0; mapWidget = 0 }
+        if (pendingWidget != null) return
+        val info = googleMapInfo()
+        android.util.Log.i("OpenDriveMap", "google map widget: ${info?.provider?.flattenToShortString() ?: "none on this car"}")
+        if (info == null) { if (ask) longToast("Google Maps on this screen has no map widget: update Google Maps, then try again"); return }
+        val host = io.github.opendrive.byd.ui.Widgets.host(this)
+        val id = host.allocateAppWidgetId()
+        val ok = runCatching { mgr.bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null) }.getOrDefault(false)
+        when {
+            ok -> { pendingMap = true; pendingWidget = id to info; configureWidget(id, info) }
+            ask -> { pendingMap = true; pendingWidget = id to info; longToast("Tick Always, then tap Create"); askBind(id, info) }
+            else -> runCatching { host.deleteAppWidgetId(id) }
+        }
+    }
+
     private fun dropWidget(id: Int, why: String) {
+        pendingMap = false
         runCatching { io.github.opendrive.byd.ui.Widgets.host(this).deleteAppWidgetId(id) }
         pendingWidget = null
         toast(why)

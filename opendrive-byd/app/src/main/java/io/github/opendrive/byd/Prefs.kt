@@ -78,6 +78,16 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("car_linked", false)
         set(v) = sp.edit().putBoolean("car_linked", v).apply()
 
+    /** Google Maps' map widget shown in the map card (0 = none, OpenDrive's own map). */
+    var mapWidget: Int
+        get() = sp.getInt("map_widget", 0)
+        set(v) = sp.edit().putInt("map_widget", v).apply()
+
+    /** The home was set to the drive card and map layout once. */
+    var homeV2: Boolean
+        get() = sp.getBoolean("home_v2", false)
+        set(v) = sp.edit().putBoolean("home_v2", v).apply()
+
     /** This screen has no car connection (and no root): permissions go through Android's own pages. */
     var noCarConnection: Boolean
         get() = sp.getBoolean("no_car_connection", false)

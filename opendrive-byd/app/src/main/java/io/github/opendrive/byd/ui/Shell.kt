@@ -130,6 +130,8 @@ data class Ui(
     val carInfo: io.github.opendrive.byd.car.CarInfo? = null,
     /** The home board: every piece and where it sits. */
     val board: List<BoardItem> = emptyList(),
+    /** Google Maps' own live map widget for the map card, when Google Maps has one (0 = none). */
+    val mapWidget: Int = 0,
     /** True while the home board is being arranged. */
     val editing: Boolean = false,
     /** The screensaver is up. */

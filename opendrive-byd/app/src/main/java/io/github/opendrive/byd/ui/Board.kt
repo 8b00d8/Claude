@@ -84,18 +84,12 @@ data class BoardItem(val id: Int, val kind: String, val x: Int, val y: Int, val 
         }
         fun save(l: List<BoardItem>) = JSONArray(l.map { it.json() }).toString()
 
-        /** The first layout: drive card, music, a clock, and the eight home tiles as shortcuts. */
-        fun defaults(tiles: List<String>): List<BoardItem> {
-            val out = mutableListOf(
-                BoardItem(1, "drive", 0, 0, 4, 8),
-                BoardItem(2, "media", 4, 0, 5, 4),
-                BoardItem(3, "clock", 9, 0, 3, 4),
-            )
-            tiles.filter { it.isNotBlank() }.take(8).forEachIndexed { i, k ->
-                out += BoardItem(10 + i, "pin:$k", 4 + (i % 4) * 2, 4 + (i / 4) * 2, 2, 2)
-            }
-            return out
-        }
+        /** The first layout: the drive card and a big live map beside it. */
+        @Suppress("UNUSED_PARAMETER")
+        fun defaults(tiles: List<String>): List<BoardItem> = listOf(
+            BoardItem(1, "drive", 0, 0, 4, 8),
+            BoardItem(2, "map", 4, 0, 8, 8),
+        )
 
         /** The size an OpenDrive card starts at on the board. */
         fun cardSize(k: String): Pair<Int, Int> = when (k) {
@@ -251,7 +245,7 @@ private fun Piece(item: BoardItem, ui: Ui, a: Actions) {
         k == "car" -> CarCard(ui, fill, if (ui.editing) null else ({ a.go(Page.CAR) }))
         k == "trip" -> TripCard(ui, fill, if (ui.editing) null else ({ a.go(Page.TRIPS) }))
         k == "nav" -> NavCard(ui, a, fill, ui.editing)
-        k == "map" -> MapCard(a, fill, ui.editing)
+        k == "map" -> MapCard(ui, a, fill, ui.editing)
         k.startsWith("pin:") -> {
             val p = Pin.of(k.removePrefix("pin:"), ui.apps.associateBy { it.key })?.takeIf { ui.available(it) }
             if (p == null) BoardItem.empty += item.id else BoardItem.empty -= item.id
@@ -264,7 +258,7 @@ private fun Piece(item: BoardItem, ui: Ui, a: Actions) {
 
 /** Another app's own widget, live, at the size of its piece. */
 @Composable
-private fun WidgetPiece(id: Int, modifier: Modifier) {
+internal fun WidgetPiece(id: Int, modifier: Modifier) {
     val ctx = LocalContext.current
     val shape = RoundedCornerShape(Od.Radius)
     Box(modifier.clip(shape).background(Od.Card).border(1.dp, Od.Line, shape)) {
