@@ -74,6 +74,12 @@ object Wallpapers {
 
     fun remove(c: Context) { File(c.filesDir, FILE).delete() }
 
+    /** OpenDrive's own wallpaper, shipped in the app: dusk over the hills (drawn for OpenDrive). */
+    fun useBuiltIn(c: Context): Boolean = runCatching {
+        c.assets.open("wallpapers/dusk.jpg").use { inp -> File(c.filesDir, FILE).outputStream().use { inp.copyTo(it) } }
+        true
+    }.getOrDefault(false)
+
     private val thumbs = LruCache<String, Bitmap>(48)
 
     /** A preview picture, cached while OpenDrive runs. Call off the screen's thread. */

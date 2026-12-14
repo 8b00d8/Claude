@@ -76,6 +76,8 @@ fun WallpaperScreen(ui: Ui, a: Actions) {
             Spacer(Modifier.width(14.dp))
             Pill("Search") { if (typed.isNotBlank()) query = typed.trim(); focus.clearFocus() }
             Spacer(Modifier.width(10.dp))
+            Pill("OpenDrive's own", false) { a.toggle("wallpaper_builtin") }
+            Spacer(Modifier.width(12.dp))
             Pill("No wallpaper", false) { a.wallpaper(null) }
         }
         Spacer(Modifier.height(14.dp))

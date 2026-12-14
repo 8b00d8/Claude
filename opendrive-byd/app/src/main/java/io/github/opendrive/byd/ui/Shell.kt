@@ -198,7 +198,7 @@ data class Setup(
     val saverMin: Int = 10,
     val saverParked: Boolean = true,
     val driveView: Boolean = true,
-    val dockStyle: Int = 1,
+    val dockStyle: Int = 0,
     val dockBg: Int = 1,
     val dockClimate: Boolean = true,
     val dockClock: Boolean = false,

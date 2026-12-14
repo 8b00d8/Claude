@@ -114,7 +114,18 @@ class MainActivity : ComponentActivity(), Actions {
         refreshSetup()
         showSetup = !vm.prefs.setupDone || !allAllowed()
         lifecycleScope.launch { carInfo = withContext(Dispatchers.IO) { io.github.opendrive.byd.car.CarInfo.read() } }
-        lifecycleScope.launch { wallpaper = withContext(Dispatchers.IO) { io.github.opendrive.byd.wallpaper.Wallpapers.load(this@MainActivity)?.asImageBitmap() } }
+        lifecycleScope.launch {
+            wallpaper = withContext(Dispatchers.IO) {
+                // the first start: OpenDrive's own wallpaper, unless one was already chosen
+                if (!vm.prefs.defaultWallpaper) {
+                    vm.prefs.defaultWallpaper = true
+                    if (io.github.opendrive.byd.wallpaper.Wallpapers.load(this@MainActivity) == null && io.github.opendrive.byd.wallpaper.Wallpapers.useBuiltIn(this@MainActivity))
+                        vm.prefs.backdrop = 3
+                }
+                io.github.opendrive.byd.wallpaper.Wallpapers.load(this@MainActivity)?.asImageBitmap()
+            }
+            refreshSetup()
+        }
         // already linked to the car, but a newer OpenDrive needs more from it: ask quietly (the car trusts it already)
         if (vm.prefs.carLinked) lifecycleScope.launch(Dispatchers.IO) {
             val ops = getSystemService(android.app.AppOpsManager::class.java)
@@ -571,6 +582,16 @@ class MainActivity : ComponentActivity(), Actions {
             "dock_style_0", "dock_style_1" -> p.dockStyle = what.last().digitToInt()
             "dock_bg_0", "dock_bg_1", "dock_bg_2" -> p.dockBg = what.last().digitToInt()
             "dock_climate" -> p.dockClimate = !p.dockClimate
+            "wallpaper_builtin" -> {
+                lifecycleScope.launch {
+                    val bmp = withContext(Dispatchers.IO) {
+                        io.github.opendrive.byd.wallpaper.Wallpapers.useBuiltIn(this@MainActivity)
+                        io.github.opendrive.byd.wallpaper.Wallpapers.load(this@MainActivity)
+                    }
+                    if (bmp != null) { wallpaper = bmp.asImageBitmap(); vm.prefs.backdrop = 3; refreshSetup(); page = Page.HOME }
+                }
+                return
+            }
             "dock_clock" -> p.dockClock = !p.dockClock
             "dock_settings" -> p.dockSettings = !p.dockSettings
             "clock24" -> p.clock24 = !p.clock24

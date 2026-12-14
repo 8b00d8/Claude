@@ -99,6 +99,11 @@ class Prefs(context: Context) {
         get() = sp.getString("recent_apps", "").orEmpty().split('\n').filter { it.isNotBlank() }
         set(v) = sp.edit().putString("recent_apps", v.joinToString("\n")).apply()
 
+    /** OpenDrive's own wallpaper (dusk over the hills) was set once, on the first start. */
+    var defaultWallpaper: Boolean
+        get() = sp.getBoolean("default_wallpaper", false)
+        set(v) = sp.edit().putBoolean("default_wallpaper", v).apply()
+
     var homeV2: Boolean
         get() = sp.getBoolean("home_v2", false)
         set(v) = sp.edit().putBoolean("home_v2", v).apply()
@@ -153,7 +158,7 @@ class Prefs(context: Context) {
 
     /** The dock: 0 a bar along the edge, 1 floating (rounded, with space around it). */
     var dockStyle: Int
-        get() = sp.getInt("dock_style", 1)
+        get() = sp.getInt("dock_style", 0)
         set(v) = sp.edit().putInt("dock_style", v).apply()
     /** The dock's background: 0 solid, 1 see-through, 2 in the accent colour. */
     var dockBg: Int
