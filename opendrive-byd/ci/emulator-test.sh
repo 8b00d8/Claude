@@ -264,6 +264,7 @@ shot 14-home-button-back 3
 adb shell cmd uimode night no; home; shot 16-day-light-theme 4
 adb shell am start -n $PKG/.MainActivity --es page launcher; shot 16b-day-launcher-settings 3
 adb shell cmd uimode night yes; home; shot 17-night-dark-theme 4
+show 16-day-light-theme; show 17-night-dark-theme
 # Home button without the add-on: OpenDrive catches the press and comes to the front
 adb shell am start -a android.intent.action.SHOW_ALARMS; sleep 3
 adb shell input keyevent KEYCODE_HOME; sleep 3

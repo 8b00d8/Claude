@@ -74,10 +74,15 @@ object Wallpapers {
 
     fun remove(c: Context) { File(c.filesDir, FILE).delete() }
 
-    /** OpenDrive's own wallpaper, shipped in the app: dusk over the hills (drawn for OpenDrive). */
-    fun useBuiltIn(c: Context): Boolean = runCatching {
-        c.assets.open("wallpapers/dusk.jpg").use { inp -> File(c.filesDir, FILE).outputStream().use { inp.copyTo(it) } }
-        true
+    /** One of OpenDrive's own pictures ("dusk" or "day") straight from the app. */
+    fun builtIn(c: Context, name: String, maxW: Int = 1920): Bitmap? = runCatching {
+        decode(c.assets.open("wallpapers/$name.jpg").use { it.readBytes() }, maxW)
+    }.getOrNull()
+
+    /** True when the saved wallpaper is OpenDrive's dusk picture (set by an older version). */
+    fun savedIsDusk(c: Context): Boolean = runCatching {
+        val f = File(c.filesDir, FILE)
+        f.exists() && f.length() == c.assets.openFd("wallpapers/dusk.jpg").use { it.length }
     }.getOrDefault(false)
 
     private val thumbs = LruCache<String, Bitmap>(48)

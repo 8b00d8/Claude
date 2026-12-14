@@ -72,6 +72,9 @@ class MainActivity : ComponentActivity(), Actions {
     private var update by mutableStateOf<Updater.State>(Updater.State.Idle)
     private var carInfo by mutableStateOf<io.github.opendrive.byd.car.CarInfo?>(null)
     private var wallpaper by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+    /** The light version of OpenDrive's own wallpaper, used in the light theme. */
+    private var wallpaperDay by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+    private var builtinWp by mutableStateOf(0)
 
     /** Door alert: shown while true; [dismissedAt] remembers what was open when it was closed by hand. */
     private var doorsShown by mutableStateOf(false)
@@ -115,15 +118,21 @@ class MainActivity : ComponentActivity(), Actions {
         showSetup = !vm.prefs.setupDone || !allAllowed()
         lifecycleScope.launch { carInfo = withContext(Dispatchers.IO) { io.github.opendrive.byd.car.CarInfo.read() } }
         lifecycleScope.launch {
-            wallpaper = withContext(Dispatchers.IO) {
-                // the first start: OpenDrive's own wallpaper, unless one was already chosen
-                if (!vm.prefs.defaultWallpaper) {
+            withContext(Dispatchers.IO) {
+                val W = io.github.opendrive.byd.wallpaper.Wallpapers
+                if (vm.prefs.builtinWp == -1) {
+                    val fresh = !vm.prefs.defaultWallpaper && W.load(this@MainActivity) == null
                     vm.prefs.defaultWallpaper = true
-                    if (io.github.opendrive.byd.wallpaper.Wallpapers.load(this@MainActivity) == null && io.github.opendrive.byd.wallpaper.Wallpapers.useBuiltIn(this@MainActivity))
-                        vm.prefs.backdrop = 3
+                    when {
+                        // the first start: OpenDrive's own wallpaper, light by day and dusk at night
+                        fresh -> { vm.prefs.builtinWp = 1; vm.prefs.backdrop = 3 }
+                        // an older OpenDrive set the dusk picture: let it follow the theme now
+                        W.savedIsDusk(this@MainActivity) -> vm.prefs.builtinWp = 1
+                        else -> vm.prefs.builtinWp = 0
+                    }
                 }
-                io.github.opendrive.byd.wallpaper.Wallpapers.load(this@MainActivity)?.asImageBitmap()
             }
+            loadWallpapers()
             refreshSetup()
         }
         // already linked to the car, but a newer OpenDrive needs more from it: ask quietly (the car trusts it already)
@@ -210,7 +219,7 @@ class MainActivity : ComponentActivity(), Actions {
                         car = car, media = media, apps = apps, dock = dock, tiles = tiles, pinned = pinned, notices = notices,
                         phone = phone, doorArt = doorArt, doors = if (doorsShown) doors else null,
                         setup = setup, targets = targets, dataMode = vm.prefs.dataMode, update = update, showSetup = showSetup, carInfo = carInfo,
-                        board = board, recentApps = recentApps, editing = editing, jumpPage = jumpPage, jumpNonce = jumpNonce, saver = saver, net = net, weather = weather, wallpaper = wallpaper, nav = nav, mapWidget = mapWidget,
+                        board = board, recentApps = recentApps, editing = editing, jumpPage = jumpPage, jumpNonce = jumpNonce, saver = saver, net = net, weather = weather, wallpaper = wallpaper, wallpaperDay = wallpaperDay, builtinWp = builtinWp, nav = nav, mapWidget = mapWidget,
                     ),
                     banner, this@MainActivity,
                 )
@@ -582,13 +591,11 @@ class MainActivity : ComponentActivity(), Actions {
             "dock_style_0", "dock_style_1" -> p.dockStyle = what.last().digitToInt()
             "dock_bg_0", "dock_bg_1", "dock_bg_2" -> p.dockBg = what.last().digitToInt()
             "dock_climate" -> p.dockClimate = !p.dockClimate
-            "wallpaper_builtin" -> {
+            "wallpaper_builtin", "wallpaper_builtin_1", "wallpaper_builtin_2", "wallpaper_builtin_3" -> {
+                p.builtinWp = what.last().digitToIntOrNull() ?: 1
                 lifecycleScope.launch {
-                    val bmp = withContext(Dispatchers.IO) {
-                        io.github.opendrive.byd.wallpaper.Wallpapers.useBuiltIn(this@MainActivity)
-                        io.github.opendrive.byd.wallpaper.Wallpapers.load(this@MainActivity)
-                    }
-                    if (bmp != null) { wallpaper = bmp.asImageBitmap(); vm.prefs.backdrop = 3; refreshSetup(); page = Page.HOME }
+                    loadWallpapers()
+                    if (wallpaper != null) { vm.prefs.backdrop = 3; refreshSetup(); page = Page.HOME }
                 }
                 return
             }
@@ -995,11 +1002,27 @@ class MainActivity : ComponentActivity(), Actions {
 
     override fun pickTarget(t: BydTarget) { picking = Picking.Target(t) }
 
+    /** Loads the wallpaper: OpenDrive's own pictures (by the choice in [Prefs.builtinWp]) or the saved one. */
+    private suspend fun loadWallpapers() {
+        val W = io.github.opendrive.byd.wallpaper.Wallpapers
+        val b = vm.prefs.builtinWp
+        val (main, day) = withContext(Dispatchers.IO) {
+            when (b) {
+                1 -> W.builtIn(this@MainActivity, "dusk") to W.builtIn(this@MainActivity, "day")
+                2 -> W.builtIn(this@MainActivity, "dusk") to null
+                3 -> W.builtIn(this@MainActivity, "day") to null
+                else -> W.load(this@MainActivity) to null
+            }
+        }
+        wallpaper = main?.asImageBitmap(); wallpaperDay = day?.asImageBitmap(); builtinWp = b.coerceAtLeast(0)
+    }
+
     /** Downloads the picture, keeps it and shows it behind everything; null takes the wallpaper away. */
     override fun wallpaper(p: io.github.opendrive.byd.wallpaper.WebPicture?) {
         if (p == null) {
             io.github.opendrive.byd.wallpaper.Wallpapers.remove(this)
-            wallpaper = null
+            wallpaper = null; wallpaperDay = null
+            vm.prefs.builtinWp = 0; builtinWp = 0
             if (vm.prefs.backdrop == 3) vm.prefs.backdrop = 0
             refreshSetup(); toast("Wallpaper removed"); return
         }
@@ -1009,7 +1032,8 @@ class MainActivity : ComponentActivity(), Actions {
                 io.github.opendrive.byd.wallpaper.Wallpapers.download(this@MainActivity, p)?.let { io.github.opendrive.byd.wallpaper.Wallpapers.load(this@MainActivity) }
             }
             if (bmp == null) { toast("The wallpaper did not download. Check the car's internet connection"); return@launch }
-            wallpaper = bmp.asImageBitmap()
+            wallpaper = bmp.asImageBitmap(); wallpaperDay = null
+            vm.prefs.builtinWp = 0; builtinWp = 0
             vm.prefs.backdrop = 3
             refreshSetup()
             android.util.Log.i("OpenDriveWallpaper", "wallpaper set: ${p.title}")

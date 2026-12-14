@@ -153,6 +153,10 @@ data class Ui(
     val weather: io.github.opendrive.byd.weather.Weather? = null,
     /** The chosen wallpaper picture, or null. */
     val wallpaper: androidx.compose.ui.graphics.ImageBitmap? = null,
+    /** The light version of OpenDrive's own wallpaper, shown instead in the light theme (null: always [wallpaper]). */
+    val wallpaperDay: androidx.compose.ui.graphics.ImageBitmap? = null,
+    /** OpenDrive's own wallpaper choice: 0 not used, 1 follows the theme, 2 dusk, 3 day. */
+    val builtinWp: Int = 0,
     /** The route being driven in Google Maps (or another navigation app), or null. */
     val nav: io.github.opendrive.byd.phone.Nav? = null,
 )
@@ -228,7 +232,7 @@ data class Net(val wifi: Int? = null, val cell: Int? = null)
 fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
     Box(Modifier.fillMaxSize().background(Od.background)) {
         // the wallpaper, with a veil so the cards and text stay easy to read
-        val wp = ui.wallpaper
+        val wp = if (Od.light && ui.wallpaperDay != null) ui.wallpaperDay else ui.wallpaper
         if (wp != null && ui.setup.backdrop == 3) {
             Image(wp, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
             // home shows the picture; the other pages veil it more so their text stays easy to read

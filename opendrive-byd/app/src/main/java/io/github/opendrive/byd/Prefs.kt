@@ -104,6 +104,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("default_wallpaper", false)
         set(v) = sp.edit().putBoolean("default_wallpaper", v).apply()
 
+    /** OpenDrive's own wallpaper: 0 not used, 1 follows the theme (day light / dusk dark), 2 dusk only, 3 day only. -1 not decided yet. */
+    var builtinWp: Int
+        get() = sp.getInt("builtin_wp", -1)
+        set(v) = sp.edit().putInt("builtin_wp", v).apply()
+
     var homeV2: Boolean
         get() = sp.getBoolean("home_v2", false)
         set(v) = sp.edit().putBoolean("home_v2", v).apply()

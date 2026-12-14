@@ -76,11 +76,18 @@ fun WallpaperScreen(ui: Ui, a: Actions) {
             Spacer(Modifier.width(14.dp))
             Pill("Search") { if (typed.isNotBlank()) query = typed.trim(); focus.clearFocus() }
             Spacer(Modifier.width(10.dp))
-            Pill("OpenDrive's own", false) { a.toggle("wallpaper_builtin") }
-            Spacer(Modifier.width(12.dp))
             Pill("No wallpaper", false) { a.wallpaper(null) }
         }
         Spacer(Modifier.height(14.dp))
+        // OpenDrive's own pictures: the dusk one, its light version, or both following the theme
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            T("OpenDrive's own", 17.sp, Od.Dim)
+            Spacer(Modifier.width(4.dp))
+            Pill("Day and night", ui.builtinWp == 1) { a.toggle("wallpaper_builtin_1") }
+            Pill("Dusk", ui.builtinWp == 2) { a.toggle("wallpaper_builtin_2") }
+            Pill("Daylight", ui.builtinWp == 3) { a.toggle("wallpaper_builtin_3") }
+        }
+        Spacer(Modifier.height(12.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TOPICS.forEach { t -> Pill(t, t == query) { typed = ""; query = t } }
         }
