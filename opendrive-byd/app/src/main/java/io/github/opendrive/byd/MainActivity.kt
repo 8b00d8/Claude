@@ -888,12 +888,13 @@ class MainActivity : ComponentActivity(), Actions {
             val found = Updater.check(this@MainActivity)
             if (found is Updater.State.UpToDate && !force) { update = found; toast("OpenDrive is up to date"); return@launch }
             val url = (found as? Updater.State.Available)?.url ?: Updater.APK_URL
-            if (!vm.prefs.carLinked) { chromeUpdate(url); return@launch }
             update = Updater.State.Downloading(0)
             val apk = Updater.download(this@MainActivity, url, onProgress = { update = Updater.State.Downloading(it) },
                 onError = { why -> android.util.Log.i("OpenDriveCar", "update: $why"); runOnUiThread { toast(why) } })
             android.util.Log.i("OpenDriveCar", "update: found $found, downloaded ${apk?.length()} bytes")
-            if (apk == null) { update = found; return@launch }
+            if (apk == null) { update = found; if (!vm.prefs.carLinked) chromeUpdate(url); return@launch }
+            // without the car's connection: Android's own installer, inside OpenDrive (no Chrome)
+            if (!vm.prefs.carLinked) { update = found; androidInstall(apk, url); return@launch }
             update = Updater.State.Installing
             // remembered first: installing closes OpenDrive, and the new version opens by itself (BootReceiver)
             vm.prefs.updating = true
@@ -915,6 +916,64 @@ class MainActivity : ComponentActivity(), Actions {
                 }
                 else -> chromeUpdate(url)
             }
+        }
+    }
+
+    /**
+     * Installs the downloaded update with Android's own installer: Android shows its "Install" screen.
+     * The first time Android asks to allow OpenDrive to install apps ("Install unknown apps").
+     */
+    private fun androidInstall(apk: java.io.File, url: String) {
+        if (android.os.Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+            android.app.AlertDialog.Builder(this).setTitle("Allow OpenDrive to install its updates")
+                .setMessage("Android asks once. In the page that opens, turn on \"Allow from this source\" for OpenDrive, press Back, then tap Update again.")
+                .setPositiveButton("Open the setting") { _, _ ->
+                    val ok = runCatching {
+                        startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:$packageName")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }.isSuccess
+                    if (!ok) { toast("The car blocks that page: using Chrome"); chromeUpdate(url) }
+                }
+                .setNegativeButton("Use Chrome instead") { _, _ -> chromeUpdate(url) }
+                .show()
+            return
+        }
+        val done = "$packageName.UPDATE_DONE"
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context, i: Intent) {
+                when (val st = i.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999)) {
+                    android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                        @Suppress("DEPRECATION") val ask = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                        if (ask != null) runCatching { startActivity(ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { chromeUpdate(url) }
+                    }
+                    android.content.pm.PackageInstaller.STATUS_SUCCESS -> {}
+                    else -> {
+                        vm.prefs.updating = false
+                        val why = i.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE)
+                        android.util.Log.i("OpenDriveCar", "android install: $st $why")
+                        if (st != android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED) { longToast("Android did not install it${why?.let { ": $it" } ?: ""}. Using Chrome instead"); chromeUpdate(url) }
+                        runCatching { unregisterReceiver(this) }
+                    }
+                }
+            }
+        }
+        registerReceiver(receiver, android.content.IntentFilter(done))
+        lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val pi = packageManager.packageInstaller
+                    val params = android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+                    params.setAppPackageName(packageName)
+                    val id = pi.createSession(params)
+                    pi.openSession(id).use { s ->
+                        s.openWrite("OpenDrive.apk", 0, apk.length()).use { out -> apk.inputStream().use { it.copyTo(out) }; s.fsync(out) }
+                        val flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT or (if (android.os.Build.VERSION.SDK_INT >= 31) android.app.PendingIntent.FLAG_MUTABLE else 0)
+                        val back = android.app.PendingIntent.getBroadcast(this@MainActivity, 7202, Intent(done).setPackage(packageName), flags)
+                        vm.prefs.updating = true
+                        s.commit(back.intentSender)
+                    }
+                }.onFailure { android.util.Log.w("OpenDriveCar", "android install failed", it) }.isSuccess
+            }
+            if (ok) toast("Android shows Install: tap Install. OpenDrive opens again after") else { vm.prefs.updating = false; chromeUpdate(url) }
         }
     }
 
