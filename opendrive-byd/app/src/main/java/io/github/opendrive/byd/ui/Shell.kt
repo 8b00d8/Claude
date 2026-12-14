@@ -420,6 +420,7 @@ private fun DockClock(h24: Boolean) {
     T(java.text.SimpleDateFormat(if (h24) "HH:mm" else "h:mm", java.util.Locale.getDefault()).format(java.util.Date(now)), 26.sp, Od.Text, FontWeight.Light)
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun DockButton(icon: ImageVector, label: String, selected: Boolean, size: Dp, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     Box(Modifier.size(size + 8.dp), contentAlignment = Alignment.Center) {
