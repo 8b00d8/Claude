@@ -225,4 +225,28 @@ object CarShell {
         // and without Android's one-time "Viewing full screen" note
         "settings put secure immersive_mode_confirmations confirmed 2>&1",
     )
+
+    /**
+     * Screens whose debugging connection is off: many aftermarket head units (test-keys builds)
+     * come with a root shell ("su") instead. Runs the same commands through it; null when there is none.
+     */
+    fun runRoot(commands: List<String>): Outcome? {
+        val check = runCatching {
+            val p = ProcessBuilder("su", "-c", "id").redirectErrorStream(true).start()
+            val done = p.waitFor(8, java.util.concurrent.TimeUnit.SECONDS)
+            val out = if (done) p.inputStream.bufferedReader().readText() else { p.destroy(); "" }
+            out.contains("uid=0")
+        }.getOrDefault(false)
+        if (!check) return null
+        val out = StringBuilder()
+        for (cmd in commands) {
+            out.append("# ").append(cmd).append('\n')
+            runCatching {
+                val p = ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start()
+                if (p.waitFor(90, java.util.concurrent.TimeUnit.SECONDS)) out.append(p.inputStream.bufferedReader().readText()).append('\n')
+                else p.destroy()
+            }
+        }
+        return Outcome.Done(out.toString())
+    }
 }

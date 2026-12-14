@@ -552,12 +552,16 @@ class MainActivity : ComponentActivity(), Actions {
         enableHomeEntry()
         toast("Connecting to the car…")
         lifecycleScope.launch {
+            val cmds = io.github.opendrive.byd.car.CarShell.home(packageName) + io.github.opendrive.byd.car.CarShell.extras(packageName)
             val r = withContext(Dispatchers.IO) {
-                io.github.opendrive.byd.car.CarShell.run(
-                    this@MainActivity,
-                    io.github.opendrive.byd.car.CarShell.home(packageName) + io.github.opendrive.byd.car.CarShell.extras(packageName),
+                val first = io.github.opendrive.byd.car.CarShell.run(
+                    this@MainActivity, cmds,
                     onAsk = { runOnUiThread { longToast("The car now asks \"Allow USB debugging?\": tick Always allow, then tap Allow") } },
                 )
+                // no debugging connection: screens with a root shell can do the same through it
+                if (first is io.github.opendrive.byd.car.CarShell.Outcome.Closed)
+                    io.github.opendrive.byd.car.CarShell.runRoot(cmds)?.also { runOnUiThread { longToast("If the screen asks to allow root access for OpenDrive, tap Allow") } } ?: first
+                else first
             }
             linking = false
             android.util.Log.i("OpenDriveCar", r.toString())
@@ -587,16 +591,31 @@ class MainActivity : ComponentActivity(), Actions {
             appendLine(conn); appendLine()
             appendLine(if (isHome) "$ok Home button opens OpenDrive" else "$no Home button still opens ${homeName ?: "the car's own home"}")
             appendLine(if (bars) "$ok The car's top bar and bottom buttons hide on OpenDrive's home" else "$no Hiding the car's bars needs the car's connection")
-            appendLine(if (widgets) "$ok Widgets from any app can be added" else "$no Widgets need the car's connection")
-            appendLine(if (usageAllowed()) "$ok OpenDrive opens when the car starts" else "$no Opening when the car starts needs the car's connection")
+            appendLine(if (widgets) "$ok Widgets from any app can be added" else "• Widgets: the screen asks once when you add one; tap Always and Create")
+            appendLine(if (usageAllowed()) "$ok OpenDrive opens when the car starts" else (if (isHome) "$ok OpenDrive opens when the car starts (it is the Home)" else "$no Opening when the car starts needs OpenDrive as the Home"))
             carInfo?.let { appendLine(); append("Car: ${it.model}  ·  ${it.software}  ·  Android ${it.android}") }
             // how much of the screen OpenDrive's window really gets
             val real = android.graphics.Point().also { @Suppress("DEPRECATION") windowManager.defaultDisplay.getRealSize(it) }
             appendLine(); append("Screen: OpenDrive ${window.decorView.width} x ${window.decorView.height} of ${real.x} x ${real.y}")
         }
         android.util.Log.i("OpenDriveCar", "report:\n$text\n${(r as? io.github.opendrive.byd.car.CarShell.Outcome.Done)?.output.orEmpty()}")
-        val d = android.app.AlertDialog.Builder(this).setTitle("Car connection").setMessage(text).setPositiveButton("OK", null)
+        val d = android.app.AlertDialog.Builder(this).setTitle("Car connection").setMessage(text)
+        if (!isHome) d.setPositiveButton("Make OpenDrive the Home") { _, _ -> askAndroidHome() }.setNegativeButton("Later", null)
+        else d.setPositiveButton("OK", null)
         d.show()
+    }
+
+    /**
+     * Without the car's connection: Android's own question. Pressing Home shows "Complete action
+     * using"; choose OpenDrive and tap Always. The Home-app settings page is tried first.
+     */
+    private fun askAndroidHome() {
+        longToast("Choose OpenDrive, then tap Always")
+        val opened = openFirst(listOf(
+            Intent(Settings.ACTION_HOME_SETTINGS),
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+        ))
+        if (opened == null) longToast("Press the Home button, choose OpenDrive and tap Always")
     }
 
     /** OpenDrive's Home entry (off in the installed app, so the car's installer takes it like any app). */
