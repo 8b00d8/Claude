@@ -78,6 +78,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("car_linked", false)
         set(v) = sp.edit().putBoolean("car_linked", v).apply()
 
+    /** This screen has no car connection (and no root): permissions go through Android's own pages. */
+    var noCarConnection: Boolean
+        get() = sp.getBoolean("no_car_connection", false)
+        set(v) = sp.edit().putBoolean("no_car_connection", v).apply()
+
     var homeTiles: List<String>
         get() = sp.getString("home_tiles", null)?.split('\n') ?: DEFAULT_TILES
         set(v) = sp.edit().putString("home_tiles", v.joinToString("\n")).apply()

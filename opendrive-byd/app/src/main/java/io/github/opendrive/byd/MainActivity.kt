@@ -386,6 +386,7 @@ class MainActivity : ComponentActivity(), Actions {
         val p = vm.prefs
         val home = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
         return Setup(
+            plain = p.noCarConnection && !p.carLinked,
             isHome = home?.activityInfo?.packageName == packageName,
             linked = p.carLinked,
             widgets = widgetsOk,
@@ -454,7 +455,10 @@ class MainActivity : ComponentActivity(), Actions {
         when (what) {
             // BYD blocks Android's own permission pages ("Multimedia system does not support this operation"):
             // every permission comes through the car's own connection instead, all at once
-            "overlay", "notifications", "accessibility", "home", "start", "all" -> linkCar()
+            "overlay", "notifications", "accessibility", "home", "start", "all", "link" ->
+                if (vm.prefs.noCarConnection && !vm.prefs.carLinked && what != "all" && what != "link") plainFix(what) else linkCar()
+            "widgets" -> longToast("When you add a widget, the screen asks once: tick Always and tap Create")
+            "bars" -> { vm.prefs.hideCarBars = true; applyCarBars(); longToast("OpenDrive's home now hides the screen's bars. Swipe from the edge to see them") }
             // the car's data: BYD's own "Advanced permissions" switch, in the car's settings
             "cardata" -> { byd(BydTarget.SETTINGS); longToast("In the car's settings: Basic settings → Advanced permissions → turn on Use advanced permissions") }
         }
@@ -566,6 +570,7 @@ class MainActivity : ComponentActivity(), Actions {
             linking = false
             android.util.Log.i("OpenDriveCar", r.toString())
             if (r is io.github.opendrive.byd.car.CarShell.Outcome.Done) vm.prefs.carLinked = true
+            if (r is io.github.opendrive.byd.car.CarShell.Outcome.Closed) vm.prefs.noCarConnection = true
             widgetsOk = widgetsAllowed()
             refreshSetup()
             applyCarBars()
@@ -603,6 +608,20 @@ class MainActivity : ComponentActivity(), Actions {
         if (!isHome) d.setPositiveButton("Make OpenDrive the Home") { _, _ -> askAndroidHome() }.setNegativeButton("Later", null)
         else d.setPositiveButton("OK", null)
         d.show()
+    }
+
+    /** Screens without the car's connection: each permission on Android's own page. */
+    private fun plainFix(what: String) {
+        val app = android.net.Uri.parse("package:$packageName")
+        when (what) {
+            "home" -> askAndroidHome()
+            "notifications" -> openNotificationAccess()
+            "overlay" -> if (openFirst(listOf(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, app), Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))) != null)
+                longToast("Turn on OpenDrive, then press Back") else longToast("This screen has no page for it")
+            "start" -> if (openFirst(listOf(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))) != null)
+                longToast("Choose OpenDrive, turn it on, then press Back") else longToast("This screen has no page for it. With OpenDrive as the Home it opens at start anyway")
+            else -> linkCar()
+        }
     }
 
     /**

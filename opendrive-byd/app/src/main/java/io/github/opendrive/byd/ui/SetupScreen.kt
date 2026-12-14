@@ -42,7 +42,11 @@ fun SetupScreen(ui: Ui, a: Actions) {
                 Spacer(Modifier.height(22.dp))
                 T("Permissions", 38.sp, weight = FontWeight.Light)
                 Spacer(Modifier.height(14.dp))
-                T(
+                if (s.plain) T(
+                    "This screen has no car connection, so Android asks for each one. Tap Allow on each line on the right, " +
+                        "turn OpenDrive on in the page that opens, then press Back.",
+                    18.sp, Od.Dim, lines = 5,
+                ) else T(
                     "Tap Allow everything. The car then asks \"Allow USB debugging?\": tick Always allow and tap Allow. " +
                         "OpenDrive gets every permission at once through the car's own connection, the way car launchers do.",
                     18.sp, Od.Dim, lines = 5,
@@ -56,17 +60,17 @@ fun SetupScreen(ui: Ui, a: Actions) {
             }
             Panel(Modifier.fillMaxWidth(.56f), pad = 22.dp) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Step(Icons.Outlined.Link, "Car connection", "The car's own connection that gives OpenDrive the rest", s.linked)
+                    Step(Icons.Outlined.Link, "Car connection", if (s.plain) "This screen has none: use the buttons below, one by one" else "The car's own connection that gives OpenDrive the rest", s.linked, if (s.plain) null else "Allow") { a.fix("link") }
                     Gap()
-                    Step(Icons.Outlined.Home, "Home button opens OpenDrive", "OpenDrive is the car's Home", s.isHome)
+                    Step(Icons.Outlined.Home, "Home button opens OpenDrive", if (s.plain) "Choose OpenDrive, then tap Always" else "OpenDrive is the car's Home", s.isHome, "Allow") { a.fix("home") }
                     Gap()
-                    Step(Icons.Outlined.Fullscreen, "Hide the car's bars", "Its clock and buttons hide on OpenDrive's home", s.barsHidden)
+                    Step(Icons.Outlined.Fullscreen, "Hide the car's bars", "Its clock and buttons hide on OpenDrive's home", s.barsHidden || (s.plain && s.hideCarBars), "Allow") { a.fix(if (s.plain) "bars" else "link") }
                     Gap()
-                    Step(Icons.Outlined.PowerSettingsNew, "Open when the car starts", "Takes the place of the car's own home", s.startAllowed)
+                    Step(Icons.Outlined.PowerSettingsNew, "Open when the car starts", "Takes the place of the car's own home", s.startAllowed || (s.plain && s.isHome), "Allow") { a.fix("start") }
                     Gap()
-                    Step(Icons.Outlined.Widgets, "Widgets", "Any app's widget on your home", s.widgets)
+                    Step(Icons.Outlined.Widgets, "Widgets", if (s.plain) "The screen asks once when you add one: tick Always, tap Create" else "Any app's widget on your home", s.widgets || s.plain, "Allow") { a.fix(if (s.plain) "widgets" else "link") }
                     Gap()
-                    Step(Icons.Outlined.MusicNote, "Song names and messages", "Notification access", s.notifications)
+                    Step(Icons.Outlined.MusicNote, "Song names and messages", "Notification access", s.notifications, "Allow") { a.fix("notifications") }
                     Gap()
                     Step(Icons.Outlined.RadioButtonChecked, "Floating Home button", "Appear over other apps", s.overlay)
                     Gap()

@@ -143,6 +143,8 @@ data class Ui(
 )
 
 data class Setup(
+    /** This screen has no car connection: each step uses Android's own settings page instead. */
+    val plain: Boolean = false,
     val isHome: Boolean = false,
     val guard: Boolean = false,
     val overlay: Boolean = false,
