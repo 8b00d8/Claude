@@ -82,6 +82,9 @@ data class BoardItem(val id: Int, val kind: String, val x: Int, val y: Int, val 
             return out
         }
 
+        /** Pieces shown as an empty "Add" tile: a new widget may take their place. */
+        val empty = mutableSetOf<Int>()
+
         /** Where a new [w] x [h] piece fits without covering anything (top-left first), or null. */
         fun freeSpot(items: List<BoardItem>, w: Int, h: Int): Pair<Int, Int>? {
             for (y in 0..BOARD_ROWS - h) for (x in 0..BOARD_COLS - w) {
@@ -219,6 +222,7 @@ private fun Piece(item: BoardItem, ui: Ui, a: Actions) {
         k == "clock" -> ClockCard(ui, fill)
         k.startsWith("pin:") -> {
             val p = Pin.of(k.removePrefix("pin:"), ui.apps.associateBy { it.key })?.takeIf { ui.available(it) }
+            if (p == null) BoardItem.empty += item.id else BoardItem.empty -= item.id
             if (p == null) QuickTile(null, "", fill, onClick = { a.boardEdit(true) }, onLongClick = { a.boardEdit(true) })
             else QuickTile(p, detail(p, ui), fill, onClick = { a.open(p) }, onLongClick = { a.boardEdit(true) })
         }

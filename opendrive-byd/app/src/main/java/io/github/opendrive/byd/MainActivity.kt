@@ -840,10 +840,28 @@ class MainActivity : ComponentActivity(), Actions {
             if (w >= h && w > 2) w-- else h--
             spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(board, w, h)
         }
+        var keep = board
+        if (spot == null) {
+            // full: empty "Add" tiles make room for it
+            val empties = board.filter { it.id in io.github.opendrive.byd.ui.BoardItem.empty }
+            if (empties.isNotEmpty()) {
+                val rest = board - empties.toSet()
+                w = size.first; h = size.second
+                spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(rest, w, h)
+                while (spot == null && (w > 2 || h > 2)) {
+                    if (w >= h && w > 2) w-- else h--
+                    spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(rest, w, h)
+                }
+                if (spot != null) {
+                    val t = io.github.opendrive.byd.ui.BoardItem(0, "", spot.first, spot.second, w, h)
+                    keep = board.filterNot { it in empties && it.overlaps(t) }
+                }
+            }
+        }
         if (spot == null) { w = size.first; h = size.second; toast("The home is full: move or remove a card to make room") }
         val (x, y) = spot ?: (0 to 0)
         val id = (board.maxOfOrNull { it.id } ?: 0) + 1
-        saveBoard(board + io.github.opendrive.byd.ui.BoardItem(id, kind, x, y, w, h))
+        saveBoard(keep + io.github.opendrive.byd.ui.BoardItem(id, kind, x, y, w, h))
         editing = true
     }
 
