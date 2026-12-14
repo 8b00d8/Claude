@@ -377,6 +377,9 @@ class HubService : Service() {
             }
         }
 
+        /** True while OpenDrive itself is on screen. */
+        val appShown: Boolean get() = appVisible
+
         /** The floating button hides while OpenDrive itself is on screen. */
         fun setAppVisible(visible: Boolean) {
             appVisible = visible

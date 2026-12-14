@@ -173,6 +173,10 @@ adb shell am start -n $PKG/.MainActivity --ez map_board true --es page home >/de
 adb shell input swipe 1300 500 1300 500 1200; shot 54-hold-to-edit 2; show 54-hold-to-edit
 tap "To page 2"; shot 54c-moved 3; show 54c-moved
 tap "Done"; sleep 1
+echo "=== an achievement while in another app"
+adb shell am start -n $PKG/.MainActivity --ez award_test true >/dev/null; sleep 1
+adb shell am start -a android.settings.SETTINGS >/dev/null; shot 57-award-popup 5; show 57-award-popup
+adb shell dumpsys notification --noredact | grep -A3 "opendrive_awards" | head -8
 echo "=== the new default home: page 2 (utilities) and Apps"
 adb shell am start -n $PKG/.MainActivity --es page home --ez default_board true >/dev/null; sleep 3
 adb shell input swipe 1600 500 300 500 400; shot 55-page2 3; show 55-page2

@@ -253,6 +253,7 @@ class MainActivity : ComponentActivity(), Actions {
     private fun handle(i: Intent?) {
         when (i?.getStringExtra(EXTRA_PAGE)) {
             PAGE_HOME -> page = Page.HOME
+            "awards" -> page = Page.AWARDS
             PAGE_APPS -> page = Page.APPS
             PAGE_LAUNCHER -> page = Page.LAUNCHER
             "permissions" -> permissions()
@@ -296,6 +297,9 @@ class MainActivity : ComponentActivity(), Actions {
             ))
             page = Page.HOME; editing = false
         }
+        if (i?.getBooleanExtra("award_test", false) == true) android.os.Handler(mainLooper).postDelayed({
+            io.github.opendrive.byd.service.AwardPopup.show(this, "Early bird", "A trip that starts before 6 in the morning")
+        }, 4_000)
         if (i?.getBooleanExtra("default_board", false) == true) saveBoard(io.github.opendrive.byd.ui.BoardItem.defaults(tileKeys))
         if (i?.getBooleanExtra("media_board", false) == true) {
             fun b(id: Int, k: String, x: Int, y: Int, w: Int, h: Int) = io.github.opendrive.byd.ui.BoardItem(id, k, x, y, w, h)

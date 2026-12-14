@@ -67,6 +67,8 @@ class VehicleRepository private constructor(private val context: Context, privat
         Achievements.init(context)
         // a newly earned achievement appears as a banner on the home
         Achievements.onEarned = { a ->
+            // outside OpenDrive (Chrome, Maps, the car's screens): a card at the top and a notification
+            if (!io.github.opendrive.byd.service.HubService.appShown) io.github.opendrive.byd.service.AwardPopup.show(context, a.title, a.text)
             io.github.opendrive.byd.phone.NoticeHub.post(
                 io.github.opendrive.byd.phone.Notice(
                     id = "award:" + a.id, source = io.github.opendrive.byd.phone.Notice.Source.CAR,
