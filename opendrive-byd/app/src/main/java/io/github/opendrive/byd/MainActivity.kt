@@ -353,7 +353,8 @@ class MainActivity : ComponentActivity(), Actions {
         io.github.opendrive.byd.car.CarBars.set(this, vm.prefs.hideCarBars && resumed)
         // DiLink keeps windows out of the strips where its bars were, even with the bars hidden:
         // with the bars hidden, OpenDrive's window takes the whole screen, those strips included
-        val whole = vm.prefs.hideCarBars && checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+        // (also without the car's connection: then the car keeps its strips and only this window reaches into them)
+        val whole = vm.prefs.hideCarBars
         @Suppress("DEPRECATION")
         val flags = android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_OVERSCAN or
             android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN
