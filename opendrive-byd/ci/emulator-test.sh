@@ -280,6 +280,16 @@ done
 adb shell am start -n $PKG/.MainActivity --es page home --ei size 2 >/dev/null; sleep 2
 for f in size4-home size4-settings-1 size4-settings-3 size0-home 20-home-apps-page; do show $f; done
 
+echo "=== Home question like any launcher: another home chosen, then OpenDrive opened by hand"
+OTHER=$(adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tr -d '\r' | grep "/" | grep -v "$PKG" | grep -vi "fallback\|settings" | head -1 | tr -d ' ')
+echo "other home: $OTHER"
+adb shell cmd package set-home-activity "$OTHER" || adb shell cmd role add-role-holder android.app.role.HOME "${OTHER%%/*}"
+adb shell am force-stop $PKG; adb logcat -c
+adb shell am start -n $PKG/.MainActivity >/dev/null
+shot 60-home-question 6; show 60-home-question
+adb logcat -d -s OpenDriveHome | tail -5
+adb shell cmd package set-home-activity $PKG/.Home >/dev/null 2>&1 || true
+
 adb logcat -d > "$OUT/logcat.txt"
 cat "$OUT/logcat-before-sizes.txt" >> "$OUT/logcat.txt"
 grep OpenDriveDoorArt "$OUT/logcat.txt" > "$OUT/door-art.txt" || true
