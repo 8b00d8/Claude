@@ -324,7 +324,6 @@ class MainActivity : ComponentActivity(), Actions {
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         lastTouch = android.os.SystemClock.elapsedRealtime()
-        pageCameBack()
         // the touch that wakes the screen does nothing else, from finger down to finger up
         if (saver && ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) { saver = false; waking = true }
         if (waking) {
@@ -385,6 +384,7 @@ class MainActivity : ComponentActivity(), Actions {
         HubService.setAppVisible(true)
         applyCarBars()
         lastTouch = android.os.SystemClock.elapsedRealtime()
+        pageCameBack()
         vm.onResume()
         HubService.setAppVisible(true)
         HubService.sync(this)
