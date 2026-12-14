@@ -477,6 +477,15 @@ class MainActivity : ComponentActivity(), Actions {
             "overlay", "notifications", "accessibility", "home", "start", "all", "link" ->
                 if (vm.prefs.noCarConnection && !vm.prefs.carLinked && what != "all" && what != "link") plainFix(what) else linkCar()
             "googlemap" -> setupGoogleMap(ask = true)
+            "carconn" -> android.app.AlertDialog.Builder(this).setTitle("Turn on the car's connection")
+                .setMessage(
+                    "1. Open the car's settings and go to Version management (on some cars: System → Version).\n\n" +
+                        "2. Tap the words \"Reset to factory default\" 10 times quickly. Only tap the words: if a reset question appears, tap Cancel.\n\n" +
+                        "3. The engineering menu opens. Turn on \"Wireless adb debug switch\" (and \"Debug mode when USB is connected\" if it is there).\n\n" +
+                        "4. Come back to OpenDrive and tap Allow everything. When the car asks \"Allow USB debugging?\", tick Always allow and tap Allow."
+                )
+                .setPositiveButton("Open car settings") { _, _ -> byd(BydTarget.SETTINGS) }
+                .setNegativeButton("Close", null).show()
             "widgets" -> longToast("When you add a widget, the screen asks once: tick Always and tap Create")
             "bars" -> { vm.prefs.hideCarBars = true; applyCarBars(); longToast("OpenDrive's home now hides the screen's bars. Swipe from the edge to see them") }
             // the car's data: BYD's own "Advanced permissions" switch, in the car's settings
@@ -650,9 +659,11 @@ class MainActivity : ComponentActivity(), Actions {
      */
     private fun askAndroidHome() {
         longToast("Choose OpenDrive, then tap Always")
+        // Android's own "Complete action using" question first: BYD blocks its settings pages
+        // without saying so, which made the Home-app page look like it opened
         val opened = openFirst(listOf(
-            Intent(Settings.ACTION_HOME_SETTINGS),
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+            Intent(Settings.ACTION_HOME_SETTINGS),
         ))
         if (opened == null) longToast("Press the Home button, choose OpenDrive and tap Always")
     }

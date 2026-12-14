@@ -60,7 +60,7 @@ fun SetupScreen(ui: Ui, a: Actions) {
             }
             Panel(Modifier.fillMaxWidth(.56f), pad = 22.dp) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Step(Icons.Outlined.Link, "Car connection", if (s.plain) "This screen has none: use the buttons below, one by one" else "The car's own connection that gives OpenDrive the rest", s.linked, if (s.plain) null else "Allow") { a.fix("link") }
+                    Step(Icons.Outlined.Link, "Car connection", if (s.plain) "Off on this car: tap Turn on for the steps, then Allow everything" else "The car's own connection that gives OpenDrive the rest", s.linked, if (s.plain) "Turn on" else "Allow") { a.fix(if (s.plain) "carconn" else "link") }
                     Gap()
                     Step(Icons.Outlined.Home, "Home button opens OpenDrive", if (s.plain) "Choose OpenDrive, then tap Always" else "OpenDrive is the car's Home", s.isHome, "Allow") { a.fix("home") }
                     Gap()
