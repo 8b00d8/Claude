@@ -685,13 +685,15 @@ class MainActivity : ComponentActivity(), Actions {
     private fun pickPage(title: String, hint: String, pages: List<Pair<String, Intent>>) {
         val ok = pages.filter { runCatching { it.second.resolveActivity(packageManager) != null }.getOrDefault(false) }
         if (ok.isEmpty()) { longToast("This car has no Android page for this: use the car's connection (Turn on)"); return }
+        // straight to the permission's own page; the list of other pages only if it will not open
+        if (runCatching { startActivity(Intent(ok[0].second).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) { longToast(hint); return }
         android.app.AlertDialog.Builder(this).setTitle(title)
             .setItems(ok.map { it.first }.toTypedArray()) { _, k ->
                 if (runCatching { startActivity(ok[k].second.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) longToast(hint)
                 else toast("That page did not open: try the next one")
             }
             .setNegativeButton("Close", null).show()
-        longToast("If a page does not open, come back and pick the next one")
+        longToast("That page did not open: pick another one")
     }
 
     /**
@@ -925,16 +927,12 @@ class MainActivity : ComponentActivity(), Actions {
      */
     private fun androidInstall(apk: java.io.File, url: String) {
         if (android.os.Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
-            android.app.AlertDialog.Builder(this).setTitle("Allow OpenDrive to install its updates")
-                .setMessage("Android asks once. In the page that opens, turn on \"Allow from this source\" for OpenDrive, press Back, then tap Update again.")
-                .setPositiveButton("Open the setting") { _, _ ->
-                    val ok = runCatching {
-                        startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:$packageName")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    }.isSuccess
-                    if (!ok) { toast("The car blocks that page: using Chrome"); chromeUpdate(url) }
-                }
-                .setNegativeButton("Use Chrome instead") { _, _ -> chromeUpdate(url) }
-                .show()
+            // Android's own permission page for it, straight away
+            val ok = runCatching {
+                startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:$packageName")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.isSuccess
+            if (ok) longToast("Turn on \"Allow from this source\", press Back, then tap Update again")
+            else { toast("The car blocks that page: using Chrome"); chromeUpdate(url) }
             return
         }
         val done = "$packageName.UPDATE_DONE"
