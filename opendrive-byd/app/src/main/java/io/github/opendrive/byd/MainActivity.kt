@@ -324,6 +324,7 @@ class MainActivity : ComponentActivity(), Actions {
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         lastTouch = android.os.SystemClock.elapsedRealtime()
+        pageCameBack()
         // the touch that wakes the screen does nothing else, from finger down to finger up
         if (saver && ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) { saver = false; waking = true }
         if (waking) {
@@ -628,7 +629,7 @@ class MainActivity : ComponentActivity(), Actions {
             appendLine(if (isHome) "$ok Home button opens OpenDrive" else "$no Home button still opens ${homeName ?: "the car's own home"}")
             appendLine(if (bars) "$ok The car's top bar and bottom buttons hide on OpenDrive's home" else "$no Hiding the car's bars needs the car's connection")
             appendLine(if (widgets) "$ok Widgets from any app can be added" else "• Widgets: the screen asks once when you add one; tap Always and Create")
-            appendLine(if (usageAllowed()) "$ok OpenDrive opens when the car starts" else (if (isHome) "$ok OpenDrive opens when the car starts (it is the Home)" else "$no Opening when the car starts needs OpenDrive as the Home"))
+            appendLine(if (usageAllowed()) "$ok OpenDrive opens by itself after the car starts (this is not the Home button)" else (if (isHome) "$ok OpenDrive opens when the car starts (it is the Home)" else "$no Opening when the car starts needs OpenDrive as the Home"))
             carInfo?.let { appendLine(); append("Car: ${it.model}  ·  ${it.software}  ·  Android ${it.android}") }
             // how much of the screen OpenDrive's window really gets
             val real = android.graphics.Point().also { @Suppress("DEPRECATION") windowManager.defaultDisplay.getRealSize(it) }
@@ -698,16 +699,46 @@ class MainActivity : ComponentActivity(), Actions {
      */
     private fun pickPage(title: String, hint: String, pages: List<Pair<String, Intent>>) {
         val ok = pages.filter { runCatching { it.second.resolveActivity(packageManager) != null }.getOrDefault(false) }
-        if (ok.isEmpty()) { longToast("This car has no Android page for this: use the car's connection (Turn on)"); return }
-        // straight to the permission's own page; the list of other pages only if it will not open
-        if (runCatching { startActivity(Intent(ok[0].second).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) { longToast(hint); return }
-        android.app.AlertDialog.Builder(this).setTitle(title)
-            .setItems(ok.map { it.first }.toTypedArray()) { _, k ->
-                if (runCatching { startActivity(ok[k].second.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) longToast(hint)
-                else toast("That page did not open: try the next one")
+        if (ok.isEmpty()) { blocked(title); return }
+        tryPages(title, hint, ok)
+    }
+
+    /** A page that was opened, to see if the car sends it straight back (it blocks many Android pages). */
+    private var pagePending: Triple<String, String, List<Pair<String, Intent>>>? = null
+    private var pageOpenedAt = 0L
+
+    /** Opens the first page; if the car closes it at once, [onResume] goes on with the next one. */
+    private fun tryPages(title: String, hint: String, pages: List<Pair<String, Intent>>) {
+        var rest = pages
+        while (rest.isNotEmpty()) {
+            val page = rest.first(); rest = rest.drop(1)
+            if (runCatching { startActivity(Intent(page.second).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) {
+                pagePending = Triple(title, hint, rest)
+                pageOpenedAt = android.os.SystemClock.elapsedRealtime()
+                longToast(hint)
+                return
             }
-            .setNegativeButton("Close", null).show()
-        longToast("That page did not open: pick another one")
+        }
+        blocked(title)
+    }
+
+    /** Called when OpenDrive comes back: a page that came back within 3 seconds was blocked by the car. */
+    private fun pageCameBack() {
+        val p = pagePending ?: return
+        pagePending = null
+        if (android.os.SystemClock.elapsedRealtime() - pageOpenedAt > 3000) return
+        android.util.Log.i("OpenDrivePage", "blocked by the car, trying the next page for ${p.first}")
+        tryPages(p.first, p.second, p.third)
+    }
+
+    /** Every Android page for this was blocked: say so plainly instead of an error. */
+    private fun blocked(title: String) {
+        android.app.AlertDialog.Builder(this).setTitle(title)
+            .setMessage("Your car blocks Android's page for this, so it cannot be ticked by hand on this car.\n\n" +
+                "Only the car's own connection can turn it on: tap Turn on next to Car connection and follow the steps. " +
+                "Everything else in OpenDrive works without it.")
+            .setPositiveButton("Car connection steps") { _, _ -> fix("carconn") }
+            .setNegativeButton("OK", null).show()
     }
 
     /**
