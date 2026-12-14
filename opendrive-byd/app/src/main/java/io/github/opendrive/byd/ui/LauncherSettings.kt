@@ -105,8 +105,9 @@ private fun LookPage(ui: Ui, a: Actions) {
         }
         Line()
         Row_(Icons.Outlined.Brightness6, "Day and night",
-            when (s.themeMode) { 1 -> "Always light"; 2 -> "Always dark"; else -> "Follows the car: light by day, dark at night" }) {
-            Segmented(listOf("Auto", "Light", "Dark"), s.themeMode) { a.toggle("theme_$it") }
+            when (s.themeMode) { 1 -> "Always light"; 2 -> "Always dark"; 3 -> "Follows the car's night mode"
+                else -> "Follows the sun: light from sunrise, dark from sunset" }) {
+            Segmented(listOf("Auto", "Light", "Dark", "Car"), s.themeMode) { a.toggle("theme_$it") }
         }
         Line()
         Row_(Icons.Outlined.Wallpaper, "Background",

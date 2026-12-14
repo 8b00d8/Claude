@@ -62,7 +62,7 @@ shot 00-first-launch-setup 10
 tap "Continue"
 shot 01-home 3
 # the automatic test runs without the idle screensaver (it would cover the pictures)
-adb shell am start -n $PKG/.MainActivity --ei saver_min 0 >/dev/null; sleep 1
+adb shell am start -n $PKG/.MainActivity --ei saver_min 0 --ei theme 3 >/dev/null; sleep 1
 # the car's bars are hidden on home; the screensaver comes up and a tap takes it away
 adb shell dumpsys window | grep -iE "mStatusBar|mNavigationBar|isVisible|immersive" | head -8
 adb shell am start -n $PKG/.MainActivity --ez saver true >/dev/null; shot 01s-screensaver 3
@@ -261,9 +261,11 @@ d=$(adb shell wm density | grep -oE "[0-9]+" | tail -1); c=$((24 + 34 * d / 160)
 adb shell input tap $c $cy; echo "tapped floating Home at $c,$cy"
 shot 14-home-button-back 3
 # day and night: the car's night mode switches the system to dark; by day OpenDrive is light
-adb shell cmd uimode night no; home; shot 16-day-light-theme 4
+# Auto follows the sun: morning light (with the daylight wallpaper), night dark (with dusk)
+adb shell am start -n $PKG/.MainActivity --ei theme 0 --ei sun_test 9 --es page home >/dev/null; shot 16-day-light-theme 4
 adb shell am start -n $PKG/.MainActivity --es page launcher; shot 16b-day-launcher-settings 3
-adb shell cmd uimode night yes; home; shot 17-night-dark-theme 4
+adb shell am start -n $PKG/.MainActivity --ei sun_test 22 --es page home >/dev/null; shot 17-night-dark-theme 4
+adb shell am start -n $PKG/.MainActivity --ei theme 3 >/dev/null; adb shell cmd uimode night yes; sleep 1
 show 16-day-light-theme; show 17-night-dark-theme
 # Home button without the add-on: OpenDrive catches the press and comes to the front
 adb shell am start -a android.intent.action.SHOW_ALARMS; sleep 3

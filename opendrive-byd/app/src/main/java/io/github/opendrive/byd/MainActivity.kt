@@ -75,6 +75,9 @@ class MainActivity : ComponentActivity(), Actions {
     /** The light version of OpenDrive's own wallpaper, used in the light theme. */
     private var wallpaperDay by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
     private var builtinWp by mutableStateOf(0)
+    /** The sun is up where the car is (checked every minute): Auto is light by day, dark at night. */
+    private var sunDay by mutableStateOf(true)
+    private var sunTest = -1
 
     /** Door alert: shown while true; [dismissedAt] remembers what was open when it was closed by hand. */
     private var doorsShown by mutableStateOf(false)
@@ -161,11 +164,22 @@ class MainActivity : ComponentActivity(), Actions {
             }
         }
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.RESUMED) { watchIdle() } }
+        sunDay = io.github.opendrive.byd.weather.Sun.isDay(this)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    sunDay = if (sunTest >= 0) sunTest in 7..18
+                        else withContext(Dispatchers.Default) { io.github.opendrive.byd.weather.Sun.isDay(this@MainActivity) }
+                    delay(60_000)
+                }
+            }
+        }
 
         setContent {
-            // day and night: follow the car (its night mode switches the system to dark), unless chosen by hand
+            // day and night: Auto follows the sun where the car is (light from sunrise, dark from sunset);
+            // "Car" follows the car's own night mode, which switches the system to dark
             val night = isSystemInDarkTheme()
-            val light = when (setup.themeMode) { 1 -> true; 2 -> false; else -> !night }
+            val light = when (setup.themeMode) { 1 -> true; 2 -> false; 3 -> !night; else -> sunDay }
             SideEffect {
                 Od.light = light
                 Od.simple = setup.style == 1
@@ -348,6 +362,9 @@ class MainActivity : ComponentActivity(), Actions {
         if (i?.getBooleanExtra("link", false) == true) linkCar()
         if (i?.getBooleanExtra("saver", false) == true) saver = true
         i?.getIntExtra("style", -1)?.takeIf { it in 0..1 }?.let { vm.prefs.style = it; refreshSetup() }
+        i?.getIntExtra("theme", -1)?.takeIf { it in 0..3 }?.let { vm.prefs.themeMode = it; refreshSetup() }
+        // the automatic test: pretend it is this hour for the sun (morning light, night dark)
+        i?.getIntExtra("sun_test", -1)?.takeIf { it in 0..23 }?.let { sunTest = it; sunDay = it in 7..18 }
         i?.getIntExtra("saver_style", -1)?.takeIf { it in 0..3 }?.let { vm.prefs.saverStyle = it; refreshSetup() }
         // the automatic test: install the published version over this one through the car's connection
         if (i?.getBooleanExtra("force_update", false) == true) update(force = true)
@@ -625,7 +642,7 @@ class MainActivity : ComponentActivity(), Actions {
             "saver_parked" -> p.saverParked = !p.saverParked
             "drive_view" -> p.driveView = !p.driveView
             "size_0", "size_1", "size_2", "size_3", "size_4" -> p.uiSize = what.last().digitToInt()
-            "theme_0", "theme_1", "theme_2" -> p.themeMode = what.last().digitToInt()
+            "theme_0", "theme_1", "theme_2", "theme_3" -> p.themeMode = what.last().digitToInt()
             "reset_tiles" -> { tileKeys = Prefs.DEFAULT_TILES; p.homeTiles = Prefs.DEFAULT_TILES; toast("Home tiles reset") }
         }
         refreshSetup()
