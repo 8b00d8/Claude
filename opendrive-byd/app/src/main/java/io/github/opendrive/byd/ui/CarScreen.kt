@@ -154,9 +154,9 @@ private fun Speedometer(c: VehicleState) {
                 if (on) drawArc(col.copy(alpha = .18f), 135f + i * step, step, false, tl, arcSize, style = Stroke(stroke * 2.2f))
                 drawArc(col, 135f + i * step + .8f, step - 1.6f, false, tl, arcSize, style = Stroke(stroke))
             }
-            // numbers every 20 km/h, inside the arc
+            // numbers every 20 km/h, inside the arc (0 and 200 are left out: the gears sit there)
             val rNum = size.minDimension / 2 - inset - stroke * 2.1f
-            for (i in 0..10) {
+            for (i in 1..9) {
                 val ang = Math.toRadians(135.0 + 27.0 * i)
                 val label = measurer.measure((i * 20).toString(), numberStyle)
                 val o = Offset(
