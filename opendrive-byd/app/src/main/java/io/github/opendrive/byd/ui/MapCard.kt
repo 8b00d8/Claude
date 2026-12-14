@@ -108,7 +108,9 @@ fun MapCard(ui: Ui, a: Actions, modifier: Modifier, editing: Boolean) {
         if (!editing) Row(Modifier.align(Alignment.BottomStart).padding(12.dp)) { Chip(Icons.Outlined.Navigation, "Open Maps") { a.maps(null) } }
     } else {
         // Google's map, as websites show it (no key needed); OpenStreetMap only if Google's will not load
-        var failed by remember { mutableStateOf(false) }
+        // Google's embedded map stays blank inside Android's web view (seen in the test): until that is
+        // solved, OpenDrive's own map is shown, so the card is never empty
+        var failed by remember { mutableStateOf(true) }
         if (!failed) Box(modifier.clip(shape).background(Color(0xFFE8EAED))) {
             GoogleWebMap(pos, Modifier.fillMaxSize()) { failed = true }
             if (editing) Box(Modifier.fillMaxSize().pointerInput(Unit) {})
