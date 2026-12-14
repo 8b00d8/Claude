@@ -258,7 +258,7 @@ class MainActivity : ComponentActivity(), Actions {
         }
         i?.getStringExtra("add_card")?.let { k -> page = Page.HOME; boardPlace(k, io.github.opendrive.byd.ui.BoardItem.cardSize(k)); editing = false }
         if (i?.getBooleanExtra("cards_board", false) == true) {
-            val b = io.github.opendrive.byd.ui.BoardItem
+            fun b(id: Int, k: String, x: Int, y: Int, w: Int, h: Int) = io.github.opendrive.byd.ui.BoardItem(id, k, x, y, w, h)
             saveBoard(listOf(
                 b(1, "speed", 0, 0, 4, 5), b(2, "trip", 0, 5, 4, 3), b(3, "nav", 4, 0, 5, 5),
                 b(4, "media", 4, 5, 5, 3), b(5, "energy", 9, 0, 3, 4), b(6, "car", 9, 4, 3, 4),
