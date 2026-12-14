@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
@@ -62,6 +63,7 @@ interface Actions {
     fun go(page: Page)
     /** The home page now on screen (pieces are added there). */
     fun homePage(p: Int) {}
+    fun moveInDock(key: String, dir: Int) {}
     fun addAppToHome(app: io.github.opendrive.byd.apps.AppEntry) {}
     fun appInfo(app: io.github.opendrive.byd.apps.AppEntry) {}
     /** Moves a piece to the page before (-1) or after (+1) its own. */
@@ -196,6 +198,11 @@ data class Setup(
     val saverMin: Int = 10,
     val saverParked: Boolean = true,
     val driveView: Boolean = true,
+    val dockStyle: Int = 1,
+    val dockBg: Int = 1,
+    val dockClimate: Boolean = true,
+    val dockClock: Boolean = true,
+    val dockSettings: Boolean = true,
     val version: String = "",
     /** 0 nothing, 1 OpenDrive's door picture, 2 the car's 360 camera. */
     val doorMode: Int = 2,
@@ -316,47 +323,103 @@ private fun Rail(page: Page, dock: List<Pin>, a: Actions) {
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun Dock(page: Page, ui: Ui, a: Actions, short: Boolean) {
-    val icon = when (ui.setup.dockSize) { 0 -> 50.dp; 2 -> 68.dp; else -> 60.dp } * (if (short) .86f else 1f)
-    val labels = ui.setup.dockLabels
-    val height = icon + (if (labels) 46.dp else 32.dp)
-    Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Od.Line))
+    val s = ui.setup
+    val icon = when (s.dockSize) { 0 -> 50.dp; 2 -> 68.dp; else -> 60.dp } * (if (short) .86f else 1f)
+    val labels = s.dockLabels
+    val floating = s.dockStyle == 1
+    val height = icon + (if (labels) 40.dp else 26.dp)
+    val shape = if (floating) RoundedCornerShape(height / 2) else RoundedCornerShape(0.dp)
+    val bg = when (s.dockBg) {
+        0 -> Od.DockBg
+        2 -> androidx.compose.ui.graphics.lerp(Od.DockBg, Od.Accent, .28f)
+        else -> Od.DockBg.copy(alpha = .62f)
+    }
+    Box(Modifier.fillMaxWidth().then(if (floating) Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp) else Modifier)) {
+        if (!floating) Box(Modifier.fillMaxWidth().height(1.dp).background(Od.Line))
         Row(
-            Modifier.fillMaxWidth().height(height).background(Od.DockBg).padding(horizontal = 20.dp)
+            Modifier.fillMaxWidth().height(height)
+                .then(if (floating) Modifier.shadow(14.dp, shape) else Modifier)
+                .clip(shape).background(bg)
+                .then(if (floating) Modifier.border(1.dp, Od.LineHi.copy(alpha = .6f), shape) else Modifier)
+                .padding(horizontal = if (floating) 14.dp else 20.dp)
                 .pointerInput(Unit) { detectTapGestures(onLongPress = { a.addToDock() }) },
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // left: Home and Apps
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 DockButton(Icons.Outlined.Home, "Home", page == Page.HOME, icon) { a.go(Page.HOME) }
-                Spacer(Modifier.width(14.dp))
-                DockTemp(ui, a)
+                Spacer(Modifier.width(10.dp))
+                DockButton(Icons.Outlined.Apps, "Apps", page == Page.APPS, icon, onLong = { a.addToDock() }) { a.go(if (page == Page.APPS) Page.HOME else Page.APPS) }
             }
+            // middle: your apps, as they look
             Row(
-                Modifier.widthIn(max = 980.dp).horizontalScroll(rememberScrollState()),
+                Modifier.widthIn(max = 900.dp).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(if (icon > 62.dp) 14.dp else 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DockButton(Icons.Outlined.Apps, "Apps", page == Page.APPS, icon, onLong = { a.addToDock() }) { a.go(if (page == Page.APPS) Page.HOME else Page.APPS) }
-                ui.dock.forEach { p ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            Modifier.size(icon)
-                                .combinedClickable(onClick = { a.open(p) }, onLongClick = { a.removeFromDock(p.key) }),
-                            contentAlignment = Alignment.Center,
-                        ) { PinIcon(p, icon) }
-                        if (labels) T(p.title, 12.sp, Od.Dim, modifier = Modifier.widthIn(max = icon + 16.dp).padding(top = 4.dp))
-                    }
+                ui.dock.forEachIndexed { i, p -> DockApp(p, i, ui.dock.size, icon, labels, a) }
+                if (ui.dock.isEmpty()) Row(
+                    Modifier.clip(CircleShape).clickable { a.addToDock() }.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.Add, null, tint = Od.Dim, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(8.dp))
+                    T("Add apps to the dock", 15.sp, Od.Dim)
                 }
             }
+            // right: climate, the time, settings
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                DockButton(Icons.Outlined.Tune, "OpenDrive settings", page == Page.LAUNCHER, icon) { a.go(Page.LAUNCHER) }
+                if (s.dockClimate) DockTemp(ui, a)
+                if (s.dockClock) {
+                    Spacer(Modifier.width(14.dp))
+                    DockClock(s.clock24)
+                }
+                if (s.dockSettings) {
+                    Spacer(Modifier.width(12.dp))
+                    DockButton(Icons.Outlined.Tune, "OpenDrive settings", page == Page.LAUNCHER, icon) { a.go(Page.LAUNCHER) }
+                }
             }
         }
     }
 }
 
-/** A round dock button with a small accent dot under it while its page is showing. */
+/** An app in the dock, as the app draws it; hold it to move it or take it out. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun DockApp(p: Pin, i: Int, count: Int, icon: Dp, labels: Boolean, a: Actions) {
+    var menu by remember { mutableStateOf(false) }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box {
+            Box(
+                Modifier.size(icon).combinedClickable(onClick = { a.open(p) }, onLongClick = { menu = true }),
+                contentAlignment = Alignment.Center,
+            ) { PinIcon(p, icon) }
+            androidx.compose.material3.DropdownMenu(menu, { menu = false }, Modifier.background(Od.CardHi)) {
+                if (i > 0) DockMenuRow(Icons.Outlined.ChevronLeft, "Move left") { menu = false; a.moveInDock(p.key, -1) }
+                if (i < count - 1) DockMenuRow(Icons.Outlined.ChevronRight, "Move right") { menu = false; a.moveInDock(p.key, 1) }
+                DockMenuRow(Icons.Outlined.Close, "Remove from the dock") { menu = false; a.removeFromDock(p.key) }
+            }
+        }
+        if (labels) T(p.title, 12.sp, Od.Dim, modifier = Modifier.widthIn(max = icon + 16.dp).padding(top = 3.dp))
+    }
+}
+
+@Composable
+private fun DockMenuRow(icon: ImageVector, label: String, onClick: () -> Unit) =
+    androidx.compose.material3.DropdownMenuItem(
+        text = { T(label, 17.sp) },
+        leadingIcon = { Icon(icon, null, tint = Od.Accent, modifier = Modifier.size(24.dp)) },
+        onClick = onClick,
+    )
+
+/** The time, in the dock. */
+@Composable
+private fun DockClock(h24: Boolean) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(5_000) } }
+    T(java.text.SimpleDateFormat(if (h24) "HH:mm" else "h:mm", java.util.Locale.getDefault()).format(java.util.Date(now)), 26.sp, Od.Text, FontWeight.Light)
+}
+
 @Composable
 private fun DockButton(icon: ImageVector, label: String, selected: Boolean, size: Dp, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     Box(Modifier.size(size + 8.dp), contentAlignment = Alignment.Center) {

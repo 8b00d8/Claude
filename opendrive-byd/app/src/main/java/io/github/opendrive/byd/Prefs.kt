@@ -151,6 +151,24 @@ class Prefs(context: Context) {
         get() = sp.getInt("saver_min", 10)
         set(v) = sp.edit().putInt("saver_min", v).apply()
 
+    /** The dock: 0 a bar along the edge, 1 floating (rounded, with space around it). */
+    var dockStyle: Int
+        get() = sp.getInt("dock_style", 1)
+        set(v) = sp.edit().putInt("dock_style", v).apply()
+    /** The dock's background: 0 solid, 1 see-through, 2 in the accent colour. */
+    var dockBg: Int
+        get() = sp.getInt("dock_bg", 1)
+        set(v) = sp.edit().putInt("dock_bg", v).apply()
+    var dockClimate: Boolean
+        get() = sp.getBoolean("dock_climate", true)
+        set(v) = sp.edit().putBoolean("dock_climate", v).apply()
+    var dockClock: Boolean
+        get() = sp.getBoolean("dock_clock", true)
+        set(v) = sp.edit().putBoolean("dock_clock", v).apply()
+    var dockSettings: Boolean
+        get() = sp.getBoolean("dock_settings", true)
+        set(v) = sp.edit().putBoolean("dock_settings", v).apply()
+
     /** While driving, the home shows a simple view: big map, speed and music. */
     var driveView: Boolean
         get() = sp.getBoolean("drive_view", true)

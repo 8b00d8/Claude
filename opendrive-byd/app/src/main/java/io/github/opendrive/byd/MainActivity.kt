@@ -473,6 +473,7 @@ class MainActivity : ComponentActivity(), Actions {
             saverMin = p.saverMin,
             saverParked = p.saverParked,
             driveView = p.driveView,
+            dockStyle = p.dockStyle, dockBg = p.dockBg, dockClimate = p.dockClimate, dockClock = p.dockClock, dockSettings = p.dockSettings,
             version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty(),
         )
     }
@@ -563,6 +564,11 @@ class MainActivity : ComponentActivity(), Actions {
             "door_0", "door_1", "door_2" -> p.doorMode = what.last().digitToInt()
             "dock_0", "dock_1", "dock_2" -> p.dockSize = what.last().digitToInt()
             "dock_labels" -> p.dockLabels = !p.dockLabels
+            "dock_style_0", "dock_style_1" -> p.dockStyle = what.last().digitToInt()
+            "dock_bg_0", "dock_bg_1", "dock_bg_2" -> p.dockBg = what.last().digitToInt()
+            "dock_climate" -> p.dockClimate = !p.dockClimate
+            "dock_clock" -> p.dockClock = !p.dockClock
+            "dock_settings" -> p.dockSettings = !p.dockSettings
             "clock24" -> p.clock24 = !p.clock24
             "greeting" -> p.greeting = !p.greeting
             "backdrop_0", "backdrop_1", "backdrop_2" -> p.backdrop = what.last().digitToInt()
@@ -993,6 +999,8 @@ class MainActivity : ComponentActivity(), Actions {
 
     override fun editTile(index: Int) { picking = Picking.Tile(index) }
     override fun addToDock() { picking = Picking.Dock }
+
+    override fun moveInDock(key: String, dir: Int) = vm.apps.movePin(key, dir)
 
     override fun removeFromDock(key: String) {
         if (key in vm.apps.pinned.value) vm.apps.togglePin(key)

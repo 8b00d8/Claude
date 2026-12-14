@@ -149,6 +149,14 @@ private fun HomePage(ui: Ui, a: Actions) {
             Segmented(listOf("Bottom", "Side"), if (s.menuBottom) 0 else 1) { a.toggle(if (it == 0) "menu_bottom" else "menu_side") }
         }
         Line()
+        Row_(Icons.Outlined.CropFree, "Shape", if (s.dockStyle == 1) "Floating: rounded, with space around it" else "A bar along the edge of the screen") {
+            Segmented(listOf("Floating", "Bar"), if (s.dockStyle == 1) 0 else 1) { a.toggle(if (it == 0) "dock_style_1" else "dock_style_0") }
+        }
+        Line()
+        Row_(Icons.Outlined.Opacity, "Background", "What is behind the icons") {
+            Segmented(listOf("Solid", "See-through", "Colour"), s.dockBg) { a.toggle("dock_bg_$it") }
+        }
+        Line()
         Row_(Icons.Outlined.Apps, "Icon size", "How large the apps in the dock are") {
             Segmented(listOf("Small", "Medium", "Large"), s.dockSize) { a.toggle("dock_$it") }
         }
@@ -157,8 +165,20 @@ private fun HomePage(ui: Ui, a: Actions) {
             Toggle(s.dockLabels) { a.toggle("dock_labels") }
         }
         Line()
-        Row_(Icons.Outlined.PushPin, "What is in the dock",
-            "Any app or any of the car's windows (Wi-Fi, Bluetooth, 360 camera...). Tap Add, or press and hold the apps button or an empty part of the dock. Press and hold an item to remove it") {
+        Row_(Icons.Outlined.AcUnit, "Climate", "The temperature, with arrows to change it", onClick = { a.toggle("dock_climate") }) {
+            Toggle(s.dockClimate) { a.toggle("dock_climate") }
+        }
+        Line()
+        Row_(Icons.Outlined.Schedule, "Clock", "The time on the right of the dock", onClick = { a.toggle("dock_clock") }) {
+            Toggle(s.dockClock) { a.toggle("dock_clock") }
+        }
+        Line()
+        Row_(Icons.Outlined.Tune, "Settings button", "OpenDrive's settings (also in Apps)", onClick = { a.toggle("dock_settings") }) {
+            Toggle(s.dockSettings) { a.toggle("dock_settings") }
+        }
+        Line()
+        Row_(Icons.Outlined.PushPin, "Apps in the dock",
+            "Any app or any of the car's windows. Hold an icon in the dock to move it left or right, or remove it") {
             Pill("Add", false) { a.addToDock() }
         }
     }

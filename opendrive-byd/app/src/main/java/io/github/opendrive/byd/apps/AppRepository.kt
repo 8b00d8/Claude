@@ -77,6 +77,16 @@ class AppRepository(private val context: Context, private val prefs: Prefs) {
         return nowPinned
     }
 
+    /** Moves a pinned item one place left (-1) or right (+1) in the dock. */
+    fun movePin(key: String, dir: Int) {
+        val cur = _pinned.value.toMutableList()
+        val i = cur.indexOf(key); val j = i + dir
+        if (i < 0 || j !in cur.indices) return
+        cur[i] = cur[j].also { cur[j] = cur[i] }
+        _pinned.value = cur
+        prefs.pinned = cur
+    }
+
     fun launch(entry: AppEntry) {
         val (pkg, cls) = entry.key.split('/', limit = 2)
         val i = Intent(Intent.ACTION_MAIN)
