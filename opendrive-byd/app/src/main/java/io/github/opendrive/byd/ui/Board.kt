@@ -280,6 +280,7 @@ private fun Piece(item: BoardItem, ui: Ui, a: Actions) {
 @Composable
 private fun AppIcon(app: io.github.opendrive.byd.apps.AppEntry, ui: Ui, a: Actions, modifier: Modifier) = BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
     val icon = (minOf(maxWidth, maxHeight) * .58f).coerceIn(40.dp, 110.dp)
+    val nameW = maxWidth - 8.dp
     Column(
         Modifier.clip(RoundedCornerShape(22.dp))
             .then(if (ui.editing) Modifier else Modifier.combinedClickable(onClick = { a.launch(app) }, onLongClick = { a.boardEdit(true) }))
@@ -290,7 +291,7 @@ private fun AppIcon(app: io.github.opendrive.byd.apps.AppEntry, ui: Ui, a: Actio
             androidx.compose.foundation.Image(app.icon, null, Modifier.size(icon * .84f))
         }
         Spacer(Modifier.height(6.dp))
-        T(app.label, 14.sp, Od.Text, modifier = Modifier.widthIn(max = maxWidth - 8.dp))
+        T(app.label, 14.sp, Od.Text, modifier = Modifier.widthIn(max = nameW))
     }
 }
 
