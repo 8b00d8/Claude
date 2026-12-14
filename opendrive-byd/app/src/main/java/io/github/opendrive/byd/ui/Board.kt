@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -21,6 +22,11 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material.icons.outlined.Widgets
+import androidx.compose.material.icons.outlined.Navigation
+import androidx.compose.material.icons.outlined.Timeline
+import androidx.compose.material.icons.outlined.SensorDoor
+import androidx.compose.material.icons.outlined.BatteryChargingFull
+import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.Schedule
@@ -87,6 +93,13 @@ data class BoardItem(val id: Int, val kind: String, val x: Int, val y: Int, val 
                 out += BoardItem(10 + i, "pin:$k", 4 + (i % 4) * 2, 4 + (i / 4) * 2, 2, 2)
             }
             return out
+        }
+
+        /** The size an OpenDrive card starts at on the board. */
+        fun cardSize(k: String): Pair<Int, Int> = when (k) {
+            "clock" -> 3 to 3; "drive" -> 4 to 8; "media" -> 5 to 4
+            "speed" -> 4 to 5; "energy" -> 4 to 4; "car" -> 4 to 5; "trip" -> 6 to 2; "nav" -> 5 to 4
+            else -> 4 to 4
         }
 
         /** Pieces shown as an empty "Add" tile: a new widget may take their place. */
@@ -230,6 +243,11 @@ private fun Piece(item: BoardItem, ui: Ui, a: Actions) {
         k == "media" -> MediaCard(ui, a, fill)
         k == "messages" -> MessagesCard(ui, fill)
         k == "clock" -> ClockCard(ui, fill)
+        k == "speed" -> SpeedCard(ui, fill, if (ui.editing) null else ({ a.go(Page.CAR) }))
+        k == "energy" -> EnergyCard(ui, fill, if (ui.editing) null else ({ a.go(Page.CAR) }))
+        k == "car" -> CarCard(ui, fill, if (ui.editing) null else ({ a.go(Page.CAR) }))
+        k == "trip" -> TripCard(ui, fill, if (ui.editing) null else ({ a.go(Page.CAR) }))
+        k == "nav" -> NavCard(ui, a, fill, ui.editing)
         k.startsWith("pin:") -> {
             val p = Pin.of(k.removePrefix("pin:"), ui.apps.associateBy { it.key })?.takeIf { ui.available(it) }
             if (p == null) BoardItem.empty += item.id else BoardItem.empty -= item.id
@@ -316,18 +334,20 @@ fun AddToHome(
         Panel(Modifier.fillMaxWidth(.92f).fillMaxHeight(.9f), color = Od.CardHi, pad = 0.dp) {
             Row(Modifier.fillMaxSize()) {
                 // left: OpenDrive's own cards and a shortcut
-                Column(Modifier.width(300.dp).fillMaxHeight().background(Od.Card).padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.width(320.dp).fillMaxHeight().background(Od.Card).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     T("Add to home", 26.sp, weight = FontWeight.Medium)
                     T("Then drag it where you want it and pull its corner to size it", 14.sp, Od.Dim, lines = 3)
                     Spacer(Modifier.height(8.dp))
                     Caption("OpenDrive")
                     val cards = listOf(
-                        Triple("drive", "Drive", Icons.Outlined.Speed), Triple("media", "Music", Icons.Outlined.MusicNote),
-                        Triple("clock", "Clock", Icons.Outlined.Schedule),
+                        Triple("drive", "Drive", Icons.Outlined.DirectionsCar), Triple("speed", "Speed", Icons.Outlined.Speed),
+                        Triple("energy", "Battery and fuel", Icons.Outlined.BatteryChargingFull), Triple("car", "Car: doors and lights", Icons.Outlined.SensorDoor),
+                        Triple("trip", "Trip", Icons.Outlined.Timeline), Triple("nav", "Navigation (Google Maps)", Icons.Outlined.Navigation),
+                        Triple("media", "Music", Icons.Outlined.MusicNote), Triple("clock", "Clock", Icons.Outlined.Schedule),
                     ) + (if (ui.setup.notifications) listOf(Triple("messages", "Messages", Icons.Outlined.Chat)) else emptyList())
                     cards.forEach { (k, label, icon) ->
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Od.CardHi).clickable { onCard(k) }.padding(12.dp),
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Od.CardHi).clickable { onCard(k) }.padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) { AddIcon(icon); Spacer(Modifier.width(14.dp)); T(label, 17.sp) }
                     }
@@ -335,7 +355,7 @@ fun AddToHome(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Od.CardHi).clickable(onClick = onShortcut).padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) { AddIcon(Icons.Outlined.Add); Spacer(Modifier.width(14.dp)); T("Shortcut to an app or a car window", 16.sp, lines = 2) }
-                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.height(8.dp))
                     T("${providers.size} widgets from ${groups.size} apps", 13.sp, Od.Faint)
                 }
                 // right: every app's widgets

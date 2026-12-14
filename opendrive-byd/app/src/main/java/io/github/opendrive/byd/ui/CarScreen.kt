@@ -65,12 +65,12 @@ fun CarScreen(ui: Ui, a: Actions) {
     }
 }
 
-private val Ink = Color(0xFFEFF3F8)
-private val InkDim = Color(0xFFEFF3F8).copy(alpha = .55f)
-private val InkFaint = Color(0xFFEFF3F8).copy(alpha = .22f)
-private val Cyan = Color(0xFF22D3EE)
-private val Violet = Color(0xFF8B5CF6)
-private val Signal = Color(0xFF34D399)
+internal val Ink = Color(0xFFEFF3F8)
+internal val InkDim = Color(0xFFEFF3F8).copy(alpha = .55f)
+internal val InkFaint = Color(0xFFEFF3F8).copy(alpha = .22f)
+internal val Cyan = Color(0xFF22D3EE)
+internal val Violet = Color(0xFF8B5CF6)
+internal val Signal = Color(0xFF34D399)
 
 /** The instrument cluster: always dark, like the car's own. */
 @Composable
@@ -127,7 +127,7 @@ private fun CStat(label: String, value: String) = Column(horizontalAlignment = A
 
 /** 0 to 200 km/h in lit segments, cool blue to violet to red, with a glowing tip. */
 @Composable
-private fun Speedometer(c: VehicleState) {
+internal fun Speedometer(c: VehicleState) {
     val speed by animateFloatAsState(c.speedKmh ?: 0f, tween(700), label = "speed")
     val max = 200f
     val accent = Od.Accent
@@ -138,7 +138,10 @@ private fun Speedometer(c: VehicleState) {
         f < .8f -> lerpColor(accent, Violet, (f - .5f) / .3f)
         else -> lerpColor(Violet, Od.Red, (f - .8f) / .2f)
     }
-    Box(Modifier.fillMaxHeight().aspectRatio(1f), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(Modifier.fillMaxHeight().aspectRatio(1f), contentAlignment = Alignment.Center) {
+        // smaller on a home card: everything scales with the gauge
+        val k = (minOf(maxWidth, maxHeight) / 440.dp).coerceIn(.42f, 1f)
+        val nums = numberStyle.copy(fontSize = (13 * k.coerceAtLeast(.75f)).sp)
         Canvas(Modifier.fillMaxSize().padding(8.dp)) {
             val stroke = size.minDimension * .05f
             val inset = stroke * 1.2f
@@ -158,7 +161,7 @@ private fun Speedometer(c: VehicleState) {
             val rNum = size.minDimension / 2 - inset - stroke * 2.1f
             for (i in 1..9) {
                 val ang = Math.toRadians(135.0 + 27.0 * i)
-                val label = measurer.measure((i * 20).toString(), numberStyle)
+                val label = measurer.measure((i * 20).toString(), nums)
                 val o = Offset(
                     center.x + (rNum * Math.cos(ang)).toFloat() - label.size.width / 2f,
                     center.y + (rNum * Math.sin(ang)).toFloat() - label.size.height / 2f,
@@ -174,17 +177,17 @@ private fun Speedometer(c: VehicleState) {
             drawCircle(Color.White, stroke * .55f, tip)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            T("%.0f".format(speed), 112.sp, Ink, FontWeight.Thin, spacing = (-3).sp)
-            T("km/h", 17.sp, InkDim)
-            Spacer(Modifier.height(16.dp))
+            T("%.0f".format(speed), (112 * k).sp, Ink, FontWeight.Thin, spacing = (-3 * k).sp)
+            T("km/h", (17 * k.coerceAtLeast(.75f)).sp, InkDim)
+            Spacer(Modifier.height((16 * k).dp))
             val g = c.gear?.trim()?.uppercase()?.takeIf { it.isNotBlank() }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy((6 * k).dp)) {
                 listOf("P", "R", "N", "D").forEach { x ->
                     val on = g?.startsWith(x) == true
                     Box(
-                        Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(if (on) Od.Accent else Color.White.copy(alpha = .06f)),
+                        Modifier.size((38 * k).dp).clip(RoundedCornerShape((11 * k).dp)).background(if (on) Od.Accent else Color.White.copy(alpha = .06f)),
                         contentAlignment = Alignment.Center,
-                    ) { T(x, 17.sp, if (on) Color.White else InkFaint, FontWeight.SemiBold) }
+                    ) { T(x, (17 * k).sp, if (on) Color.White else InkFaint, FontWeight.SemiBold) }
                 }
             }
         }
@@ -193,7 +196,7 @@ private fun Speedometer(c: VehicleState) {
 
 /** A turn signal: a green arrow while the indicator is on. */
 @Composable
-private fun Arrow(left: Boolean, on: Boolean, modifier: Modifier) {
+internal fun Arrow(left: Boolean, on: Boolean, modifier: Modifier) {
     val col = if (on) Signal else Color.White.copy(alpha = .1f)
     Canvas(modifier.size(46.dp, 34.dp)) {
         val w = size.width; val h = size.height
@@ -208,7 +211,7 @@ private fun Arrow(left: Boolean, on: Boolean, modifier: Modifier) {
 
 /** The steering wheel, turned as the car's wheel is. */
 @Composable
-private fun SteeringWheel(angle: Int?) {
+internal fun SteeringWheel(angle: Int?) {
     val a by animateFloatAsState((angle ?: 0).toFloat(), tween(500), label = "steer")
     val accent = Od.Accent
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -239,7 +242,7 @@ private fun SteeringWheel(angle: Int?) {
 
 /** Acceleration and braking, worked out from how fast the speed changes. */
 @Composable
-private fun GMeter(speedKmh: Float?) {
+internal fun GMeter(speedKmh: Float?) {
     var last by remember { mutableStateOf<Pair<Float, Long>?>(null) }
     var g by remember { mutableStateOf(0f) }
     LaunchedEffect(speedKmh) {
@@ -269,7 +272,7 @@ private fun GMeter(speedKmh: Float?) {
 
 /** Battery or fuel as a ring, with the range under it. */
 @Composable
-private fun Ring(pct: Float, color: Color, label: String, sub: String?) {
+internal fun Ring(pct: Float, color: Color, label: String, sub: String?) {
     val p by animateFloatAsState(pct, tween(700), label = label)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(100.dp), contentAlignment = Alignment.Center) {
@@ -292,12 +295,22 @@ private fun Ring(pct: Float, color: Color, label: String, sub: String?) {
 private fun TopView(c: VehicleState, blink: Boolean) {
     Panel(Modifier.fillMaxWidth(), pad = 20.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            CarFromAbove(c, blink, Modifier.size(170.dp, 250.dp))
+            Spacer(Modifier.width(18.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { CarStatus(c) }
+        }
+    }
+}
+
+/** The car drawn from above: open doors swing out in amber, lights shine, indicators blink. */
+@Composable
+internal fun CarFromAbove(c: VehicleState, blink: Boolean, modifier: Modifier) {
             val body = Od.CardHi; val line = Od.LineHi; val glass = Od.Text.copy(alpha = .14f)
             val open = Od.Amber; val tyre = Od.Text.copy(alpha = .55f)
             val lights = (c[Ctl.HEADLIGHTS] ?: 0) > 0
             val tl = (c[Ctl.TURN_LEFT] ?: 0) == 1 && blink; val tr = (c[Ctl.TURN_RIGHT] ?: 0) == 1 && blink
             fun isOpen(k: Ctl) = (c[k] ?: 0) == 1
-            Canvas(Modifier.size(170.dp, 250.dp)) {
+            Canvas(modifier) {
                 val w = size.width; val h = size.height
                 val bw = w * .56f; val bh = h * .86f
                 val x0 = (w - bw) / 2; val y0 = (h - bh) / 2
@@ -341,8 +354,11 @@ private fun TopView(c: VehicleState, blink: Boolean) {
                 if (isOpen(Ctl.HOOD)) drawLine(open, Offset(x0 + bw * .2f, y0 + bh * .02f), Offset(x0 + bw * .8f, y0 + bh * .02f), strokeWidth = 8f, cap = StrokeCap.Round)
                 if (isOpen(Ctl.TRUNK)) drawLine(open, Offset(x0 + bw * .2f, y0 + bh * .98f), Offset(x0 + bw * .8f, y0 + bh * .98f), strokeWidth = 8f, cap = StrokeCap.Round)
             }
-            Spacer(Modifier.width(18.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+}
+
+/** Doors, lock, lights, windows and indicators in words. */
+@Composable
+internal fun CarStatus(c: VehicleState) {
                 Caption("The car")
                 val openings = Ctl.openings.filter { (c[it] ?: 0) == 1 }
                 val names = mapOf(Ctl.DOOR_FL to "front left door", Ctl.DOOR_FR to "front right door", Ctl.DOOR_RL to "rear left door",
@@ -361,9 +377,6 @@ private fun TopView(c: VehicleState, blink: Boolean) {
                     Icons.Outlined.SwapHoriz,
                     when { (c[Ctl.TURN_LEFT] ?: 0) == 1 -> "Indicating left"; (c[Ctl.TURN_RIGHT] ?: 0) == 1 -> "Indicating right"; else -> "Indicators off" },
                 )
-            }
-        }
-    }
 }
 
 @Composable

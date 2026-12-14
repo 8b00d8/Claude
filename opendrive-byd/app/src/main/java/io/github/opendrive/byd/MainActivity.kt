@@ -147,6 +147,7 @@ class MainActivity : ComponentActivity(), Actions {
             val doorArt by vm.doorArt.collectAsStateWithLifecycle()
             val net by vm.net.collectAsStateWithLifecycle()
             val weather by vm.weather.collectAsStateWithLifecycle()
+            val nav by io.github.opendrive.byd.phone.NavHub.now.collectAsStateWithLifecycle()
             val byKey = remember(apps) { apps.associateBy { it.key } }
             val dock = remember(byKey, pinned) { pinned.mapNotNull { Pin.of(it, byKey) } }
             val tiles = remember(byKey, tileKeys) { tileKeys.map { Pin.of(it, byKey) } }
@@ -177,7 +178,7 @@ class MainActivity : ComponentActivity(), Actions {
                         car = car, media = media, apps = apps, dock = dock, tiles = tiles, pinned = pinned, notices = notices,
                         phone = phone, doorArt = doorArt, doors = if (doorsShown) doors else null,
                         setup = setup, targets = targets, dataMode = vm.prefs.dataMode, update = update, showSetup = showSetup, carInfo = carInfo,
-                        board = board, editing = editing, saver = saver, net = net, weather = weather, wallpaper = wallpaper,
+                        board = board, editing = editing, saver = saver, net = net, weather = weather, wallpaper = wallpaper, nav = nav,
                     ),
                     banner, this@MainActivity,
                 )
@@ -202,7 +203,7 @@ class MainActivity : ComponentActivity(), Actions {
                         Ui(car = car, media = media, apps = apps, dock = dock, tiles = tiles, pinned = pinned, notices = notices,
                             phone = phone, doorArt = doorArt, doors = null, setup = setup, targets = targets, dataMode = vm.prefs.dataMode),
                         remember { io.github.opendrive.byd.ui.Widgets.providers(this@MainActivity) },
-                        onCard = { k -> picking = null; boardPlace(k, when (k) { "clock" -> 3 to 3; "drive" -> 4 to 8; "media" -> 5 to 4; else -> 4 to 4 }) },
+                        onCard = { k -> picking = null; boardPlace(k, io.github.opendrive.byd.ui.BoardItem.cardSize(k)) },
                         onShortcut = { picking = Picking.BoardPin },
                         onWidget = { info -> picking = null; addWidget(info) },
                         onDismiss = { picking = null },
@@ -250,6 +251,20 @@ class MainActivity : ComponentActivity(), Actions {
         i?.getIntExtra("settings_cat", -1)?.takeIf { it >= 0 }?.let { io.github.opendrive.byd.ui.SettingsNav.cat = it; page = Page.LAUNCHER }
         // the automatic test: another app's widget, added the way the Add button does
         // the automatic test: the "Add to home" picker, and every widget's name in the log
+        // the automatic test: a route as Google Maps shows it, and the new home cards
+        i?.getStringExtra("fake_nav")?.let { t ->
+            if (t.isEmpty()) io.github.opendrive.byd.phone.NavHub.clear("test")
+            else io.github.opendrive.byd.phone.NavHub.set(io.github.opendrive.byd.phone.Nav("com.google.android.apps.maps", "test", "300 m", t, "14 min · 9.2 km · 03:58 arrival", null, null))
+        }
+        i?.getStringExtra("add_card")?.let { k -> page = Page.HOME; boardPlace(k, io.github.opendrive.byd.ui.BoardItem.cardSize(k)); editing = false }
+        if (i?.getBooleanExtra("cards_board", false) == true) {
+            val b = io.github.opendrive.byd.ui.BoardItem
+            saveBoard(listOf(
+                b(1, "speed", 0, 0, 4, 5), b(2, "trip", 0, 5, 4, 3), b(3, "nav", 4, 0, 5, 5),
+                b(4, "media", 4, 5, 5, 3), b(5, "energy", 9, 0, 3, 4), b(6, "car", 9, 4, 3, 4),
+            ))
+            page = Page.HOME; editing = false
+        }
         if (i?.getBooleanExtra("add_menu", false) == true) {
             io.github.opendrive.byd.ui.Widgets.providers(this).forEach { w ->
                 android.util.Log.i("OpenDriveWidgetList", io.github.opendrive.byd.ui.Names.app(this, w.provider.packageName) + " | " +
@@ -831,6 +846,19 @@ class MainActivity : ComponentActivity(), Actions {
     }
 
     override fun boardAdd() { picking = Picking.BoardAdd }
+
+    override fun maps(search: String?) {
+        val nav = io.github.opendrive.byd.phone.NavHub.now.value
+        // back to the route being driven
+        if (search == null && nav?.open != null && runCatching { nav.open.send() }.isSuccess) return
+        val pkg = "com.google.android.apps.maps"
+        val uri = android.net.Uri.parse(if (search == null) "geo:0,0" else "geo:0,0?q=" + android.net.Uri.encode(search))
+        val i = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val withMaps = Intent(i).setPackage(pkg)
+        if (runCatching { startActivity(withMaps) }.isSuccess) return
+        if (runCatching { startActivity(i) }.isSuccess) return
+        toast("Google Maps is not installed")
+    }
 
     override fun boardReset() {
         board.forEach { b -> b.kind.takeIf { it.startsWith("widget:") }?.removePrefix("widget:")?.toIntOrNull()?.let {

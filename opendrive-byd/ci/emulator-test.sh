@@ -158,6 +158,12 @@ adb logcat -d -s OpenDriveWidgetList:I | sed 's/.*OpenDriveWidgetList: //' | sor
 adb shell input swipe 1300 850 1300 250 600; shot 50b-widget-picker-more 2; show 50b-widget-picker-more
 adb shell input swipe 1300 850 1300 250 600; shot 50c-widget-picker-more 2; show 50c-widget-picker-more
 adb shell input keyevent KEYCODE_BACK; sleep 1; home
+echo "=== new home cards"
+adb shell am start -n $PKG/.MainActivity --ez cards_board true >/dev/null; shot 52-home-cards 4; show 52-home-cards
+adb shell am start -n $PKG/.MainActivity --es fake_nav "Turn right onto Main Street" >/dev/null; shot 52n-home-navigating 3; show 52n-home-navigating
+adb shell am start -n $PKG/.MainActivity --es fake_nav "" >/dev/null; sleep 1
+adb shell am start -n $PKG/.MainActivity --ez add_menu true >/dev/null; shot 52p-add-menu 3; show 52p-add-menu
+adb shell input keyevent KEYCODE_BACK; sleep 1
 echo "=== car page looks"
 adb shell am start -n $PKG/.MainActivity --es open car >/dev/null; shot 51-car-night 4; show 51-car-night
 adb shell cmd uimode night no; sleep 3; shot 51d-car-day 1; show 51d-car-day

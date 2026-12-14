@@ -94,6 +94,8 @@ interface Actions {
     fun boardUpdate(item: BoardItem)
     fun boardRemove(id: Int)
     fun boardAdd()
+    /** Opens Google Maps: the route being driven, or a search such as "Home" or "charging station". */
+    fun maps(search: String?) {}
     fun boardReset()
     /** Makes [p] the wallpaper (downloaded from the web), or removes the wallpaper (null). */
     fun wallpaper(p: io.github.opendrive.byd.wallpaper.WebPicture?)
@@ -133,6 +135,8 @@ data class Ui(
     val weather: io.github.opendrive.byd.weather.Weather? = null,
     /** The chosen wallpaper picture, or null. */
     val wallpaper: androidx.compose.ui.graphics.ImageBitmap? = null,
+    /** The route being driven in Google Maps (or another navigation app), or null. */
+    val nav: io.github.opendrive.byd.phone.Nav? = null,
 )
 
 data class Setup(
