@@ -34,6 +34,8 @@ import java.util.Date
 import java.util.Locale
 
 private val Gold = Color(0xFFFFC857)
+/** Gold that stays readable on a light background. */
+private val GoldDeep = Color(0xFFA86A00)
 
 fun awardIcon(name: String): ImageVector = when (name) {
     "flag" -> Icons.Outlined.Flag
@@ -104,7 +106,8 @@ private fun Award(a: Achievement) {
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 T(a.title, 18.sp, if (got) Od.Text else Od.Dim, FontWeight.Medium)
-                T(if (got) "Earned " + SimpleDateFormat("d MMM yyyy", Locale.ENGLISH).format(Date(a.earnedAt!!)) else "%.0f%%".format(a.progress * 100), 13.sp, if (got) Gold else Od.Faint)
+                T(if (got) "Earned " + SimpleDateFormat("d MMM yyyy", Locale.ENGLISH).format(Date(a.earnedAt!!)) else "%.0f%%".format(a.progress * 100), 13.sp,
+                    if (got) (if (Od.light) GoldDeep else Gold) else Od.Faint, FontWeight.Medium)
             }
         }
         Spacer(Modifier.height(10.dp))

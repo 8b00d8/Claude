@@ -166,11 +166,10 @@ adb shell am start -n $PKG/.MainActivity --ez add_menu true >/dev/null; shot 52p
 adb shell input keyevent KEYCODE_BACK; sleep 1
 echo "=== energy, charging, trips, achievements"
 adb shell am start -n $PKG/.MainActivity --ez seed_trips true --es open energy >/dev/null; shot 53-energy-flow 4; show 53-energy-flow
-adb shell am start -n $PKG/.MainActivity --ez demo_charging true --es page home >/dev/null; shot 53c-charging 8; show 53c-charging
+adb shell am start -n $PKG/.MainActivity --ez demo_charging true --es open energy >/dev/null; shot 53c-charging 40; show 53c-charging
 adb shell am start -n $PKG/.MainActivity --ez demo_charging false >/dev/null; sleep 1
 adb shell am start -n $PKG/.MainActivity --es open trips >/dev/null; shot 54-trips 3; show 54-trips
 adb shell am start -n $PKG/.MainActivity --es open awards >/dev/null; shot 55-awards 3; show 55-awards
-adb shell am start -n $PKG/.MainActivity --es add_card flow >/dev/null; shot 55h-home-flow-card 3; show 55h-home-flow-card
 echo "=== car page looks"
 adb shell am start -n $PKG/.MainActivity --es open car >/dev/null; shot 51-car-night 4; show 51-car-night
 adb shell cmd uimode night no; sleep 3; shot 51d-car-day 1; show 51d-car-day

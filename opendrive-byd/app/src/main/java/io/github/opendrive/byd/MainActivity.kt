@@ -268,8 +268,8 @@ class MainActivity : ComponentActivity(), Actions {
         if (i?.getBooleanExtra("cards_board", false) == true) {
             fun b(id: Int, k: String, x: Int, y: Int, w: Int, h: Int) = io.github.opendrive.byd.ui.BoardItem(id, k, x, y, w, h)
             saveBoard(listOf(
-                b(1, "speed", 0, 0, 4, 5), b(2, "trip", 0, 5, 4, 3), b(3, "nav", 4, 0, 5, 5),
-                b(4, "media", 4, 5, 5, 3), b(5, "energy", 9, 0, 3, 4), b(6, "car", 9, 4, 3, 4),
+                b(1, "speed", 0, 0, 4, 5), b(2, "trip", 0, 5, 4, 3), b(3, "nav", 4, 0, 5, 4),
+                b(4, "flow", 4, 4, 5, 4), b(5, "energy", 9, 0, 3, 4), b(6, "car", 9, 4, 3, 4),
             ))
             page = Page.HOME; editing = false
         }
@@ -876,7 +876,8 @@ class MainActivity : ComponentActivity(), Actions {
     }
 
     /** Puts a new piece in the first free spot (or the top-left corner, to be moved) and starts arranging. */
-    private fun boardPlace(kind: String, size: Pair<Int, Int>) {
+    /** Puts a new piece on the home where it fits; false (and nothing added) when the home is full. */
+    private fun boardPlace(kind: String, size: Pair<Int, Int>): Boolean {
         // its own size if there is room, else smaller (down to 2 x 2), so it never covers another card
         var (w, h) = size
         var spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(board, w, h)
@@ -902,11 +903,15 @@ class MainActivity : ComponentActivity(), Actions {
                 }
             }
         }
-        if (spot == null) { w = size.first; h = size.second; toast("The home is full: move or remove a card to make room") }
-        val (x, y) = spot ?: (0 to 0)
+        if (spot == null) {
+            toast("The home is full: remove a card or make one smaller, then add again")
+            return false
+        }
+        val (x, y) = spot
         val id = (board.maxOfOrNull { it.id } ?: 0) + 1
         saveBoard(keep + io.github.opendrive.byd.ui.BoardItem(id, kind, x, y, w, h))
         editing = true
+        return true
     }
 
     /**
@@ -964,7 +969,8 @@ class MainActivity : ComponentActivity(), Actions {
     private fun placeWidget(id: Int, info: android.appwidget.AppWidgetProviderInfo) {
         pendingWidget = null
         android.util.Log.i("OpenDriveWidget", "placed ${info.provider.flattenToShortString()} as widget $id")
-        boardPlace("widget:$id", io.github.opendrive.byd.ui.Widgets.cells(this, info))
+        if (!boardPlace("widget:$id", io.github.opendrive.byd.ui.Widgets.cells(this, info)))
+            runCatching { io.github.opendrive.byd.ui.Widgets.host(this).deleteAppWidgetId(id) }
     }
 
     @Deprecated("Widget permission and setup answers")
