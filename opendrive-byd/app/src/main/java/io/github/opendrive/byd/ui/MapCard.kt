@@ -54,8 +54,15 @@ private fun rememberPosition(allowed: Boolean): State<Location?> {
 private object Tiles {
     private val cache = object : android.util.LruCache<String, android.graphics.Bitmap>(80) {}
     private val loading = java.util.Collections.synchronizedSet(HashSet<String>())
-    fun url(dark: Boolean, z: Int, x: Int, y: Int) =
-        "https://${"abcd"[(x + y) and 3]}.basemaps.cartocdn.com/rastertiles/${if (dark) "dark_all" else "voyager"}/$z/$x/$y@2x.png"
+    /** OpenStreetMap's own map (free, no key; it asks apps to name themselves and to credit it). */
+    fun url(z: Int, x: Int, y: Int) = "https://tile.openstreetmap.org/$z/$x/$y.png"
+    /** At night the light map is turned dark (colours inverted, hues kept). */
+    val night = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
+        0.4879f, -1.2155f, -0.1224f, 0f, 216.75f,
+        -0.3621f, -0.3655f, -0.1224f, 0f, 216.75f,
+        -0.3621f, -1.2155f, 0.7276f, 0f, 216.75f,
+        0f, 0f, 0f, 1f, 0f,
+    )))
     fun get(key: String) = cache.get(key)
     /** Downloads in the background; [done] runs when a new picture is in. */
     fun fetch(key: String, url: String, done: () -> Unit) {
@@ -63,7 +70,7 @@ private object Tiles {
         Thread {
             runCatching {
                 val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
-                c.setRequestProperty("User-Agent", "OpenDrive car launcher")
+                c.setRequestProperty("User-Agent", "OpenDrive/1.0 (car launcher; https://github.com/8b00d8/Claude)")
                 c.connectTimeout = 8000; c.readTimeout = 8000
                 c.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }?.let { cache.put(key, it) }
             }.onFailure { android.util.Log.w("OpenDriveMap", "tile $url: $it") }
@@ -103,19 +110,19 @@ fun MapCard(a: Actions, modifier: Modifier, editing: Boolean) {
             val lat = Math.toRadians(p.latitude)
             val fx = (p.longitude + 180.0) / 360.0 * n
             val fy = (1.0 - Math.log(Math.tan(lat) + 1.0 / Math.cos(lat)) / Math.PI) / 2.0 * n
-            val tile = 256.dp.toPx() * .75f
+            val tile = 256.dp.toPx() * .66f
             val cx = size.width / 2f; val cy = size.height / 2f
             val x0 = Math.floor(fx - cx / tile).toInt(); val x1 = Math.floor(fx + cx / tile).toInt()
             val y0 = Math.floor(fy - cy / tile).toInt(); val y1 = Math.floor(fy + cy / tile).toInt()
             for (tx in x0..x1) for (ty in y0..y1) {
                 if (ty < 0 || ty >= n) continue
                 val wx = ((tx % n) + n) % n
-                val key = "$dark/$zoom/$wx/$ty"
+                val key = "$zoom/$wx/$ty"
                 val left = cx + ((tx - fx) * tile).toFloat(); val top = cy + ((ty - fy) * tile).toFloat()
                 val bmp = Tiles.get(key)
                 if (bmp != null) drawImage(bmp.asImageBitmap(), dstOffset = androidx.compose.ui.unit.IntOffset(left.toInt(), top.toInt()),
-                    dstSize = androidx.compose.ui.unit.IntSize(tile.toInt() + 1, tile.toInt() + 1))
-                else Tiles.fetch(key, Tiles.url(dark, zoom, wx, ty)) { tick++ }
+                    dstSize = androidx.compose.ui.unit.IntSize(tile.toInt() + 1, tile.toInt() + 1), colorFilter = if (dark) Tiles.night else null)
+                else Tiles.fetch(key, Tiles.url(zoom, wx, ty)) { tick++ }
             }
             // the car: a soft halo and a bright dot
             val accent = Color(0xFF3B8BFF)
@@ -140,7 +147,7 @@ fun MapCard(a: Actions, modifier: Modifier, editing: Boolean) {
             }
             if (!editing) Chip(Icons.Outlined.Navigation, "Open Maps") { a.maps(null) }
         }
-        T("© OpenStreetMap  © CARTO", 10.sp, if (dark) Color.White.copy(alpha = .5f) else Color.Black.copy(alpha = .45f),
+        T("© OpenStreetMap contributors", 10.sp, if (dark) Color.White.copy(alpha = .5f) else Color.Black.copy(alpha = .45f),
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 6.dp))
     }
 }
