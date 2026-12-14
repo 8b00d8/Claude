@@ -106,7 +106,65 @@ fun MapCard(ui: Ui, a: Actions, modifier: Modifier, editing: Boolean) {
         if (editing) Box(Modifier.fillMaxSize().pointerInput(Unit) {})
         RouteBanner(ui, Modifier.align(Alignment.TopStart).padding(12.dp))
         if (!editing) Row(Modifier.align(Alignment.BottomStart).padding(12.dp)) { Chip(Icons.Outlined.Navigation, "Open Maps") { a.maps(null) } }
-    } else OwnMap(ui, a, modifier, editing, allowed, pos, dark)
+    } else {
+        // Google's map, as websites show it (no key needed); OpenStreetMap only if Google's will not load
+        var failed by remember { mutableStateOf(false) }
+        if (!failed) Box(modifier.clip(shape).background(Color(0xFFE8EAED))) {
+            GoogleWebMap(pos, Modifier.fillMaxSize()) { failed = true }
+            if (editing) Box(Modifier.fillMaxSize().pointerInput(Unit) {})
+            RouteBanner(ui, Modifier.align(Alignment.TopStart).padding(12.dp))
+            Row(Modifier.align(Alignment.BottomStart).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!allowed) Chip(Icons.Outlined.MyLocation, "Allow location") {
+                    (c as? android.app.Activity)?.requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION), 77)
+                }
+                if (!editing) Chip(Icons.Outlined.Navigation, "Open Maps") { a.maps(null) }
+            }
+        } else OwnMap(ui, a, modifier, editing, allowed, pos, dark)
+    }
+}
+
+/**
+ * Google's embedded map centred on the car, in a small page of OpenDrive's own (Google only shows
+ * it inside a frame of another site). It moves with the car once it has gone a little way.
+ */
+@android.annotation.SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun GoogleWebMap(pos: Location?, modifier: Modifier, onFail: () -> Unit) {
+    var shown by remember { mutableStateOf<Location?>(null) }
+    LaunchedEffect(pos) { val p = pos; if (p != null && (shown == null || shown!!.distanceTo(p) > 150f)) shown = p }
+    val q = shown?.let { "%.6f,%.6f".format(java.util.Locale.US, it.latitude, it.longitude) }
+    val src = if (q != null) "https://maps.google.com/maps?q=$q&z=15&output=embed" else "https://maps.google.com/maps?z=3&output=embed"
+    androidx.compose.ui.viewinterop.AndroidView(
+        factory = { ctx ->
+            android.webkit.WebView(ctx).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                setBackgroundColor(android.graphics.Color.rgb(232, 234, 237))
+                webViewClient = object : android.webkit.WebViewClient() {
+                    override fun shouldOverrideUrlLoading(v: android.webkit.WebView, r: android.webkit.WebResourceRequest) = true
+                    override fun onPageFinished(v: android.webkit.WebView, u: String) { android.util.Log.i("OpenDriveMap", "google map page ready") }
+                    override fun onReceivedError(v: android.webkit.WebView, r: android.webkit.WebResourceRequest, e: android.webkit.WebResourceError) {
+                        android.util.Log.w("OpenDriveMap", "google map: ${e.errorCode} ${e.description} ${r.url}")
+                        if (r.isForMainFrame || r.url.host?.contains("google") == true && r.url.path?.startsWith("/maps") == true) onFail()
+                    }
+                }
+                webChromeClient = object : android.webkit.WebChromeClient() {
+                    override fun onConsoleMessage(m: android.webkit.ConsoleMessage): Boolean { android.util.Log.i("OpenDriveMap", "page: ${m.message()}"); return true }
+                }
+            }
+        },
+        update = { w ->
+            if (w.tag != src) {
+                w.tag = src
+                val html = "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>" +
+                    "<style>html,body{margin:0;height:100%;overflow:hidden;background:#e8eaed}iframe{border:0;width:100%;height:100%;display:block}</style></head>" +
+                    "<body><iframe src='" + src.replace("&", "&amp;") + "' loading='eager' referrerpolicy='no-referrer-when-downgrade' allowfullscreen></iframe></body></html>"
+                w.loadDataWithBaseURL("https://opendrive.app/map", html, "text/html", "utf-8", null)
+            }
+        },
+        modifier = modifier,
+    )
 }
 
 @Composable
