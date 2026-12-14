@@ -98,6 +98,10 @@ class MainActivity : ComponentActivity(), Actions {
         Od.Accent = Od.Accents[vm.prefs.accent.coerceIn(0, Od.Accents.lastIndex)].second
         enableHomeEntry()
         handle(intent)
+        // like any launcher: when OpenDrive is opened by hand and is not the Home yet, Android's own
+        // "which Home app" question comes up once, where OpenDrive is chosen with Always
+        if (savedInstanceState == null && intent?.getStringExtra(EXTRA_PAGE) == null && !intent.hasCategory(Intent.CATEGORY_HOME) && !isDefaultHome())
+            window.decorView.postDelayed({ if (!isDefaultHome()) askHomeAgain() }, 1500)
         // just updated through the car: say so
         if (vm.prefs.updating) { vm.prefs.updating = false; toast("OpenDrive updated to version ${Updater.installedVersion(this)}") }
         // like a first start whenever something is still missing: every permission on one screen
@@ -234,6 +238,10 @@ class MainActivity : ComponentActivity(), Actions {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // the Home button while OpenDrive is open: back to the first home page
+        if (intent.hasCategory(Intent.CATEGORY_HOME) && intent.getStringExtra(EXTRA_PAGE) == null) {
+            page = Page.HOME; editing = false; showSetup = false
+        }
         handle(intent)
     }
 
@@ -649,7 +657,7 @@ class MainActivity : ComponentActivity(), Actions {
         }
         android.util.Log.i("OpenDriveCar", "report:\n$text\n${(r as? io.github.opendrive.byd.car.CarShell.Outcome.Done)?.output.orEmpty()}")
         val d = android.app.AlertDialog.Builder(this).setTitle("Car connection").setMessage(text)
-        if (!isHome) d.setPositiveButton("Make OpenDrive the Home") { _, _ -> askAndroidHome() }.setNegativeButton("Later", null)
+        if (!isHome) d.setPositiveButton("Make OpenDrive the Home") { _, _ -> if (!askHomeAgain()) askAndroidHome() }.setNegativeButton("Later", null)
         else d.setPositiveButton("OK", null)
         d.show()
     }
@@ -698,10 +706,18 @@ class MainActivity : ComponentActivity(), Actions {
      */
     private fun askHomeAgain(): Boolean = runCatching {
         enableHomeEntry()
-        val extra = android.content.ComponentName(this, "$packageName.AskHome")
-        packageManager.setComponentEnabledSetting(extra, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
-        startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        packageManager.setComponentEnabledSetting(extra, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val now = packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo
+        val chosen = now != null && now.packageName != "android" && !now.name.contains("Resolver", ignoreCase = true)
+        android.util.Log.i("OpenDriveHome", "home now: ${now?.packageName}/${now?.name}, chosen=$chosen")
+        if (chosen && now!!.packageName != packageName) {
+            // another app was chosen with Always: a home entry that appears for a moment makes Android
+            // forget that choice when the Home question is opened (the entry is gone before the list shows)
+            val extra = android.content.ComponentName(this, "$packageName.AskHome")
+            packageManager.setComponentEnabledSetting(extra, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
+            startActivity(home)
+            packageManager.setComponentEnabledSetting(extra, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+        } else startActivity(home)
         longToast("Choose OpenDrive, then tap Always")
     }.onFailure { android.util.Log.w("OpenDriveHome", "ask again failed", it) }.isSuccess
 
@@ -768,7 +784,13 @@ class MainActivity : ComponentActivity(), Actions {
         if (opened == null) longToast("Press the Home button, choose OpenDrive and tap Always")
     }
 
-    /** OpenDrive's Home entry (off in the installed app, so the car's installer takes it like any app). */
+    /** True when the Home button opens OpenDrive. */
+    private fun isDefaultHome(): Boolean = runCatching {
+        packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo?.packageName == packageName
+    }.getOrDefault(false)
+
+    /** OpenDrive's Home entry (on in the installed app; switched on again here in case an older version left it off). */
     private fun enableHomeEntry() = runCatching {
         packageManager.setComponentEnabledSetting(
             android.content.ComponentName(this, "$packageName.Home"),
