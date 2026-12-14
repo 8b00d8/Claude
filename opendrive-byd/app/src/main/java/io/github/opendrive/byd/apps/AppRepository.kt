@@ -40,7 +40,7 @@ class AppRepository(private val context: Context, private val prefs: Prefs) {
                         key = "${ai.packageName}/${ai.name}",
                         packageName = ai.packageName,
                         label = ri.loadLabel(pm).toString(),
-                        icon = ri.loadIcon(pm).toBitmap(144, 144).asImageBitmap(),
+                        icon = ri.loadIcon(pm).toBitmap(192, 192).asImageBitmap(),
                     )
                 } catch (t: Throwable) {
                     null

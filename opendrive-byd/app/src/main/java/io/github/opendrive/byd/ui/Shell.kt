@@ -295,7 +295,7 @@ private fun Rail(page: Page, dock: List<Pin>, a: Actions) {
             ) {
                 dock.forEach { p ->
                     Box(
-                        Modifier.padding(vertical = 4.dp).size(60.dp).clip(CircleShape)
+                        Modifier.padding(vertical = 4.dp).size(60.dp)
                             .combinedClickable(onClick = { a.open(p) }, onLongClick = { a.removeFromDock(p.key) }),
                         contentAlignment = Alignment.Center,
                     ) { PinIcon(p, 52.dp) }
@@ -340,7 +340,7 @@ private fun Dock(page: Page, ui: Ui, a: Actions, short: Boolean) {
                 ui.dock.forEach { p ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(
-                            Modifier.size(icon).clip(CircleShape)
+                            Modifier.size(icon)
                                 .combinedClickable(onClick = { a.open(p) }, onLongClick = { a.removeFromDock(p.key) }),
                             contentAlignment = Alignment.Center,
                         ) { PinIcon(p, icon) }

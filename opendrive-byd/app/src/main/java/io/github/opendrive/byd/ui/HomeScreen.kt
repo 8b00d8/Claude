@@ -67,26 +67,77 @@ fun HomeScreen(ui: Ui, a: Actions) = BoxWithConstraints(Modifier.fillMaxSize()) 
         HorizontalPager(state, Modifier.weight(1f).fillMaxWidth(), pageSpacing = 28.dp, beyondViewportPageCount = 1, userScrollEnabled = !ui.editing) { i ->
             Board(ui, a, i)
         }
-        Box(Modifier.fillMaxWidth().height(28.dp)) {
-        if (!ui.editing) Row(
-            Modifier.align(Alignment.CenterEnd).clip(CircleShape).then(if (Od.backdrop == 3) Modifier.background(Od.Card) else Modifier).clickable { a.boardEdit(true) }.padding(horizontal = 10.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Outlined.Edit, null, tint = Od.Dim, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            T("Edit home", 13.sp, Od.Dim)
-        }
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            repeat(state.pageCount) { i ->
-                val on = i == state.currentPage
-                // while arranging, a tap on a dot turns to that page
-                Box(Modifier.then(if (ui.editing) Modifier.clip(CircleShape).clickable { scope.launch { state.animateScrollToPage(i) } } else Modifier).padding(horizontal = 4.dp, vertical = 8.dp)) {
-                    Box(Modifier.size(if (on) 22.dp else if (ui.editing) 14.dp else 8.dp, if (ui.editing) 14.dp else 8.dp).clip(CircleShape).background(if (on) Od.Accent else Od.LineHi))
-                }
+        if (ui.editing) EditBar(ui, a, state.currentPage, state.pageCount) { scope.launch { state.animateScrollToPage(it) } }
+        else Box(Modifier.fillMaxWidth().height(28.dp)) {
+            Row(
+                Modifier.align(Alignment.CenterEnd).clip(CircleShape).then(if (Od.backdrop == 3) Modifier.background(Od.Card) else Modifier).clickable { a.boardEdit(true) }.padding(horizontal = 10.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.Edit, null, tint = Od.Dim, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                T("Edit home", 13.sp, Od.Dim)
             }
-        }
+            PageDots(state.currentPage, state.pageCount, Modifier.fillMaxSize(), null)
         }
     }
+}
+
+/** The page dots; while arranging, a tap on one turns to that page. */
+@Composable
+private fun PageDots(now: Int, count: Int, modifier: Modifier, onPick: ((Int) -> Unit)?) =
+    Row(modifier, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        repeat(count) { i ->
+            val on = i == now
+            Box(Modifier.then(if (onPick != null) Modifier.clip(CircleShape).clickable { onPick(i) } else Modifier).padding(horizontal = 4.dp, vertical = 8.dp)) {
+                Box(Modifier.size(if (on) 22.dp else if (onPick != null) 12.dp else 8.dp, if (onPick != null) 12.dp else 8.dp).clip(CircleShape).background(if (on) Od.Accent else Od.LineHi))
+            }
+        }
+    }
+
+/**
+ * The bar while arranging the home. Nothing chosen: which page this is, Add, Start over and Done.
+ * A piece chosen: move it to the page before or after, or remove it.
+ */
+@Composable
+private fun EditBar(ui: Ui, a: Actions, page: Int, pages: Int, onPage: (Int) -> Unit) {
+    var chosen by BoardEdit.chosenState
+    val piece = ui.board.firstOrNull { it.id == chosen }
+    var askReset by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp).height(58.dp).clip(RoundedCornerShape(29.dp)).background(Od.CardHi)
+            .border(1.dp, Od.LineHi, RoundedCornerShape(29.dp)).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (piece == null) {
+            Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                T("Arranging page ${page + 1} of $pages", 16.sp, weight = FontWeight.Medium)
+                T("Drag to move  ·  tap a piece to choose it  ·  pull its corner to size it", 12.sp, Od.Dim)
+            }
+            PageDots(page, pages, Modifier, onPage)
+            Spacer(Modifier.width(12.dp))
+            BarButton(Icons.Outlined.Add, "Add") { a.boardAdd() }
+            BarButton(Icons.Outlined.RestartAlt, "Start over") { askReset = true }
+        } else {
+            T("Chosen", 16.sp, Od.Dim, modifier = Modifier.padding(start = 12.dp, end = 8.dp))
+            if (piece.page > 0) BarButton(Icons.Outlined.ChevronLeft, "To page ${piece.page}") { a.boardMovePage(piece.id, -1); chosen = null }
+            BarButton(Icons.Outlined.ChevronRight, "To page ${piece.page + 2}") { a.boardMovePage(piece.id, 1); chosen = null }
+            BarButton(Icons.Outlined.DeleteOutline, "Remove", Od.Red) { a.boardRemove(piece.id); chosen = null }
+            Spacer(Modifier.weight(1f))
+            BarButton(Icons.Outlined.Close, "Let go") { chosen = null }
+        }
+        Spacer(Modifier.width(6.dp))
+        Box(
+            Modifier.clip(CircleShape).background(Od.Accent).clickable { chosen = null; a.boardEdit(false) }.padding(horizontal = 22.dp, vertical = 10.dp),
+        ) { T("Done", 16.sp, Od.OnAccent, FontWeight.SemiBold) }
+    }
+    if (askReset) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { askReset = false },
+        title = { T("Start over?", 22.sp, weight = FontWeight.Medium) },
+        text = { T("Every page goes back to how OpenDrive comes: drive and map, then the car's utilities. Apps you added are taken off the home (they stay in Apps).", 16.sp, Od.Dim, lines = 5) },
+        confirmButton = { androidx.compose.material3.TextButton({ askReset = false; chosen = null; a.boardReset() }) { T("Start over", 16.sp, Od.Red) } },
+        dismissButton = { androidx.compose.material3.TextButton({ askReset = false }) { T("Cancel", 16.sp) } },
+        containerColor = Od.CardHi,
+    )
 }
 
 /** The automatic test: the demo car's speed counts as real, to see the driving view. */
@@ -118,10 +169,7 @@ private fun AppPage(apps: List<io.github.opendrive.byd.apps.AppEntry>, cols: Int
                                 .padding(10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Box(
-                                Modifier.size(76.dp).clip(RoundedCornerShape(22.dp)).background(Od.Card),
-                                contentAlignment = Alignment.Center,
-                            ) { Image(app.icon, null, Modifier.size(64.dp)) }
+                            Image(app.icon, null, Modifier.size(72.dp))
                             Spacer(Modifier.height(8.dp))
                             T(app.label, 14.sp, Od.Text, modifier = Modifier.widthIn(max = 120.dp))
                         }

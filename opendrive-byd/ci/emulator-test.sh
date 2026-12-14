@@ -170,8 +170,9 @@ echo "=== driving view and moving pieces between pages"
 adb shell am start -n $PKG/.MainActivity --es page home --ez drive_test true >/dev/null; shot 53-drive-view 8; show 53-drive-view
 adb shell am start -n $PKG/.MainActivity --es page home --ez drive_test false >/dev/null; sleep 24
 adb shell am start -n $PKG/.MainActivity --ez map_board true --es page home >/dev/null; sleep 3
-tap "Edit home"; shot 54-edit-arrows 2; show 54-edit-arrows
-tap "To the next page"; shot 54b-moved 3; show 54b-moved
+tap "Edit home"; shot 54-edit 2; show 54-edit
+adb shell input tap 1300 500; shot 54b-chosen 2; show 54b-chosen
+tap "To page 2"; shot 54c-moved 3; show 54c-moved
 tap "Done"; sleep 1
 echo "=== the new default home: page 2 (utilities) and Apps"
 adb shell am start -n $PKG/.MainActivity --es page home --ez default_board true >/dev/null; sleep 3

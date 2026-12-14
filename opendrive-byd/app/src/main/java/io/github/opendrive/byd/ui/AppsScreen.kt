@@ -147,7 +147,7 @@ private fun AppTile(app: io.github.opendrive.byd.apps.AppEntry, pinned: Boolean,
     val shape = RoundedCornerShape(24.dp)
     Box {
         Column(
-            Modifier.fillMaxWidth().clip(shape).background(Od.Card.copy(alpha = .55f))
+            Modifier.fillMaxWidth().clip(shape)
                 .combinedClickable(onClick = { a.launch(app) }, onLongClick = { menu = true })
                 .padding(vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

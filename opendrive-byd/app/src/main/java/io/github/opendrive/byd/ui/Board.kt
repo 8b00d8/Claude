@@ -21,6 +21,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.OpenInFull
@@ -177,100 +180,140 @@ object Widgets {
 private val GAP = 16.dp
 
 /**
- * The board. Normally everything simply works (tap to open). Press and hold an empty spot, or tap
- * Edit, and every piece can be dragged anywhere, resized from its corner handle or removed.
+ * The board. Normally everything simply works (tap to open). While arranging, a faint grid shows
+ * where pieces can go: drag a piece and a frame shows where it will land (red where it would cover
+ * another one, and then it goes back). Tap a piece to choose it: the bar under the home moves it to
+ * another page or removes it, and the handle on its corner sizes it.
  */
 @Composable
 fun Board(ui: Ui, a: Actions, page: Int = 0) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val cellW = (maxWidth + GAP) / BOARD_COLS
     val cellH = (maxHeight + GAP) / BOARD_ROWS
-    // empty space: press and hold to start editing
-    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onLongPress = { a.boardEdit(true) }) })
-    for (item in ui.board) if (item.page == page) key(item.id) {
-        Placed(item, cellW, cellH, ui.editing, a) { Piece(item, ui, a) }
+    var chosen by BoardEdit.chosenState
+    var preview by remember { mutableStateOf<Pair<BoardItem, Boolean>?>(null) }
+    LaunchedEffect(ui.editing) { if (!ui.editing) { chosen = null; preview = null } }
+    val mine = ui.board.filter { it.page == page }
+    // empty space: press and hold to start arranging; a tap while arranging lets go of the chosen piece
+    Box(Modifier.fillMaxSize().pointerInput(ui.editing) {
+        detectTapGestures(onTap = { chosen = null }, onLongPress = { a.boardEdit(true) })
+    })
+    if (ui.editing) {
+        // the grid the pieces snap to
+        val dot = Od.Text.copy(alpha = .14f)
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val cw = cellW.toPx(); val ch = cellH.toPx(); val g = GAP.toPx()
+            for (x in 0 until BOARD_COLS) for (y in 0 until BOARD_ROWS)
+                drawRoundRect(dot, androidx.compose.ui.geometry.Offset(x * cw, y * ch),
+                    androidx.compose.ui.geometry.Size(cw - g, ch - g), androidx.compose.ui.geometry.CornerRadius(14.dp.toPx()),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+        }
+        // where the piece being moved or sized will land
+        preview?.let { (t, ok) ->
+            val c = if (ok) Od.Accent else Od.Red
+            Box(Modifier.offset(cellW * t.x, cellH * t.y).size(cellW * t.w - GAP, cellH * t.h - GAP)
+                .clip(RoundedCornerShape(Od.Radius)).background(c.copy(alpha = .18f)).border(2.dp, c, RoundedCornerShape(Od.Radius)))
+        }
     }
-    if (ui.editing) Row(
-        Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).clip(CircleShape)
-            .background(Od.CardHi).border(1.dp, Od.LineHi, CircleShape).padding(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Pill("Add") { a.boardAdd() }
-        Pill("Start over", false) { a.boardReset() }
-        Pill("Done") { a.boardEdit(false) }
+    // the chosen piece last, so its bar sits above the others
+    for (item in mine.sortedBy { it.id == chosen }) key(item.id) {
+        Placed(item, mine, cellW, cellH, ui.editing, item.id == chosen, page, a,
+            onChoose = { chosen = item.id }, onPreview = { preview = it }) { Piece(item, ui, a) }
     }
-    if (ui.board.none { it.page == page } && !ui.editing) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-        T("Your home is empty", 22.sp, Od.Dim)
+    if (mine.isEmpty() && !ui.editing) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+        T("This page is empty", 22.sp, Od.Dim)
         Spacer(Modifier.height(12.dp))
         Pill("Add something") { a.boardEdit(true); a.boardAdd() }
     }
 }
 
 @Composable
-private fun Placed(item: BoardItem, cellW: Dp, cellH: Dp, editing: Boolean, a: Actions, content: @Composable () -> Unit) {
+private fun Placed(
+    item: BoardItem, mine: List<BoardItem>, cellW: Dp, cellH: Dp, editing: Boolean, chosen: Boolean, page: Int, a: Actions,
+    onChoose: () -> Unit, onPreview: (Pair<BoardItem, Boolean>?) -> Unit, content: @Composable () -> Unit,
+) {
     val density = LocalDensity.current
     val cw = with(density) { cellW.toPx() }
     val ch = with(density) { cellH.toPx() }
     var drag by remember(item) { mutableStateOf(Offset.Zero) }
     var grow by remember(item) { mutableStateOf(Offset.Zero) }
+    var moving by remember { mutableStateOf(false) }
+    val others = mine.filter { it.id != item.id }
+    fun fits(t: BoardItem) = others.none { it.overlaps(t) }
+    fun moved() = item.copy(
+        x = (item.x + drag.x / cw).roundToInt().coerceIn(0, BOARD_COLS - item.w),
+        y = (item.y + drag.y / ch).roundToInt().coerceIn(0, BOARD_ROWS - item.h),
+    )
+    fun sized() = item.copy(
+        w = (item.w + grow.x / cw).roundToInt().coerceIn(1, BOARD_COLS - item.x),
+        h = (item.h + grow.y / ch).roundToInt().coerceIn(1, BOARD_ROWS - item.y),
+    )
     val w = (cellW * item.w + with(density) { grow.x.toDp() } - GAP).coerceAtLeast(cellW - GAP)
     val h = (cellH * item.h + with(density) { grow.y.toDp() } - GAP).coerceAtLeast(cellH - GAP)
     val shape = RoundedCornerShape(Od.Radius)
+    val lift by androidx.compose.animation.core.animateFloatAsState(if (moving) 1.03f else 1f, label = "lift")
     Box(
         Modifier.offset { IntOffset((item.x * cw + drag.x).roundToInt(), (item.y * ch + drag.y).roundToInt()) }
-            .size(w, h),
+            .size(w, h)
+            .graphicsLayer { scaleX = lift; scaleY = lift; alpha = if (moving) .9f else 1f },
     ) {
         content()
         if (editing) {
-            // the whole piece is the drag handle while editing (also over other apps' widgets)
+            // the whole piece: tap to choose it, drag to move it
             Box(
-                Modifier.matchParentSize().clip(shape).background(Od.Accent.copy(alpha = .08f)).border(2.dp, Od.Accent, shape)
-                    .pointerInput(item) {
+                Modifier.matchParentSize().clip(shape)
+                    .background(if (chosen) Od.Accent.copy(alpha = .10f) else Color.Black.copy(alpha = .12f))
+                    .border(if (chosen) 3.dp else 1.5.dp, if (chosen) Od.Accent else Od.Text.copy(alpha = .35f), shape)
+                    .pointerInput(item) { detectTapGestures(onTap = { onChoose() }) }
+                    .pointerInput(item, mine) {
                         detectDragGestures(
+                            onDragStart = { moving = true; onChoose() },
                             onDragEnd = {
-                                val nx = (item.x + drag.x / cw).roundToInt().coerceIn(0, BOARD_COLS - item.w)
-                                val ny = (item.y + drag.y / ch).roundToInt().coerceIn(0, BOARD_ROWS - item.h)
-                                drag = Offset.Zero
-                                a.boardUpdate(item.copy(x = nx, y = ny))
+                                val t = moved()
+                                if (fits(t)) a.boardUpdate(t)
+                                drag = Offset.Zero; moving = false; onPreview(null)
                             },
-                            onDragCancel = { drag = Offset.Zero },
-                        ) { c, d -> c.consume(); drag += d }
+                            onDragCancel = { drag = Offset.Zero; moving = false; onPreview(null) },
+                        ) { c, d -> c.consume(); drag += d; val t = moved(); onPreview(t to fits(t)) }
                     },
             )
-            Box(
-                Modifier.align(Alignment.TopStart).padding(6.dp).size(38.dp).clip(CircleShape).background(Od.Red)
-                    .clickable { a.boardRemove(item.id) },
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Outlined.Close, "Remove", tint = Color.White, modifier = Modifier.size(22.dp)) }
-            // to the page before or after
-            Row(Modifier.align(Alignment.TopEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (item.page > 0) Box(
-                    Modifier.size(38.dp).clip(CircleShape).background(Od.CardHi).border(1.dp, Od.LineHi, CircleShape)
-                        .clickable { a.boardMovePage(item.id, -1) },
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Outlined.ChevronLeft, "To the page before", tint = Od.Text, modifier = Modifier.size(24.dp)) }
+            if (chosen && !moving) {
+                // its size: drag the corner
                 Box(
-                    Modifier.size(38.dp).clip(CircleShape).background(Od.CardHi).border(1.dp, Od.LineHi, CircleShape)
-                        .clickable { a.boardMovePage(item.id, 1) },
+                    Modifier.align(Alignment.BottomEnd).offset(8.dp, 8.dp).size(44.dp)
+                        .pointerInput(item, mine) {
+                            detectDragGestures(
+                                onDragEnd = {
+                                    val t = sized()
+                                    if (fits(t)) a.boardUpdate(t)
+                                    grow = Offset.Zero; onPreview(null)
+                                },
+                                onDragCancel = { grow = Offset.Zero; onPreview(null) },
+                            ) { c, d -> c.consume(); grow += d; val t = sized(); onPreview(t to fits(t)) }
+                        },
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Outlined.ChevronRight, "To the next page", tint = Od.Text, modifier = Modifier.size(24.dp)) }
+                ) {
+                    Box(Modifier.size(30.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.OpenInFull, "Size", tint = Color.Black, modifier = Modifier.size(16.dp).rotate(90f))
+                    }
+                }
             }
-            Box(
-                Modifier.align(Alignment.BottomEnd).padding(6.dp).size(42.dp).clip(CircleShape).background(Od.Accent)
-                    .pointerInput(item) {
-                        detectDragGestures(
-                            onDragEnd = {
-                                val nw = (item.w + grow.x / cw).roundToInt().coerceIn(1, BOARD_COLS - item.x)
-                                val nh = (item.h + grow.y / ch).roundToInt().coerceIn(1, BOARD_ROWS - item.y)
-                                grow = Offset.Zero
-                                a.boardUpdate(item.copy(w = nw, h = nh))
-                            },
-                            onDragCancel = { grow = Offset.Zero },
-                        ) { c, d -> c.consume(); grow += d }
-                    },
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Outlined.OpenInFull, "Resize", tint = Color.White, modifier = Modifier.size(20.dp).rotate(90f)) }
         }
+    }
+}
+
+/** The piece chosen while arranging (its controls are in the bar under the home). */
+object BoardEdit { val chosenState = mutableStateOf<Int?>(null) }
+
+/** A button in the arranging bar: an icon and a short word. */
+@Composable
+fun BarButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color = Od.Text, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(CircleShape).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(6.dp))
+        T(label, 15.sp, tint, FontWeight.Medium)
     }
 }
 
@@ -313,9 +356,7 @@ private fun AppIcon(app: io.github.opendrive.byd.apps.AppEntry, ui: Ui, a: Actio
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(icon).clip(RoundedCornerShape(icon * .28f)).background(Od.Card), contentAlignment = Alignment.Center) {
-            androidx.compose.foundation.Image(app.icon, null, Modifier.size(icon * .84f))
-        }
+        androidx.compose.foundation.Image(app.icon, null, Modifier.size(icon))
         Spacer(Modifier.height(6.dp))
         T(app.label, 14.sp, Od.Text, modifier = Modifier.widthIn(max = nameW))
     }
