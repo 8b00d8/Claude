@@ -173,6 +173,10 @@ adb shell am start -n $PKG/.MainActivity --ez map_board true --es page home >/de
 tap "Edit home"; shot 54-edit-arrows 2; show 54-edit-arrows
 tap "To the next page"; shot 54b-moved 3; show 54b-moved
 tap "Done"; sleep 1
+echo "=== the new default home: page 2 (utilities) and Apps"
+adb shell am start -n $PKG/.MainActivity --es page home --ez default_board true >/dev/null; sleep 3
+adb shell input swipe 1600 500 300 500 400; shot 55-page2 3; show 55-page2
+adb shell am start -n $PKG/.MainActivity --es page apps >/dev/null; sleep 2; adb shell input swipe 900 900 900 300 500; shot 56-apps-list 2; show 56-apps-list
 adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION 2>/dev/null
 adb emu geo fix -122.0312 37.3318 >/dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity --ez map_board true >/dev/null; shot 52m-live-map 25; show 52m-live-map; adb logcat -d -s OpenDriveMap | tail -20

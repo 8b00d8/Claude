@@ -89,6 +89,16 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putStringSet("known_apps", v).apply()
 
     /** The home was set to the drive card and map layout once. */
+    /** The home of version 3: page 1 drive and map, page 2 the car's utilities, apps only in Apps. */
+    var homeV3: Boolean
+        get() = sp.getBoolean("home_v3", false)
+        set(v) = sp.edit().putBoolean("home_v3", v).apply()
+
+    /** Apps opened lately, newest first (for the Apps page). */
+    var recentApps: List<String>
+        get() = sp.getString("recent_apps", "").orEmpty().split('\n').filter { it.isNotBlank() }
+        set(v) = sp.edit().putString("recent_apps", v.joinToString("\n")).apply()
+
     var homeV2: Boolean
         get() = sp.getBoolean("home_v2", false)
         set(v) = sp.edit().putBoolean("home_v2", v).apply()

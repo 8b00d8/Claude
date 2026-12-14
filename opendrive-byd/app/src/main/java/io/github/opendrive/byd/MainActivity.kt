@@ -88,9 +88,14 @@ class MainActivity : ComponentActivity(), Actions {
         tileKeys = vm.prefs.homeTiles
         board = io.github.opendrive.byd.ui.BoardItem.list(vm.prefs.board)?.takeIf { vm.prefs.homeV2 } ?: io.github.opendrive.byd.ui.BoardItem.defaults(tileKeys)
         if (!vm.prefs.homeV2) { vm.prefs.board = io.github.opendrive.byd.ui.BoardItem.save(board); vm.prefs.homeV2 = true }
+        // the home of version 3 (drive and map, then the utilities; apps in Apps), once
+        if (!vm.prefs.homeV3) {
+            board.forEach { b -> b.kind.takeIf { it.startsWith("widget:") }?.removePrefix("widget:")?.toIntOrNull()?.let { runCatching { io.github.opendrive.byd.ui.Widgets.host(this).deleteAppWidgetId(it) } } }
+            board = io.github.opendrive.byd.ui.BoardItem.defaults(tileKeys)
+            vm.prefs.board = io.github.opendrive.byd.ui.BoardItem.save(board); vm.prefs.homeV3 = true
+        }
         mapWidget = vm.prefs.mapWidget
-        // the apps live on the home pages after the first, where they can be arranged like everything else
-        lifecycleScope.launch { vm.apps.apps.collect { placeNewApps(it) } }
+        recentApps = vm.prefs.recentApps
         // the map card shows Google's own map when Google Maps has its map widget (asks nothing here)
         window.decorView.post { setupGoogleMap(ask = false) }
         // quietly look for a newer version once per start; Launcher settings shows "Install" if there is one
@@ -194,7 +199,7 @@ class MainActivity : ComponentActivity(), Actions {
                         car = car, media = media, apps = apps, dock = dock, tiles = tiles, pinned = pinned, notices = notices,
                         phone = phone, doorArt = doorArt, doors = if (doorsShown) doors else null,
                         setup = setup, targets = targets, dataMode = vm.prefs.dataMode, update = update, showSetup = showSetup, carInfo = carInfo,
-                        board = board, editing = editing, jumpPage = jumpPage, jumpNonce = jumpNonce, saver = saver, net = net, weather = weather, wallpaper = wallpaper, nav = nav, mapWidget = mapWidget,
+                        board = board, recentApps = recentApps, editing = editing, jumpPage = jumpPage, jumpNonce = jumpNonce, saver = saver, net = net, weather = weather, wallpaper = wallpaper, nav = nav, mapWidget = mapWidget,
                     ),
                     banner, this@MainActivity,
                 )
@@ -291,6 +296,7 @@ class MainActivity : ComponentActivity(), Actions {
             ))
             page = Page.HOME; editing = false
         }
+        if (i?.getBooleanExtra("default_board", false) == true) saveBoard(io.github.opendrive.byd.ui.BoardItem.defaults(tileKeys))
         if (i?.getBooleanExtra("media_board", false) == true) {
             fun b(id: Int, k: String, x: Int, y: Int, w: Int, h: Int) = io.github.opendrive.byd.ui.BoardItem(id, k, x, y, w, h)
             saveBoard(board.filter { it.page > 0 } + listOf(b(9001, "drive", 0, 0, 4, 8), b(9002, "media", 4, 0, 5, 5), b(9003, "media", 9, 0, 3, 3)))
@@ -490,7 +496,36 @@ class MainActivity : ComponentActivity(), Actions {
         }
     }
 
-    override fun launch(app: AppEntry) = vm.apps.launch(app)
+    override fun launch(app: AppEntry) {
+        vm.apps.launch(app)
+        vm.prefs.recentApps = (listOf(app.key) + vm.prefs.recentApps.filter { it != app.key }).take(12)
+        recentApps = vm.prefs.recentApps
+    }
+
+    /** Apps opened lately, newest first. */
+    private var recentApps by mutableStateOf(listOf<String>())
+
+    /** An app's icon on the home: on the app pages after the car's two pages, where there is room. */
+    override fun addAppToHome(app: AppEntry) {
+        val kind = "app:${app.key}"
+        if (board.any { it.kind == kind }) { toast("${app.label} is already on the home"); return }
+        val w = io.github.opendrive.byd.ui.BoardItem.APP_W; val h = io.github.opendrive.byd.ui.BoardItem.APP_H
+        var page = 2
+        var spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(board, w, h, page)
+        while (spot == null) { page++; spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(board, w, h, page) }
+        // no blank page in between
+        val last = (board.maxOfOrNull { it.page } ?: 0)
+        if (page > last + 1) { page = last + 1; spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(board, w, h, page) ?: (0 to 0) }
+        val id = (board.maxOfOrNull { it.id } ?: 0) + 1
+        saveBoard(board + io.github.opendrive.byd.ui.BoardItem(id, kind, spot.first, spot.second, w, h, page))
+        toast("${app.label} added to home page ${page + 1}")
+    }
+
+    /** Android's page for one app (its storage, permissions, uninstall). */
+    override fun appInfo(app: AppEntry) {
+        val i = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:${app.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (!(realPage(i) && runCatching { startActivity(i) }.isSuccess)) toast("This car does not open the app's page")
+    }
 
     override fun togglePin(app: AppEntry) = pinKey(app.key)
 
@@ -1179,8 +1214,6 @@ class MainActivity : ComponentActivity(), Actions {
             runCatching { io.github.opendrive.byd.ui.Widgets.host(this).deleteAppWidgetId(it) }
         } }
         saveBoard(io.github.opendrive.byd.ui.BoardItem.defaults(tileKeys))
-        vm.prefs.knownApps = emptySet()
-        placeNewApps(vm.apps.apps.value)
     }
 
     /** Puts a new piece in the first free spot (or the top-left corner, to be moved) and starts arranging. */

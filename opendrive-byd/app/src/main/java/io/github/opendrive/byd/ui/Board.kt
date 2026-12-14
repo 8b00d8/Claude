@@ -87,11 +87,22 @@ data class BoardItem(val id: Int, val kind: String, val x: Int, val y: Int, val 
         }
         fun save(l: List<BoardItem>) = JSONArray(l.map { it.json() }).toString()
 
-        /** The first layout: the drive card and a big live map beside it. */
+        /**
+         * The first layout. Page 1: the drive card (speed) and a big live map. Page 2: the car's
+         * utilities: music, battery, the car, the trip and one-tap climate, phone and camera.
+         * Apps live in Apps; any of them can be added to a page of their own.
+         */
         @Suppress("UNUSED_PARAMETER")
         fun defaults(tiles: List<String>): List<BoardItem> = listOf(
             BoardItem(1, "drive", 0, 0, 4, 8),
             BoardItem(2, "map", 4, 0, 8, 8),
+            BoardItem(3, "media", 0, 0, 6, 5, 1),
+            BoardItem(4, "energy", 6, 0, 3, 5, 1),
+            BoardItem(5, "car", 9, 0, 3, 5, 1),
+            BoardItem(6, "trip", 0, 5, 6, 3, 1),
+            BoardItem(7, "pin:byd:CLIMATE", 6, 5, 2, 3, 1),
+            BoardItem(8, "pin:byd:PHONE", 8, 5, 2, 3, 1),
+            BoardItem(9, "pin:byd:CAMERA", 10, 5, 2, 3, 1),
         )
 
         /** The size an OpenDrive card starts at on the board. */

@@ -15,7 +15,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.Icon
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,8 +31,13 @@ import io.github.opendrive.byd.byd.BydTarget
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AppsScreen(ui: Ui, a: Actions) {
+    var query by remember { mutableStateOf("") }
+    val shown = remember(ui.apps, query) {
+        ui.apps.filter { query.isBlank() || it.label.contains(query.trim(), ignoreCase = true) }.sortedBy { it.label.lowercase() }
+    }
+    val recent = remember(ui.apps, ui.recentApps) { ui.recentApps.mapNotNull { k -> ui.apps.firstOrNull { it.key == k } }.take(6) }
     LazyVerticalGrid(
-        GridCells.Adaptive(132.dp),
+        GridCells.Adaptive(140.dp),
         Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -80,33 +86,94 @@ fun AppsScreen(ui: Ui, a: Actions) {
                 }
             }
         }
+        // every app: search, the ones used lately, then A to Z
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Row(Modifier.padding(top = 22.dp, bottom = 6.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Caption("All apps", Modifier.padding(end = 16.dp))
-                T("Press and hold anything to pin it to the dock", 13.sp, Od.Faint, modifier = Modifier.weight(1f), lines = 2)
+            Row(Modifier.padding(top = 26.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Caption("Apps", Modifier.padding(start = 4.dp, end = 18.dp))
+                SearchBox(query, Modifier.weight(1f)) { query = it }
             }
         }
-        items(ui.apps, key = { it.key }) { app ->
-            val pinned = app.key in ui.pinned
-            Column(
-                Modifier.clip(RoundedCornerShape(22.dp))
-                    .combinedClickable(onClick = { a.launch(app) }, onLongClick = { a.togglePin(app) })
-                    .padding(vertical = 14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box {
-                    Image(app.icon, null, Modifier.size(64.dp))
-                    if (pinned) Box(
-                        Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp).size(14.dp).clip(CircleShape)
-                            .background(Od.Accent),
-                    )
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            T("Tap to open  ·  hold for Add to home, Pin to dock and App info", 13.sp, Od.Faint, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
+        }
+        if (query.isBlank() && recent.isNotEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) { Caption("Used lately", Modifier.padding(top = 10.dp, bottom = 2.dp, start = 4.dp)) }
+            items(recent, key = { "r:" + it.key }) { app -> AppTile(app, app.key in ui.pinned, a) }
+        }
+        if (shown.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+            T("No app called \"$query\"", 16.sp, Od.Dim, modifier = Modifier.padding(16.dp))
+        }
+        shown.groupBy { it.label.firstOrNull()?.uppercaseChar()?.takeIf { c -> c.isLetter() } ?: '#' }.toSortedMap().forEach { (letter, list) ->
+            item(span = { GridItemSpan(maxLineSpan) }, key = "l:$letter") {
+                Row(Modifier.padding(top = 16.dp, bottom = 2.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    T(letter.toString(), 20.sp, Od.Accent, FontWeight.SemiBold)
+                    Spacer(Modifier.width(14.dp))
+                    Box(Modifier.weight(1f).height(1.dp).background(Od.Line))
                 }
-                Spacer(Modifier.height(10.dp))
-                T(app.label, 14.sp, Od.Text, modifier = Modifier.padding(horizontal = 6.dp))
             }
+            items(list, key = { it.key }) { app -> AppTile(app, app.key in ui.pinned, a) }
         }
     }
 }
+
+/** Search the apps by name. */
+@Composable
+private fun SearchBox(query: String, modifier: Modifier, onChange: (String) -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
+    Row(
+        modifier.height(52.dp).clip(shape).background(Od.Card).border(1.dp, Od.Line, shape).padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.Search, null, tint = Od.Dim, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(12.dp))
+        Box(Modifier.weight(1f)) {
+            if (query.isEmpty()) T("Search apps", 17.sp, Od.Faint)
+            androidx.compose.foundation.text.BasicTextField(
+                query, onChange, singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(color = Od.Text, fontSize = 17.sp),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(Od.Accent),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (query.isNotEmpty()) Icon(Icons.Outlined.Close, "Clear", tint = Od.Dim, modifier = Modifier.size(24.dp).clip(CircleShape).clickable { onChange("") })
+    }
+}
+
+/** One app: a big icon on a soft tile; hold for its menu. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun AppTile(app: io.github.opendrive.byd.apps.AppEntry, pinned: Boolean, a: Actions) {
+    var menu by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(24.dp)
+    Box {
+        Column(
+            Modifier.fillMaxWidth().clip(shape).background(Od.Card.copy(alpha = .55f))
+                .combinedClickable(onClick = { a.launch(app) }, onLongClick = { menu = true })
+                .padding(vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box {
+                Image(app.icon, null, Modifier.size(68.dp))
+                if (pinned) Box(Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp).size(14.dp).clip(CircleShape).background(Od.Accent))
+            }
+            Spacer(Modifier.height(10.dp))
+            T(app.label, 14.sp, Od.Text, modifier = Modifier.padding(horizontal = 8.dp))
+        }
+        androidx.compose.material3.DropdownMenu(menu, { menu = false }, Modifier.background(Od.CardHi)) {
+            MenuRow(Icons.Outlined.AddToHomeScreen, "Add to home") { menu = false; a.addAppToHome(app) }
+            MenuRow(Icons.Outlined.PushPin, if (pinned) "Remove from dock" else "Pin to dock") { menu = false; a.togglePin(app) }
+            MenuRow(Icons.Outlined.Info, "App info") { menu = false; a.appInfo(app) }
+        }
+    }
+}
+
+@Composable
+private fun MenuRow(icon: ImageVector, label: String, onClick: () -> Unit) =
+    androidx.compose.material3.DropdownMenuItem(
+        text = { T(label, 17.sp) },
+        leadingIcon = { Icon(icon, null, tint = Od.Accent, modifier = Modifier.size(24.dp)) },
+        onClick = onClick,
+    )
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

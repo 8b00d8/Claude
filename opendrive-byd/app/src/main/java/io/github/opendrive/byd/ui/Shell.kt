@@ -62,6 +62,8 @@ interface Actions {
     fun go(page: Page)
     /** The home page now on screen (pieces are added there). */
     fun homePage(p: Int) {}
+    fun addAppToHome(app: io.github.opendrive.byd.apps.AppEntry) {}
+    fun appInfo(app: io.github.opendrive.byd.apps.AppEntry) {}
     /** Moves a piece to the page before (-1) or after (+1) its own. */
     fun boardMovePage(id: Int, dir: Int) {}
     /** Opens the car's own window (BYD settings, Wi-Fi, climate, camera...). */
@@ -134,6 +136,8 @@ data class Ui(
     val carInfo: io.github.opendrive.byd.car.CarInfo? = null,
     /** The home board: every piece and where it sits. */
     val board: List<BoardItem> = emptyList(),
+    /** Apps opened lately, newest first. */
+    val recentApps: List<String> = emptyList(),
     /** Google Maps' own live map widget for the map card, when Google Maps has one (0 = none). */
     val mapWidget: Int = 0,
     /** True while the home board is being arranged. */
