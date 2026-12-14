@@ -54,6 +54,7 @@ fun SetupScreen(ui: Ui, a: Actions) {
                 Spacer(Modifier.height(28.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Pill("Allow everything") { a.fix("all") }
+                    if (s.plain) { Spacer(Modifier.width(14.dp)); Pill("Android settings", false) { a.fix("settings") } }
                     Spacer(Modifier.width(14.dp))
                     Pill("Continue", false) { a.finishSetup() }
                 }
@@ -72,7 +73,7 @@ fun SetupScreen(ui: Ui, a: Actions) {
                     Gap()
                     Step(Icons.Outlined.MusicNote, "Song names and messages", "Notification access", s.notifications, "Allow") { a.fix("notifications") }
                     Gap()
-                    Step(Icons.Outlined.RadioButtonChecked, "Floating Home button", "Appear over other apps", s.overlay)
+                    Step(Icons.Outlined.RadioButtonChecked, "Floating Home button", "Appear over other apps", s.overlay, "Allow") { a.fix("overlay") }
                     Gap()
                     Step(Icons.Outlined.DirectionsCar, "Car data",
                         if (s.carLive) "Speed, battery, doors and climate, live from the car"

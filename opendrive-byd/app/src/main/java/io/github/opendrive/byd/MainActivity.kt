@@ -478,6 +478,7 @@ class MainActivity : ComponentActivity(), Actions {
             "overlay", "notifications", "accessibility", "home", "start", "all", "link" ->
                 if (vm.prefs.noCarConnection && !vm.prefs.carLinked && what != "all" && what != "link") plainFix(what) else linkCar()
             "googlemap" -> setupGoogleMap(ask = true)
+            "settings" -> plainFix("settings")
             "carconn" -> android.app.AlertDialog.Builder(this).setTitle("Turn on the car's connection")
                 .setMessage(
                     "1. Open the car's settings and go to Version management (on some cars: System → Version).\n\n" +
@@ -643,15 +644,51 @@ class MainActivity : ComponentActivity(), Actions {
     /** Screens without the car's connection: each permission on Android's own page. */
     private fun plainFix(what: String) {
         val app = android.net.Uri.parse("package:$packageName")
+        fun cls(c: String) = Intent().setClassName("com.android.settings", "com.android.settings.$c")
+        // the real Android page for each permission, then OpenDrive's own app page, then Android's Settings app
+        val last = listOf(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app),
+            cls("Settings"),
+            Intent(Settings.ACTION_SETTINGS),
+        )
         when (what) {
-            "home" -> askAndroidHome()
-            "notifications" -> openNotificationAccess()
-            "overlay" -> if (openFirst(listOf(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, app), Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))) != null)
-                longToast("Turn on OpenDrive, then press Back") else longToast("This screen has no page for it")
-            "start" -> if (openFirst(listOf(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))) != null)
-                longToast("Choose OpenDrive, turn it on, then press Back") else longToast("This screen has no page for it. With OpenDrive as the Home it opens at start anyway")
+            "home" -> openChain(listOf(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+                Intent(Settings.ACTION_HOME_SETTINGS),
+                Intent("android.settings.MANAGE_DEFAULT_APPS_SETTINGS"),
+            ) + last, "Choose OpenDrive and tap Always (or: Apps → Default apps → Home app → OpenDrive)")
+            "notifications" -> openChain(listOf(
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
+                cls("Settings\$NotificationAccessSettingsActivity"),
+            ) + last, "Turn on OpenDrive in Notification access, then press Back")
+            "overlay" -> openChain(listOf(
+                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, app),
+                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION),
+                cls("Settings\$OverlaySettingsActivity"),
+            ) + last, "Turn on OpenDrive in Display over other apps, then press Back")
+            "start" -> openChain(listOf(
+                Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),
+                cls("Settings\$UsageAccessSettingsActivity"),
+            ) + last, "Turn on OpenDrive in Usage access, then press Back")
+            "settings" -> openChain(last.drop(1), "Find Apps → OpenDrive to tick its permissions")
             else -> linkCar()
         }
+    }
+
+    /**
+     * Opens the first page of [tries] that really comes up. The car blocks some pages without an
+     * error OpenDrive can see (it just shows its own message), so when OpenDrive is still on screen
+     * a moment later, the next page is tried.
+     */
+    private fun openChain(tries: List<Intent>, hint: String) {
+        val list = tries.filter { runCatching { it.resolveActivity(packageManager) != null }.getOrDefault(false) }
+        fun go(k: Int) {
+            if (k >= list.size) { longToast("The car blocks every Android settings page for this"); return }
+            val ok = runCatching { startActivity(list[k].addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+            if (ok && k == 0) longToast(hint)
+            window.decorView.postDelayed({ if (resumed && !isFinishing) { android.util.Log.i("OpenDrivePerm", "blocked: ${list[k]}"); go(k + 1) } else if (k > 0) longToast(hint) }, if (ok) 1500L else 0L)
+        }
+        go(0)
     }
 
     /**
