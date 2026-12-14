@@ -14,6 +14,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
@@ -254,7 +256,9 @@ private fun Placed(
     Box(
         Modifier.offset { IntOffset((item.x * cw + drag.x).roundToInt(), (item.y * ch + drag.y).roundToInt()) }
             .size(w, h)
-            .graphicsLayer { scaleX = lift; scaleY = lift; alpha = if (moving) .9f else 1f },
+            .graphicsLayer { scaleX = lift; scaleY = lift; alpha = if (moving) .9f else 1f }
+            // press and hold the piece (whatever it is, a widget too) to arrange the home with it chosen
+            .then(if (editing) Modifier else Modifier.pointerInput(item.id) { holdToEdit { onChoose(); a.boardEdit(true) } }),
     ) {
         content()
         if (editing) {
@@ -296,6 +300,33 @@ private fun Placed(
                         Icon(Icons.Outlined.OpenInFull, "Size", tint = Color.Black, modifier = Modifier.size(16.dp).rotate(90f))
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Press and hold, seen before the piece itself sees the touch, so it works over buttons and other
+ * apps' widgets alike: after the hold, the rest of the touch is kept from the piece (no tap follows).
+ */
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.holdToEdit(onHold: () -> Unit) {
+    val initial = androidx.compose.ui.input.pointer.PointerEventPass.Initial
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = initial)
+        val ended = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+            while (true) {
+                val e = awaitPointerEvent(initial)
+                val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                if (!c.pressed || (c.position - down.position).getDistance() > viewConfiguration.touchSlop) break
+            }
+            true
+        }
+        if (ended == null) {
+            onHold()
+            while (true) {
+                val e = awaitPointerEvent(initial)
+                e.changes.forEach { it.consume() }
+                if (e.changes.none { it.pressed }) break
             }
         }
     }

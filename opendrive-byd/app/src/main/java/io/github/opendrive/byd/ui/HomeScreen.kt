@@ -68,17 +68,8 @@ fun HomeScreen(ui: Ui, a: Actions) = BoxWithConstraints(Modifier.fillMaxSize()) 
             Board(ui, a, i)
         }
         if (ui.editing) EditBar(ui, a, state.currentPage, state.pageCount) { scope.launch { state.animateScrollToPage(it) } }
-        else Box(Modifier.fillMaxWidth().height(28.dp)) {
-            Row(
-                Modifier.align(Alignment.CenterEnd).clip(CircleShape).then(if (Od.backdrop == 3) Modifier.background(Od.Card) else Modifier).clickable { a.boardEdit(true) }.padding(horizontal = 10.dp, vertical = 3.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Outlined.Edit, null, tint = Od.Dim, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                T("Edit home", 13.sp, Od.Dim)
-            }
-            PageDots(state.currentPage, state.pageCount, Modifier.fillMaxSize(), null)
-        }
+        // to arrange the home: press and hold any card, app or empty spot
+        else if (state.pageCount > 1) PageDots(state.currentPage, state.pageCount, Modifier.fillMaxWidth().height(28.dp), null)
     }
 }
 
