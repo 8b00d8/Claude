@@ -166,7 +166,7 @@ adb shell am start -n $PKG/.MainActivity --ez add_menu true >/dev/null; shot 52p
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION 2>/dev/null
 adb emu geo fix -122.0312 37.3318 >/dev/null 2>&1
-adb shell am start -n $PKG/.MainActivity --ez map_board true >/dev/null; shot 52m-live-map 12; show 52m-live-map
+adb shell am start -n $PKG/.MainActivity --ez map_board true >/dev/null; shot 52m-live-map 25; show 52m-live-map; adb logcat -d -s OpenDriveMap | tail -5
 adb shell input keyevent KEYCODE_BACK; sleep 1
 echo "=== energy, charging, trips, achievements"
 adb shell am start -n $PKG/.MainActivity --ez seed_trips true --es open energy >/dev/null; shot 53-energy-flow 4; show 53-energy-flow

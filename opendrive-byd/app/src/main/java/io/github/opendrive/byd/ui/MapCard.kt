@@ -76,8 +76,9 @@ fun MapCard(a: Actions, modifier: Modifier, editing: Boolean) {
     // the map moves only when the car has moved a little, so it does not reload all the time
     var shown by remember { mutableStateOf<Location?>(null) }
     LaunchedEffect(pos) { val p = pos; if (p != null && (shown == null || shown!!.distanceTo(p) > 60f)) shown = p }
-    val url = shown?.let { "https://maps.google.com/maps?q=%.6f,%.6f&z=16&output=embed".format(java.util.Locale.US, it.latitude, it.longitude) }
-        ?: "https://maps.google.com/maps?q=&z=3&output=embed"
+    // Google Maps' own website, as Chrome shows it, centred on the car
+    val url = shown?.let { "https://www.google.com/maps/@%.6f,%.6f,16z".format(java.util.Locale.US, it.latitude, it.longitude) }
+        ?: "https://www.google.com/maps/"
     val shape = RoundedCornerShape(Od.Radius)
     Box(modifier.clip(shape).background(Od.Card)) {
         AndroidView(
@@ -85,20 +86,24 @@ fun MapCard(a: Actions, modifier: Modifier, editing: Boolean) {
                 WebView(ctx).apply {
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
-                    webViewClient = WebViewClient()
-                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    settings.setGeolocationEnabled(true)
+                    settings.useWideViewPort = true
+                    settings.loadWithOverviewMode = true
+                    webViewClient = object : WebViewClient() {
+                        // "Open in the app" links stay inside the card; only web pages load here
+                        override fun shouldOverrideUrlLoading(v: WebView, r: android.webkit.WebResourceRequest): Boolean =
+                            r.url.scheme != "https" && r.url.scheme != "http"
+                        override fun onPageFinished(v: WebView, u: String) { android.util.Log.i("OpenDriveMap", "loaded $u  title=${v.title}") }
+                        override fun onReceivedError(v: WebView, r: android.webkit.WebResourceRequest, e: android.webkit.WebResourceError) {
+                            if (r.isForMainFrame) android.util.Log.w("OpenDriveMap", "error ${e.errorCode} ${e.description} for ${r.url}")
+                        }
+                    }
+                    webChromeClient = object : android.webkit.WebChromeClient() {
+                        override fun onGeolocationPermissionsShowPrompt(origin: String, cb: android.webkit.GeolocationPermissions.Callback) = cb.invoke(origin, true, false)
+                    }
                 }
             },
-            update = { w ->
-                if (w.tag != url) {
-                    w.tag = url
-                    // Google serves its embedded map only inside a frame: a tiny page holds it, full size
-                    val html = "<html><head><meta name=viewport content='width=device-width,initial-scale=1'>" +
-                        "<style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}iframe{border:0;width:100%;height:100%}</style>" +
-                        "</head><body><iframe src='" + url.replace("&", "&amp;") + "' allowfullscreen></iframe></body></html>"
-                    w.loadDataWithBaseURL("https://www.google.com/", html, "text/html", "utf-8", null)
-                }
-            },
+            update = { w -> if (w.tag != url) { w.tag = url; w.loadUrl(url) } },
             modifier = Modifier.fillMaxSize(),
         )
         // while editing the home, the card is moved, not the map
