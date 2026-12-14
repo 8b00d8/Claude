@@ -89,6 +89,8 @@ class MainActivity : ComponentActivity(), Actions {
         board = io.github.opendrive.byd.ui.BoardItem.list(vm.prefs.board)?.takeIf { vm.prefs.homeV2 } ?: io.github.opendrive.byd.ui.BoardItem.defaults(tileKeys)
         if (!vm.prefs.homeV2) { vm.prefs.board = io.github.opendrive.byd.ui.BoardItem.save(board); vm.prefs.homeV2 = true }
         mapWidget = vm.prefs.mapWidget
+        // the apps live on the home pages after the first, where they can be arranged like everything else
+        lifecycleScope.launch { vm.apps.apps.collect { placeNewApps(it) } }
         // the map card shows Google's own map when Google Maps has its map widget (asks nothing here)
         window.decorView.post { setupGoogleMap(ask = false) }
         // quietly look for a newer version once per start; Launcher settings shows "Install" if there is one
@@ -220,7 +222,7 @@ class MainActivity : ComponentActivity(), Actions {
                     )
                     Picking.BoardPin -> PinPicker(
                         "Add a shortcut", "One of the car's windows, or any app", apps, noneLabel = null,
-                        onPick = { key -> picking = null; if (key != null) boardPlace("pin:$key", 2 to 2) },
+                        onPick = { key -> picking = null; if (key != null) boardPlace(if (apps.any { it.key == key }) "app:$key" else "pin:$key", 2 to 2) },
                         onDismiss = { picking = null },
                     )
                     null -> {}
@@ -278,6 +280,11 @@ class MainActivity : ComponentActivity(), Actions {
                 b(1, "speed", 0, 0, 4, 5), b(2, "trip", 0, 5, 4, 3), b(3, "nav", 4, 0, 5, 4),
                 b(4, "flow", 4, 4, 5, 4), b(5, "energy", 9, 0, 3, 4), b(6, "car", 9, 4, 3, 4),
             ))
+            page = Page.HOME; editing = false
+        }
+        if (i?.getBooleanExtra("media_board", false) == true) {
+            fun b(id: Int, k: String, x: Int, y: Int, w: Int, h: Int) = io.github.opendrive.byd.ui.BoardItem(id, k, x, y, w, h)
+            saveBoard(board.filter { it.page > 0 } + listOf(b(9001, "drive", 0, 0, 4, 8), b(9002, "media", 4, 0, 5, 5), b(9003, "media", 9, 0, 3, 3)))
             page = Page.HOME; editing = false
         }
         if (i?.getBooleanExtra("map_board", false) == true) {
@@ -893,6 +900,20 @@ class MainActivity : ComponentActivity(), Actions {
 
     override fun boardEdit(on: Boolean) { editing = on }
 
+    /** The home page on screen: new pieces go there. */
+    private var homePage = 0
+    override fun homePage(p: Int) { homePage = p }
+
+    /** Every app gets an icon on the app pages once; one taken off stays off, a new install is added. */
+    private fun placeNewApps(apps: List<AppEntry>) {
+        if (apps.isEmpty()) return
+        val known = vm.prefs.knownApps
+        val fresh = apps.map { it.key }.filter { it !in known }
+        if (fresh.isEmpty()) return
+        saveBoard(io.github.opendrive.byd.ui.BoardItem.addApps(board, fresh))
+        vm.prefs.knownApps = known + fresh
+    }
+
     override fun boardUpdate(item: io.github.opendrive.byd.ui.BoardItem) {
         saveBoard(board.map { if (it.id == item.id) item else it })
     }
@@ -924,6 +945,8 @@ class MainActivity : ComponentActivity(), Actions {
             runCatching { io.github.opendrive.byd.ui.Widgets.host(this).deleteAppWidgetId(it) }
         } }
         saveBoard(io.github.opendrive.byd.ui.BoardItem.defaults(tileKeys))
+        vm.prefs.knownApps = emptySet()
+        placeNewApps(vm.apps.apps.value)
     }
 
     /** Puts a new piece in the first free spot (or the top-left corner, to be moved) and starts arranging. */
@@ -931,40 +954,40 @@ class MainActivity : ComponentActivity(), Actions {
     private fun boardPlace(kind: String, size: Pair<Int, Int>): Boolean {
         // its own size if there is room, else smaller (down to 2 x 2), so it never covers another card
         var (w, h) = size
-        var spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(board, w, h)
+        var spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(board, w, h, homePage)
         while (spot == null && (w > 2 || h > 2)) {
             if (w >= h && w > 2) w-- else h--
-            spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(board, w, h)
+            spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(board, w, h, homePage)
         }
         var keep = board
         if (spot == null) {
             // full: empty "Add" tiles make room for it
-            val empties = board.filter { it.id in io.github.opendrive.byd.ui.BoardItem.empty }
+            val empties = board.filter { it.page == homePage && it.id in io.github.opendrive.byd.ui.BoardItem.empty }
             if (empties.isNotEmpty()) {
                 val rest = board - empties.toSet()
                 w = size.first; h = size.second
-                spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(rest, w, h)
+                spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(rest, w, h, homePage)
                 while (spot == null && (w > 2 || h > 2)) {
                     if (w >= h && w > 2) w-- else h--
-                    spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(rest, w, h)
+                    spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(rest, w, h, homePage)
                 }
                 if (spot != null) {
-                    val t = io.github.opendrive.byd.ui.BoardItem(0, "", spot.first, spot.second, w, h)
+                    val t = io.github.opendrive.byd.ui.BoardItem(0, "", spot.first, spot.second, w, h, homePage)
                     keep = board.filterNot { it in empties && it.overlaps(t) }
                 }
             }
         }
         if (spot == null) {
             // the big map gives up half its width for the new piece
-            val m = board.firstOrNull { it.kind == "map" && it.w > 4 }
+            val m = board.firstOrNull { it.page == homePage && it.kind == "map" && it.w > 4 }
             if (m != null) {
                 val smaller = m.copy(w = 4)
                 val rest = board.map { if (it.id == m.id) smaller else it }
                 w = size.first.coerceAtMost(m.w - 4); h = size.second
-                spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(rest, w, h)
+                spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(rest, w, h, homePage)
                 while (spot == null && (w > 2 || h > 2)) {
                     if (w >= h && w > 2) w-- else h--
-                    spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(rest, w, h)
+                    spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(rest, w, h, homePage)
                 }
                 if (spot != null) keep = rest
             }
@@ -975,7 +998,7 @@ class MainActivity : ComponentActivity(), Actions {
         }
         val (x, y) = spot
         val id = (board.maxOfOrNull { it.id } ?: 0) + 1
-        saveBoard(keep + io.github.opendrive.byd.ui.BoardItem(id, kind, x, y, w, h))
+        saveBoard(keep + io.github.opendrive.byd.ui.BoardItem(id, kind, x, y, w, h, homePage))
         editing = true
         return true
     }

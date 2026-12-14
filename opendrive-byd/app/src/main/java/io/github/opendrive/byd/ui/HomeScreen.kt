@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
+import androidx.compose.animation.core.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,19 +44,18 @@ import java.util.Locale
 
 @Composable
 fun HomeScreen(ui: Ui, a: Actions) = BoxWithConstraints(Modifier.fillMaxSize()) {
-    // page 1 is the dashboard; swipe sideways for the apps, laid out in an even grid of large icons
-    val gridH = maxHeight - 28.dp
-    val cols = (maxWidth / 150.dp).toInt().coerceIn(3, 8)
-    val rows = (gridH / 150.dp).toInt().coerceIn(1, 4)
-    val pages = remember(ui.apps, cols, rows) { ui.apps.chunked(cols * rows) }
-    val state = rememberPagerState { 1 + pages.size }
+    // every page is a free board: page 1 the cards, the next ones the apps, all arranged the same way;
+    // while arranging, one more empty page waits at the end for anything moved or added there
+    val used = (ui.board.maxOfOrNull { it.page } ?: 0) + 1
+    val state = rememberPagerState { if (ui.editing) used + 1 else used }
+    LaunchedEffect(state.currentPage) { a.homePage(state.currentPage) }
     Column(Modifier.fillMaxSize()) {
         // while arranging the board, sideways swipes move pieces instead of turning the page
         HorizontalPager(state, Modifier.weight(1f).fillMaxWidth(), pageSpacing = 28.dp, beyondViewportPageCount = 1, userScrollEnabled = !ui.editing) { i ->
-            if (i == 0) Board(ui, a) else AppPage(pages[i - 1], cols, rows, ui, a)
+            Board(ui, a, i)
         }
         Box(Modifier.fillMaxWidth().height(28.dp)) {
-        if (state.currentPage == 0 && !ui.editing) Row(
+        if (!ui.editing) Row(
             Modifier.align(Alignment.CenterEnd).clip(CircleShape).then(if (Od.backdrop == 3) Modifier.background(Od.Card) else Modifier).clickable { a.boardEdit(true) }.padding(horizontal = 10.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -249,45 +249,61 @@ private fun Level(label: String, pct: Float, rangeKm: Int?, color: Color) {
 
 // ---------------------------------------------------------------- media
 
+/**
+ * Music: the album cover fills the card behind a dark fade, with the song, the artist, the app
+ * that plays it, moving sound bars while it plays, and large buttons easy to hit while driving.
+ */
 @Composable
-internal fun MediaCard(ui: Ui, a: Actions, modifier: Modifier) {
+internal fun MediaCard(ui: Ui, a: Actions, modifier: Modifier) = BoxWithConstraints(modifier) {
     val m = ui.media
-    Panel(modifier, onClick = { a.openMedia(m.appPackage) }, pad = 26.dp) {
-        Column(Modifier.fillMaxSize()) {
-            Caption("Now playing")
-            Spacer(Modifier.weight(1f))
+    val shape = RoundedCornerShape(Od.Radius)
+    val app = remember(m.appPackage, ui.apps) { ui.apps.firstOrNull { it.packageName == m.appPackage } }
+    val art = remember(m.art) { m.art?.asImageBitmap() }
+    val small = maxHeight < 230.dp || maxWidth < 360.dp
+    val btn = if (small) 48.dp else 60.dp
+    Box(Modifier.fillMaxSize().clip(shape).clickable { a.openMedia(m.appPackage) }) {
+        // the cover, or a deep colour wash when there is none
+        if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Od.Accent.copy(alpha = .9f), Color(0xFF141A2A)))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .25f), Color.Black.copy(alpha = .55f), Color.Black.copy(alpha = .88f)))))
+        Column(Modifier.fillMaxSize().padding(if (small) 16.dp else 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(128.dp).clip(RoundedCornerShape(20.dp))
-                        .background(Brush.linearGradient(listOf(Od.AccentSoft, Od.CardHi))),
-                    contentAlignment = Alignment.Center,
+                Row(
+                    Modifier.clip(CircleShape).background(Color.White.copy(alpha = .16f)).padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val art = m.art
-                    if (art != null) Image(art.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    else Icon(Icons.Outlined.MusicNote, null, tint = Od.Faint, modifier = Modifier.size(48.dp))
+                    if (app != null) Image(app.icon, null, Modifier.size(18.dp)) else Icon(Icons.Outlined.MusicNote, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    T(app?.label ?: "Music", 13.sp, Color.White, FontWeight.Medium)
                 }
-                Spacer(Modifier.width(24.dp))
-                Column(Modifier.weight(1f)) {
-                    when {
-                        m.title == null -> {
-                            T(if (m.playing) "Playing" else "Music", 22.sp, weight = FontWeight.Medium)
-                            Spacer(Modifier.height(4.dp))
-                            T("Tap for the car's music", 15.sp, Od.Dim, lines = 2)
-                        }
-                        else -> {
-                            T(m.title.orEmpty(), 24.sp, weight = FontWeight.Medium, lines = 2)
-                            Spacer(Modifier.height(4.dp))
-                            T(m.artist.orEmpty(), 16.sp, Od.Dim)
-                        }
-                    }
-                }
+                Spacer(Modifier.weight(1f))
+                if (m.playing) SoundBars(Modifier.height(22.dp).width(30.dp))
             }
             Spacer(Modifier.weight(1f))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)) {
-                RoundButton(Icons.Rounded.SkipPrevious, 56.dp, Od.CardHi) { a.previous() }
-                RoundButton(if (m.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, 56.dp, Od.Text, Od.Bg0) { a.playPause() }
-                RoundButton(Icons.Rounded.SkipNext, 56.dp, Od.CardHi) { a.next() }
+            T(m.title ?: if (m.playing) "Playing" else "Nothing playing", if (small) 22.sp else 30.sp, Color.White, FontWeight.SemiBold, lines = 2)
+            T(m.artist?.takeIf { it.isNotBlank() && !it.startsWith("[") } ?: if (m.title == null) "Tap to open the music" else "", if (small) 14.sp else 17.sp, Color.White.copy(alpha = .75f))
+            Spacer(Modifier.height(if (small) 10.dp else 18.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (small) 10.dp else 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                RoundButton(Icons.Rounded.SkipPrevious, btn, Color.White.copy(alpha = .16f), Color.White) { a.previous() }
+                RoundButton(if (m.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, btn + 12.dp, Color.White, Color(0xFF101418)) { a.playPause() }
+                RoundButton(Icons.Rounded.SkipNext, btn, Color.White.copy(alpha = .16f), Color.White) { a.next() }
             }
+        }
+    }
+}
+
+/** Four bars bouncing to show sound is playing. */
+@Composable
+private fun SoundBars(modifier: Modifier) {
+    val t = rememberInfiniteTransition(label = "bars")
+    val hs = listOf(520, 380, 640, 450).map { d ->
+        t.animateFloat(.25f, 1f, infiniteRepeatable(tween(d), RepeatMode.Reverse), label = "bar$d")
+    }
+    androidx.compose.foundation.Canvas(modifier) {
+        val w = size.width / 7f
+        hs.forEachIndexed { i, h ->
+            val bh = size.height * h.value
+            drawRoundRect(Color.White, androidx.compose.ui.geometry.Offset(i * 2 * w, size.height - bh), androidx.compose.ui.geometry.Size(w, bh), androidx.compose.ui.geometry.CornerRadius(w / 2, w / 2))
         }
     }
 }

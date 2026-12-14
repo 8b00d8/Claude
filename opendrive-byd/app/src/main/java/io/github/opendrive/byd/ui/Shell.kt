@@ -60,6 +60,8 @@ val CAR_PAGES = listOf(Page.CAR to "Drive", Page.ENERGY to "Energy", Page.TRIPS 
 /** What the screens can ask the activity to do. */
 interface Actions {
     fun go(page: Page)
+    /** The home page now on screen (pieces are added there). */
+    fun homePage(p: Int) {}
     /** Opens the car's own window (BYD settings, Wi-Fi, climate, camera...). */
     fun byd(t: BydTarget)
     fun launch(app: AppEntry)

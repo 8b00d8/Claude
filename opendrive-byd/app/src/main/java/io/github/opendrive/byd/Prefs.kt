@@ -83,6 +83,11 @@ class Prefs(context: Context) {
         get() = sp.getInt("map_widget", 0)
         set(v) = sp.edit().putInt("map_widget", v).apply()
 
+    /** Apps already given an icon on the home pages (removed ones are not put back). */
+    var knownApps: Set<String>
+        get() = sp.getStringSet("known_apps", emptySet())!!.toSet()
+        set(v) = sp.edit().putStringSet("known_apps", v).apply()
+
     /** The home was set to the drive card and map layout once. */
     var homeV2: Boolean
         get() = sp.getBoolean("home_v2", false)

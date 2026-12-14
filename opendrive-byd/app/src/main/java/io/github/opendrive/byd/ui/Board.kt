@@ -11,6 +11,7 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -68,9 +69,9 @@ const val BOARD_COLS = 12
 const val BOARD_ROWS = 8
 
 /** One piece on the board. [kind]: "drive", "media", "messages", "clock", "pin:KEY" or "widget:ID". */
-data class BoardItem(val id: Int, val kind: String, val x: Int, val y: Int, val w: Int, val h: Int) {
-    fun json() = JSONObject().put("i", id).put("k", kind).put("x", x).put("y", y).put("w", w).put("h", h)
-    fun overlaps(o: BoardItem) = x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h
+data class BoardItem(val id: Int, val kind: String, val x: Int, val y: Int, val w: Int, val h: Int, val page: Int = 0) {
+    fun json() = JSONObject().put("i", id).put("k", kind).put("x", x).put("y", y).put("w", w).put("h", h).put("p", page)
+    fun overlaps(o: BoardItem) = page == o.page && x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h
 
     companion object {
         fun list(s: String?): List<BoardItem>? = s?.let {
@@ -78,7 +79,7 @@ data class BoardItem(val id: Int, val kind: String, val x: Int, val y: Int, val 
                 val a = JSONArray(it)
                 (0 until a.length()).map { i ->
                     val o = a.getJSONObject(i)
-                    BoardItem(o.getInt("i"), o.getString("k"), o.getInt("x"), o.getInt("y"), o.getInt("w"), o.getInt("h"))
+                    BoardItem(o.getInt("i"), o.getString("k"), o.getInt("x"), o.getInt("y"), o.getInt("w"), o.getInt("h"), o.optInt("p", 0))
                 }
             }.getOrNull()
         }
@@ -101,10 +102,27 @@ data class BoardItem(val id: Int, val kind: String, val x: Int, val y: Int, val 
         /** Pieces shown as an empty "Add" tile: a new widget may take their place. */
         val empty = mutableSetOf<Int>()
 
-        /** Where a new [w] x [h] piece fits without covering anything (top-left first), or null. */
-        fun freeSpot(items: List<BoardItem>, w: Int, h: Int): Pair<Int, Int>? {
+        /** App icons on the pages after the first: 2 x 2 each, six across and four down. */
+        const val APP_W = 2
+        const val APP_H = 2
+
+        /** Adds [keys] as app icons after the last piece of the app pages, opening new pages as they fill. */
+        fun addApps(items: List<BoardItem>, keys: List<String>): List<BoardItem> {
+            val out = items.toMutableList()
+            var id = (out.maxOfOrNull { it.id } ?: 0) + 1
+            var page = maxOf(1, out.maxOfOrNull { it.page } ?: 1)
+            for (k in keys) {
+                var spot = freeSpot(out, APP_W, APP_H, page)
+                if (spot == null) { page++; spot = 0 to 0 }
+                out += BoardItem(id++, "app:$k", spot.first, spot.second, APP_W, APP_H, page)
+            }
+            return out
+        }
+
+        /** Where a new [w] x [h] piece fits on [page] without covering anything (top-left first), or null. */
+        fun freeSpot(items: List<BoardItem>, w: Int, h: Int, page: Int = 0): Pair<Int, Int>? {
             for (y in 0..BOARD_ROWS - h) for (x in 0..BOARD_COLS - w) {
-                val t = BoardItem(0, "", x, y, w, h)
+                val t = BoardItem(0, "", x, y, w, h, page)
                 if (items.none { it.overlaps(t) }) return x to y
             }
             return null
@@ -150,12 +168,12 @@ private val GAP = 16.dp
  * Edit, and every piece can be dragged anywhere, resized from its corner handle or removed.
  */
 @Composable
-fun Board(ui: Ui, a: Actions) = BoxWithConstraints(Modifier.fillMaxSize()) {
+fun Board(ui: Ui, a: Actions, page: Int = 0) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val cellW = (maxWidth + GAP) / BOARD_COLS
     val cellH = (maxHeight + GAP) / BOARD_ROWS
     // empty space: press and hold to start editing
     Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onLongPress = { a.boardEdit(true) }) })
-    for (item in ui.board) key(item.id) {
+    for (item in ui.board) if (item.page == page) key(item.id) {
         Placed(item, cellW, cellH, ui.editing, a) { Piece(item, ui, a) }
     }
     if (ui.editing) Row(
@@ -168,7 +186,7 @@ fun Board(ui: Ui, a: Actions) = BoxWithConstraints(Modifier.fillMaxSize()) {
         Pill("Start over", false) { a.boardReset() }
         Pill("Done") { a.boardEdit(false) }
     }
-    if (ui.board.isEmpty() && !ui.editing) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+    if (ui.board.none { it.page == page } && !ui.editing) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
         T("Your home is empty", 22.sp, Od.Dim)
         Spacer(Modifier.height(12.dp))
         Pill("Add something") { a.boardEdit(true); a.boardAdd() }
@@ -253,6 +271,26 @@ private fun Piece(item: BoardItem, ui: Ui, a: Actions) {
             else QuickTile(p, detail(p, ui), fill, onClick = { a.open(p) }, onLongClick = { a.boardEdit(true) })
         }
         k.startsWith("widget:") -> k.removePrefix("widget:").toIntOrNull()?.let { WidgetPiece(it, fill) }
+        k.startsWith("app:") -> ui.apps.firstOrNull { it.key == k.removePrefix("app:") }?.let { AppIcon(it, ui, a, fill) }
+    }
+}
+
+/** An app on the home, as a large icon with its name; press and hold to arrange the page. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun AppIcon(app: io.github.opendrive.byd.apps.AppEntry, ui: Ui, a: Actions, modifier: Modifier) = BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+    val icon = (minOf(maxWidth, maxHeight) * .58f).coerceIn(40.dp, 110.dp)
+    Column(
+        Modifier.clip(RoundedCornerShape(22.dp))
+            .then(if (ui.editing) Modifier else Modifier.combinedClickable(onClick = { a.launch(app) }, onLongClick = { a.boardEdit(true) }))
+            .padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(icon).clip(RoundedCornerShape(icon * .28f)).background(Od.Card), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.Image(app.icon, null, Modifier.size(icon * .84f))
+        }
+        Spacer(Modifier.height(6.dp))
+        T(app.label, 14.sp, Od.Text, modifier = Modifier.widthIn(max = maxWidth - 8.dp))
     }
 }
 
