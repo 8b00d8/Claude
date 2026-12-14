@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.Timeline
 import androidx.compose.material.icons.outlined.SensorDoor
 import androidx.compose.material.icons.outlined.BatteryChargingFull
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.material.icons.outlined.Chat
@@ -346,7 +347,7 @@ fun AddToHome(
                         Triple("drive", "Drive", Icons.Outlined.DirectionsCar), Triple("speed", "Speed", Icons.Outlined.Speed),
                         Triple("energy", "Battery and fuel", Icons.Outlined.BatteryChargingFull),
                         Triple("flow", "Power flow: what drives the car", Icons.Outlined.Bolt), Triple("car", "Car: doors and lights", Icons.Outlined.SensorDoor),
-                        Triple("trip", "Trip", Icons.Outlined.Timeline), Triple("nav", "Navigation (Google Maps)", Icons.Outlined.Navigation), Triple("map", "Live map", Icons.Outlined.Map),
+                        Triple("trip", "Trip", Icons.Outlined.Timeline), Triple("nav", "Navigation (Google Maps)", Icons.Outlined.Navigation), Triple("map", "Live map", Icons.Outlined.Place),
                         Triple("media", "Music", Icons.Outlined.MusicNote), Triple("clock", "Clock", Icons.Outlined.Schedule),
                     ) + (if (ui.setup.notifications) listOf(Triple("messages", "Messages", Icons.Outlined.Chat)) else emptyList())
                     cards.forEach { (k, label, icon) ->
