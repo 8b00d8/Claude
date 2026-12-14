@@ -46,11 +46,12 @@ data class Trip(
  */
 object TripTracker {
     private const val BREAK_MS = 20 * 60_000L
-    private const val KEEP = 10
+    private const val KEEP = 400
     private var sp: SharedPreferences? = null
     private var current: Trip? = null
     private var lastMs = 0L
     private var lastSave = 0L
+    private var wasCharging = true // a car already charging when OpenDrive starts is not a new charge
 
     @Synchronized
     fun init(c: Context) {
@@ -67,6 +68,13 @@ object TripTracker {
         val dt = if (lastMs == 0L) 0L else (now - lastMs).coerceIn(0L, 5_000L)
         lastMs = now
         var t = current
+        // charging sessions, counted for the achievements
+        val charging = (s[Ctl.CHARGING] ?: 0) > 0
+        if (charging && !wasCharging && s.source != VehicleState.Source.NONE) {
+            sp?.let { p -> p.edit().putInt("charges", p.getInt("charges", 0) + 1).apply() }
+            Achievements.check()
+        }
+        wasCharging = charging
         if (v >= 2f) {
             if (t == null || now - t.lastMoveMs > BREAK_MS) {
                 t?.let { if (it.km >= .3f) keep(it) }
@@ -96,6 +104,41 @@ object TripTracker {
 
     private fun keep(t: Trip) {
         val list = (listOf(t) + history()).take(KEEP)
-        sp?.edit()?.putString("history", JSONArray(list.map { it.json() }).toString())?.apply()
+        val p = sp ?: return
+        p.edit().putString("history", JSONArray(list.map { it.json() }).toString())
+            // all-time totals, kept even when old trips drop off the list
+            .putFloat("total_km", p.getFloat("total_km", 0f) + t.km)
+            .putInt("total_trips", p.getInt("total_trips", 0) + 1)
+            .putLong("total_ms", p.getLong("total_ms", 0L) + t.movingMs)
+            .apply()
+        Achievements.check()
+    }
+
+    /** All-time totals: km, trips, hours moving, charges. */
+    data class Totals(val km: Float, val trips: Int, val movingMs: Long, val charges: Int)
+
+    @Synchronized
+    fun totals(): Totals {
+        val p = sp ?: return Totals(0f, 0, 0, 0)
+        return Totals(p.getFloat("total_km", 0f), p.getInt("total_trips", 0), p.getLong("total_ms", 0L), p.getInt("charges", 0))
+    }
+
+    /** The automatic test only: a few weeks of made-up trips, so the history and achievements show. */
+    @Synchronized
+    fun seedForTest() {
+        val now = System.currentTimeMillis()
+        val day = 86_400_000L
+        val r = java.util.Random(5)
+        val list = (0 until 28).map { i ->
+            val start = now - (i / 2) * day - (if (i % 2 == 0) 9 else 18) * 3_600_000L - r.nextInt(3_000_000)
+            val km = 6f + r.nextInt(40) + if (i == 5) 160f else 0f
+            val ms = (km / (38f + r.nextInt(30)) * 3_600_000f).toLong()
+            Trip(start, start + ms, km, ms, 60f + r.nextInt(60), 80f, 80f - km / 12f, 64f, if (i % 3 == 0) 63f else 64f)
+        }
+        val p = sp ?: return
+        p.edit().putString("history", JSONArray(list.map { it.json() }).toString())
+            .putFloat("total_km", list.sumOf { it.km.toDouble() }.toFloat()).putInt("total_trips", list.size)
+            .putLong("total_ms", list.sumOf { it.movingMs }).putInt("charges", 9).apply()
+        Achievements.check()
     }
 }

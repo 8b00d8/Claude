@@ -39,8 +39,8 @@ class DemoSource : VehicleSource {
 
     override fun read(): VehicleState {
         val t = (System.currentTimeMillis() - start) / 1000.0
-        val speed = max(0.0, 55 + 40 * sin(t / 9) + 12 * sin(t / 2.3)).toFloat()
-        battery = max(5f, battery - speed / 900_000f * 500f)
+        val speed = if (charging) 0f else max(0.0, 55 + 40 * sin(t / 9) + 12 * sin(t / 2.3)).toFloat()
+        battery = if (charging) min(90f, battery + .02f) else max(5f, battery - speed / 900_000f * 500f)
         return VehicleState(
             source = kind,
             speedKmh = speed,
@@ -59,7 +59,9 @@ class DemoSource : VehicleSource {
                 values[Ctl.STEERING] = steer
                 values[Ctl.TURN_LEFT] = if (steer > 22) 1 else 0
                 values[Ctl.TURN_RIGHT] = if (steer < -22) 1 else 0
-                values[Ctl.ENGINE_RPM] = if (values[Ctl.ENERGY_MODE] == 1 && speed > 60) (1400 + speed * 12).toInt() else 0
+                values[Ctl.CHARGING] = if (charging) 1 else 0
+                values[Ctl.CHARGE_POWER] = if (charging) 18 else 0
+                values[Ctl.ENGINE_RPM] = if (speed > 78) (1400 + speed * 12).toInt() else 0 // like a DM-i: the engine helps at speed
                 HashMap(values)
             },
             writable = Ctl.entries.filter { !it.readOnly }.toSet(),
@@ -75,4 +77,9 @@ class DemoSource : VehicleSource {
     override fun setCompressor(on: Boolean) { climate = climate.copy(compressorOn = on) }
     override fun setRecirculation(on: Boolean) { climate = climate.copy(recirculation = on) }
     override fun setWindMode(mode: Int) { climate = climate.copy(windMode = mode) }
+
+    companion object {
+        /** The automatic test: the demo car is plugged in. */
+        @Volatile var charging = false
+    }
 }

@@ -190,3 +190,10 @@ fun NavCard(ui: Ui, a: Actions, modifier: Modifier, editing: Boolean) {
         }
     }
 }
+
+/** The power flow: battery, engine, motor and wheels, live. */
+@Composable
+fun FlowCard(ui: Ui, modifier: Modifier, onClick: (() -> Unit)?) {
+    val g by rememberAccel(ui.car.speedKmh)
+    PowerFlow(ui.car, flowOf(ui.car, g), modifier.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier), compact = true)
+}

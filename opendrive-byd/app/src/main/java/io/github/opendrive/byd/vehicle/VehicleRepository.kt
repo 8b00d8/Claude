@@ -62,7 +62,20 @@ class VehicleRepository private constructor(private val context: Context, privat
         if (users == 0) { job?.cancel(); job = null }
     }
 
-    init { TripTracker.init(context) }
+    init {
+        TripTracker.init(context)
+        Achievements.init(context)
+        // a newly earned achievement appears as a banner on the home
+        Achievements.onEarned = { a ->
+            io.github.opendrive.byd.phone.NoticeHub.post(
+                io.github.opendrive.byd.phone.Notice(
+                    id = "award:" + a.id, source = io.github.opendrive.byd.phone.Notice.Source.CAR,
+                    app = context.packageName, appName = "Achievement earned",
+                    title = a.title, text = a.text, time = System.currentTimeMillis(),
+                ),
+            )
+        }
+    }
 
     private fun refresh() {
         val s = source
@@ -72,6 +85,28 @@ class VehicleRepository private constructor(private val context: Context, privat
             VehicleState()
         }
         _state.value = st.copy(trip = TripTracker.update(st))
+        tyreWatch(st)
+    }
+
+    private var tyreWarnedAt = 0L
+
+    /** A tyre losing pressure: a banner on the screen, at most once every half hour. */
+    private fun tyreWatch(st: VehicleState) {
+        if (st.source != VehicleState.Source.BYD) return
+        val names = listOf("Front left", "Front right", "Rear left", "Rear right")
+        val low = st.tyresKpa.withIndex().filter { (_, k) -> k != null && k in 50f..185f }
+        if (low.isEmpty()) return
+        val now = System.currentTimeMillis()
+        if (now - tyreWarnedAt < 30 * 60_000L) return
+        tyreWarnedAt = now
+        io.github.opendrive.byd.phone.NoticeHub.post(
+            io.github.opendrive.byd.phone.Notice(
+                id = "tyre", source = io.github.opendrive.byd.phone.Notice.Source.CAR, app = context.packageName,
+                appName = "Tyre pressure low",
+                title = low.joinToString(", ") { (i, k) -> "${names[i]} %.0f kPa".format(k) },
+                text = "Check the tyres when it is safe to stop", time = now,
+            ),
+        )
     }
 
     // ---- climate commands: optimistic update, then the next poll confirms ----

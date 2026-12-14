@@ -52,7 +52,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-enum class Page { HOME, APPS, LAUNCHER, CAR, WALLPAPER }
+enum class Page { HOME, APPS, LAUNCHER, CAR, WALLPAPER, ENERGY, TRIPS, AWARDS }
+
+/** The car's pages, shown as tabs at the top. */
+val CAR_PAGES = listOf(Page.CAR to "Drive", Page.ENERGY to "Energy", Page.TRIPS to "Trips", Page.AWARDS to "Achievements")
 
 /** What the screens can ask the activity to do. */
 interface Actions {
@@ -209,7 +212,7 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
         val short = maxHeight < 600.dp
         val content: @Composable (Modifier) -> Unit = { m ->
             Column(m) {
-                TopBar(page, ui, if (short) 64.dp else 84.dp)
+                TopBar(page, ui, a, if (short) 64.dp else 84.dp)
                 Box(Modifier.weight(1f)) {
                     when (page) {
                         Page.HOME -> HomeScreen(ui, a)
@@ -217,6 +220,9 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
                         Page.LAUNCHER -> LauncherSettings(ui, a)
                         Page.CAR -> CarScreen(ui, a)
                         Page.WALLPAPER -> WallpaperScreen(ui, a)
+                        Page.ENERGY -> EnergyScreen(ui)
+                        Page.TRIPS -> TripsScreen(ui)
+                        Page.AWARDS -> AwardsScreen()
                     }
                 }
             }
@@ -396,19 +402,31 @@ fun rememberNow(): Date {
 fun clockText(now: Date, h24: Boolean): String = SimpleDateFormat(if (h24) "HH:mm" else "h:mm", Locale.ENGLISH).format(now)
 
 @Composable
-private fun TopBar(page: Page, ui: Ui, height: Dp = 84.dp) {
+private fun TopBar(page: Page, ui: Ui, a: Actions, height: Dp = 84.dp) {
     val now = rememberNow()
     val hour = remember(now) { java.util.Calendar.getInstance().apply { time = now }.get(java.util.Calendar.HOUR_OF_DAY) }
     val title = when (page) {
         Page.HOME -> if (!ui.setup.greeting) "" else when (hour) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; else -> "Good evening" }
         Page.APPS -> "Apps"
         Page.LAUNCHER -> "OpenDrive settings"
-        Page.CAR -> "Car"
+        Page.CAR, Page.ENERGY, Page.TRIPS, Page.AWARDS -> ""
         Page.WALLPAPER -> "Wallpapers"
     }
     val short = height < 80.dp
     Row(Modifier.fillMaxWidth().height(height), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
+            if (CAR_PAGES.any { it.first == page }) Row(
+                Modifier.clip(CircleShape).background(Od.Card).padding(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                CAR_PAGES.forEach { (p, label) ->
+                    val on = p == page
+                    Box(
+                        Modifier.clip(CircleShape).background(if (on) Od.Accent else Color.Transparent).clickable { a.go(p) }
+                            .padding(horizontal = 22.dp, vertical = 10.dp),
+                    ) { T(label, 17.sp, if (on) Od.OnAccent else Od.Dim, FontWeight.Medium) }
+                }
+            }
             if (title.isNotEmpty()) T(title, if (short) 26.sp else 30.sp, weight = FontWeight.Medium)
             if (page == Page.HOME) T(SimpleDateFormat("EEEE d MMMM", Locale.ENGLISH).format(now), 15.sp, Od.Dim)
         }

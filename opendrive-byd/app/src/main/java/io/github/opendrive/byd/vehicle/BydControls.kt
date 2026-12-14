@@ -114,6 +114,9 @@ val SPECS: Map<Ctl, Spec> = mapOf(
         keys = listOf(listOf("steer", "angle"), listOf("wheel", "angle")), prefer = listOf("steer", "angle")),
     Ctl.TURN_LEFT to Spec(listOf(LIGHT, INSTRUMENT), keys = listOf(listOf("left", "turn"), listOf("left", "indicator")), prefer = listOf("light", "state", "status")),
     Ctl.TURN_RIGHT to Spec(listOf(LIGHT, INSTRUMENT), keys = listOf(listOf("right", "turn"), listOf("right", "indicator")), prefer = listOf("light", "state", "status")),
+    Ctl.ENGINE_POWER to Spec(listOf(ENGINE, ENERGY, STATISTIC), keys = listOf(listOf("engine", "power")), prefer = listOf("value", "kw", "output")),
+    Ctl.MOTOR_POWER to Spec(listOf(ENERGY, ENGINE, STATISTIC, INSTRUMENT), keys = listOf(listOf("motor", "power"), listOf("drive", "power")), prefer = listOf("front", "value", "kw")),
+    Ctl.CHARGE_MINUTES to Spec(listOf(CHARGING, ENERGY), keys = listOf(listOf("charg", "rest", "time"), listOf("charg", "remain"), listOf("charg", "left"), listOf("full", "time"))),
     Ctl.ENGINE_RPM to Spec(listOf(ENGINE), get = listOf("getEngineSpeed"), keys = listOf(listOf("engine", "speed"), listOf("rpm"))),
 )
 

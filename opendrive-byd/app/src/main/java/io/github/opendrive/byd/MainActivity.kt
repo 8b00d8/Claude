@@ -148,6 +148,9 @@ class MainActivity : ComponentActivity(), Actions {
             val net by vm.net.collectAsStateWithLifecycle()
             val weather by vm.weather.collectAsStateWithLifecycle()
             val nav by io.github.opendrive.byd.phone.NavHub.now.collectAsStateWithLifecycle()
+            // plugged in: the live charging screen comes up by itself (from the home)
+            val chargingNow = (car[io.github.opendrive.byd.vehicle.Ctl.CHARGING] ?: 0) > 0
+            LaunchedEffect(chargingNow) { if (chargingNow && page == Page.HOME && !editing) page = Page.ENERGY }
             val byKey = remember(apps) { apps.associateBy { it.key } }
             val dock = remember(byKey, pinned) { pinned.mapNotNull { Pin.of(it, byKey) } }
             val tiles = remember(byKey, tileKeys) { tileKeys.map { Pin.of(it, byKey) } }
@@ -242,7 +245,12 @@ class MainActivity : ComponentActivity(), Actions {
         i?.getIntExtra("door_mode", -1)?.takeIf { it in 0..2 }?.let { vm.prefs.doorMode = it; refreshSetup() }
         if (i?.getBooleanExtra("door_camera_test", false) == true) HubService.testDoorCamera(this)
         // the automatic test: pages and the first wallpaper found
-        when (i?.getStringExtra("open")) { "car" -> page = Page.CAR; "wallpaper" -> page = Page.WALLPAPER }
+        when (i?.getStringExtra("open")) {
+            "car" -> page = Page.CAR; "wallpaper" -> page = Page.WALLPAPER
+            "energy" -> page = Page.ENERGY; "trips" -> page = Page.TRIPS; "awards" -> page = Page.AWARDS
+        }
+        if (i?.hasExtra("demo_charging") == true) io.github.opendrive.byd.vehicle.DemoSource.charging = i.getBooleanExtra("demo_charging", false)
+        if (i?.getBooleanExtra("seed_trips", false) == true) io.github.opendrive.byd.vehicle.TripTracker.seedForTest()
         if (i?.getBooleanExtra("first_wallpaper", false) == true) lifecycleScope.launch {
             val found = withContext(Dispatchers.IO) { runCatching { io.github.opendrive.byd.wallpaper.Wallpapers.search("Mountains") }.getOrNull() }
             android.util.Log.i("OpenDriveWallpaper", "search: ${found?.size} pictures")
