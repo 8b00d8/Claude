@@ -51,6 +51,13 @@ fun awardIcon(name: String): ImageVector = when (name) {
     "repeat" -> Icons.Outlined.Repeat
     "plug" -> Icons.Outlined.Power
     "battery" -> Icons.Outlined.BatteryChargingFull
+    "leaf" -> Icons.Outlined.Eco
+    "speed" -> Icons.Outlined.Speed
+    "city" -> Icons.Outlined.LocationCity
+    "food" -> Icons.Outlined.Restaurant
+    "heart" -> Icons.Outlined.FavoriteBorder
+    "gift" -> Icons.Outlined.CardGiftcard
+    "car" -> Icons.Outlined.DirectionsCar
     else -> Icons.Outlined.Star
 }
 
@@ -59,6 +66,8 @@ fun awardIcon(name: String): ImageVector = when (name) {
 fun AwardsScreen() {
     val list = remember { Achievements.all() }
     val earned = list.count { it.earnedAt != null }
+    var show by remember { mutableStateOf(0) } // 0 all, 1 earned, 2 still to earn
+    val shown = list.filter { show == 0 || (show == 1) == (it.earnedAt != null) }
     LazyVerticalGrid(
         GridCells.Adaptive(270.dp), Modifier.fillMaxSize(),
         horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -80,7 +89,24 @@ fun AwardsScreen() {
                 }
             }
         }
-        items(list, key = { it.id }) { Award(it) }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf("All ${list.size}", "Earned $earned", "To earn ${list.size - earned}").forEachIndexed { i, label -> Pill(label, show == i) { show = i } }
+            }
+        }
+        Achievements.GROUPS.forEach { g ->
+            val inGroup = shown.filter { it.group == g }.sortedWith(compareByDescending<Achievement> { it.earnedAt != null }.thenByDescending { it.progress })
+            if (inGroup.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "g:$g") {
+                    Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        T(g, 22.sp, weight = FontWeight.Medium)
+                        Spacer(Modifier.width(12.dp))
+                        T("${inGroup.count { it.earnedAt != null }} of ${list.count { it.group == g }}", 15.sp, Od.Dim)
+                    }
+                }
+                items(inGroup, key = { it.id }) { Award(it) }
+            }
+        }
     }
 }
 

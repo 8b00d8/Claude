@@ -75,6 +75,10 @@ object TripTracker {
             Achievements.check()
         }
         wasCharging = charging
+        // the car's odometer, for the odometer achievements
+        s.odometerKm?.takeIf { s.source == VehicleState.Source.BYD && it > (sp?.getInt("odo", 0) ?: 0) }?.let { o ->
+            sp?.edit()?.putInt("odo", o)?.apply()
+        }
         if (v >= 2f) {
             if (t == null || now - t.lastMoveMs > BREAK_MS) {
                 t?.let { if (it.km >= .3f) keep(it) }
@@ -115,12 +119,12 @@ object TripTracker {
     }
 
     /** All-time totals: km, trips, hours moving, charges. */
-    data class Totals(val km: Float, val trips: Int, val movingMs: Long, val charges: Int)
+    data class Totals(val km: Float, val trips: Int, val movingMs: Long, val charges: Int, val odometer: Int = 0)
 
     @Synchronized
     fun totals(): Totals {
         val p = sp ?: return Totals(0f, 0, 0, 0)
-        return Totals(p.getFloat("total_km", 0f), p.getInt("total_trips", 0), p.getLong("total_ms", 0L), p.getInt("charges", 0))
+        return Totals(p.getFloat("total_km", 0f), p.getInt("total_trips", 0), p.getLong("total_ms", 0L), p.getInt("charges", 0), p.getInt("odo", 0))
     }
 
     /** The automatic test only: a few weeks of made-up trips, so the history and achievements show. */

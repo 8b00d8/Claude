@@ -89,96 +89,132 @@ fun EnergyScreen(ui: Ui) {
     }
 }
 
-/** The car's drivetrain as a live diagram: energy flows as moving light between the parts. */
+/**
+ * The car seen from above, as a technical drawing: the battery in the floor, the engine and the
+ * electric motor at the front axle, the charging port at the back. Energy runs along glowing lines:
+ * blue from the battery, amber from the engine, green back into the battery.
+ */
 @Composable
 fun PowerFlow(c: VehicleState, flow: Flow, modifier: Modifier, compact: Boolean = false) {
     val shape = RoundedCornerShape(Od.Radius)
-    val phase by rememberInfiniteTransition(label = "flow").animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "phase")
+    val phase by rememberInfiniteTransition(label = "flow").animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "phase")
+    val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(.55f, 1f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "pulse")
     val accent = Od.Accent
+    val moving = (c.speedKmh ?: 0f) >= 1f
+    val engineOn = flow == Flow.SERIES || flow == Flow.PARALLEL
+    val motorOn = flow == Flow.ELECTRIC || flow == Flow.RECOVER || flow == Flow.PARALLEL || (flow == Flow.SERIES && moving)
+    val batCol = when (flow) { Flow.RECOVER, Flow.CHARGING, Flow.SERIES -> Charge; Flow.PARKED -> InkFaint; else -> accent }
     Box(
-        modifier.clip(shape).background(Brush.verticalGradient(listOf(Color(0xFF111821), Color(0xFF070A0E))))
+        modifier.clip(shape).background(Brush.verticalGradient(listOf(Color(0xFF101720), Color(0xFF06090D))))
             .border(1.dp, Color.White.copy(alpha = .08f), shape).padding(if (compact) 14.dp else 24.dp),
     ) {
-        Column(Modifier.fillMaxSize()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Caption("Power flow", color = InkDim)
-                Spacer(Modifier.weight(1f))
-                if (c.source != VehicleState.Source.BYD) T(if (c.source == VehicleState.Source.DEMO) "Demo values" else "No data from the car", 13.sp, Od.Amber)
+        Row(Modifier.fillMaxSize()) {
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Caption("Power flow", color = InkDim)
+                    Spacer(Modifier.width(10.dp))
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(when (flow) { Flow.PARKED -> InkFaint; Flow.SERIES, Flow.PARALLEL -> Fuel; Flow.CHARGING, Flow.RECOVER -> Charge; else -> accent }.copy(alpha = pulse)))
+                    Spacer(Modifier.weight(1f))
+                    if (c.source != VehicleState.Source.BYD) T(if (c.source == VehicleState.Source.DEMO) "Demo values" else "No data from the car", 13.sp, Od.Amber)
+                }
+                T(flow.title, if (compact) 18.sp else 30.sp, Ink, FontWeight.Medium)
+                if (!compact) T(flow.text, 15.sp, InkDim, lines = 2)
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.padding(vertical = 6.dp).aspectRatio(2.15f)) {
+                        val W = size.width; val H = size.height
+                        fun P(x: Float, y: Float) = Offset(W * x, H * y)
+                        val line = Color.White.copy(alpha = .16f)
+                        // body, from above: front to the right
+                        val body = androidx.compose.ui.graphics.Path().apply {
+                            addRoundRect(androidx.compose.ui.geometry.RoundRect(W * .06f, H * .12f, W * .94f, H * .88f, CornerRadius(H * .3f, H * .3f)))
+                        }
+                        drawPath(body, Brush.verticalGradient(listOf(Color.White.copy(alpha = .05f), Color.White.copy(alpha = .015f))))
+                        drawPath(body, Color.White.copy(alpha = .22f), style = Stroke(2.5f))
+                        // windscreen, rear window and roof line
+                        drawRoundRect(Color.White.copy(alpha = .06f), P(.60f, .22f), Size(W * .07f, H * .56f), CornerRadius(18f))
+                        drawRoundRect(Color.White.copy(alpha = .05f), P(.25f, .25f), Size(W * .05f, H * .50f), CornerRadius(16f))
+                        drawRoundRect(line, P(.30f, .22f), Size(W * .30f, H * .56f), CornerRadius(22f), style = Stroke(1.5f))
+                        // wheels and axles
+                        listOf(.22f, .80f).forEach { x ->
+                            val front = x > .5f
+                            val on = (front && (motorOn || flow == Flow.PARALLEL))
+                            listOf(.04f, .86f).forEach { y ->
+                                drawRoundRect(if (on) accent.copy(alpha = .35f * pulse + .25f) else Color.White.copy(alpha = .22f), P(x - .055f, y), Size(W * .11f, H * .10f), CornerRadius(10f))
+                            }
+                            drawLine(line, P(x, .14f), P(x, .86f), strokeWidth = 3f)
+                        }
+                        // battery in the floor, filled to its level
+                        val bTL = P(.31f, .38f); val bSz = Size(W * .28f, H * .24f)
+                        drawRoundRect(Color.White.copy(alpha = .06f), bTL, bSz, CornerRadius(14f))
+                        val lvl = ((c.batteryPct ?: 0f) / 100f).coerceIn(0f, 1f)
+                        drawRoundRect(Brush.horizontalGradient(listOf(batCol.copy(alpha = .35f), batCol.copy(alpha = .8f)), bTL.x, bTL.x + bSz.width * lvl),
+                            bTL, Size(bSz.width * lvl, bSz.height), CornerRadius(14f))
+                        for (k in 1..5) drawLine(Color.Black.copy(alpha = .35f), Offset(bTL.x + bSz.width * k / 6f, bTL.y + 4f), Offset(bTL.x + bSz.width * k / 6f, bTL.y + bSz.height - 4f), strokeWidth = 2f)
+                        drawRoundRect(batCol.copy(alpha = .7f), bTL, bSz, CornerRadius(14f), style = Stroke(2f))
+                        // engine block and the motor at the front axle
+                        val eTL = P(.68f, .24f); val eSz = Size(W * .09f, H * .22f)
+                        drawRoundRect(if (engineOn) Fuel.copy(alpha = .25f * pulse + .1f) else Color.White.copy(alpha = .05f), eTL, eSz, CornerRadius(10f))
+                        drawRoundRect(if (engineOn) Fuel else Color.White.copy(alpha = .25f), eTL, eSz, CornerRadius(10f), style = Stroke(2f))
+                        val m = P(.80f, .62f); val mr = H * .1f
+                        drawCircle(if (motorOn) (if (flow == Flow.RECOVER) Charge else accent).copy(alpha = .22f * pulse + .08f) else Color.White.copy(alpha = .05f), mr, m)
+                        drawCircle(if (motorOn) (if (flow == Flow.RECOVER) Charge else accent) else Color.White.copy(alpha = .25f), mr, m, style = Stroke(2f))
+                        // charging port at the back
+                        if (flow == Flow.CHARGING) {
+                            drawCircle(Charge.copy(alpha = .25f * pulse), H * .07f, P(.04f, .5f)); drawCircle(Charge, H * .035f, P(.04f, .5f))
+                        }
+                        // energy lines: a faint track and a moving glowing dash
+                        fun flowLine(pts: List<Offset>, col: Color, reverse: Boolean = false) {
+                            val path = androidx.compose.ui.graphics.Path().apply { moveTo(pts[0].x, pts[0].y); pts.drop(1).forEach { lineTo(it.x, it.y) } }
+                            drawPath(path, col.copy(alpha = .22f), style = Stroke(10f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                            val ph = (if (reverse) phase else 1f - phase) * 60f
+                            drawPath(path, col, style = Stroke(4f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round,
+                                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(26f, 34f), ph)))
+                        }
+                        val batToMotor = listOf(P(.59f, .56f), P(.70f, .56f), P(.70f, .62f), Offset(m.x - mr, m.y))
+                        val engToMotor = listOf(P(.725f, .46f), P(.725f, .52f), Offset(m.x - mr * .7f, m.y - mr * .7f))
+                        val axleUp = listOf(Offset(m.x, m.y - mr), P(.80f, .14f))
+                        val axleDown = listOf(Offset(m.x, m.y + mr), P(.80f, .86f))
+                        val engToAxle = listOf(P(.77f, .30f), P(.80f, .30f), P(.80f, .14f))
+                        when (flow) {
+                            Flow.ELECTRIC -> { flowLine(batToMotor, accent); flowLine(axleUp, accent); flowLine(axleDown, accent) }
+                            Flow.RECOVER -> { flowLine(batToMotor, Charge, reverse = true); flowLine(axleUp, Charge, reverse = true); flowLine(axleDown, Charge, reverse = true) }
+                            Flow.SERIES -> {
+                                flowLine(engToMotor, Fuel); flowLine(batToMotor, Charge, reverse = true)
+                                if (moving) { flowLine(axleUp, accent); flowLine(axleDown, accent) }
+                            }
+                            Flow.PARALLEL -> { flowLine(engToAxle, Fuel); flowLine(batToMotor, accent); flowLine(axleUp, accent); flowLine(axleDown, accent) }
+                            Flow.CHARGING -> flowLine(listOf(P(.06f, .5f), P(.31f, .5f)), Charge)
+                            Flow.PARKED -> {}
+                        }
+                    }
+                }
             }
             if (!compact) {
-                Spacer(Modifier.height(10.dp))
-                T(flow.title, 30.sp, Ink, FontWeight.Medium)
-                T(flow.text, 15.sp, InkDim, lines = 2)
-            } else T(flow.title, 18.sp, Ink, FontWeight.Medium)
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                val w = maxWidth; val h = maxHeight
-                // where each part sits, as a share of the space
-                val engine = .16f to .24f; val battery = .16f to .78f; val motor = .52f to .51f; val wheels = .86f to .51f; val grid = .52f to .9f
-                val active = buildSet {
-                    when (flow) {
-                        Flow.CHARGING -> add("grid")
-                        Flow.ELECTRIC -> { add("bat"); add("mot") }
-                        Flow.RECOVER -> { add("bat-r"); add("mot-r") }
-                        Flow.SERIES -> { add("eng"); add("bat-r"); if ((c.speedKmh ?: 0f) >= 1f) add("mot") }
-                        Flow.PARALLEL -> { add("eng-w"); add("bat"); add("mot") }
-                        Flow.PARKED -> {}
-                    }
+                Spacer(Modifier.width(20.dp))
+                Column(Modifier.width(190.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
+                    val rpm = c[Ctl.ENGINE_RPM]
+                    Readout("Battery", c.batteryPct?.let { "%.0f%%".format(it) } ?: "–", batCol.takeIf { flow != Flow.PARKED } ?: InkDim)
+                    Readout("Electric motor", c[Ctl.MOTOR_POWER]?.let { "$it kW" } ?: if (motorOn) (if (flow == Flow.RECOVER) "Recovering" else "Driving") else "Idle",
+                        if (motorOn) (if (flow == Flow.RECOVER) Charge else accent) else InkDim)
+                    Readout("Engine", rpm?.let { if (it > 300) "%,d rpm".format(it) else "Off" } ?: if (engineOn) "Running" else "Off", if (engineOn) Fuel else InkDim)
+                    Readout(if (flow == Flow.CHARGING) "Charger" else "Speed",
+                        if (flow == Flow.CHARGING) (c[Ctl.CHARGE_POWER]?.let { "$it kW" } ?: "Connected") else c.speedKmh?.let { "%.0f km/h".format(it) } ?: "–", Ink)
                 }
-                Canvas(Modifier.fillMaxSize()) {
-                    fun p(x: Pair<Float, Float>) = Offset(size.width * x.first, size.height * x.second)
-                    fun link(a: Offset, b: Offset, on: Boolean, reverse: Boolean, col: Color, bend: Float = 0f) {
-                        val mid = Offset((a.x + b.x) / 2, (a.y + b.y) / 2 + bend)
-                        fun at(t: Float): Offset { // a gentle curve through mid
-                            val u = 1 - t
-                            return Offset(u * u * a.x + 2 * u * t * mid.x + t * t * b.x, u * u * a.y + 2 * u * t * mid.y + t * t * b.y)
-                        }
-                        var prev = at(0f)
-                        for (i in 1..24) { val q = at(i / 24f); drawLine(if (on) col.copy(alpha = .35f) else Color.White.copy(alpha = .07f), prev, q, strokeWidth = 6f, cap = StrokeCap.Round); prev = q }
-                        if (on) for (k in 0 until 5) {
-                            val t0 = ((phase + k / 5f) % 1f).let { if (reverse) 1 - it else it }
-                            val q = at(t0)
-                            drawCircle(col.copy(alpha = .25f), 14f, q); drawCircle(col, 6f, q)
-                        }
-                    }
-                    val drive = accent
-                    link(p(battery), p(motor), "bat" in active || "bat-r" in active, "bat-r" in active, if ("bat-r" in active) Charge else drive)
-                    link(p(engine), p(motor), "eng" in active, false, Fuel)
-                    link(p(motor), p(wheels), "mot" in active || "mot-r" in active, "mot-r" in active, if ("mot-r" in active) Charge else drive)
-                    link(p(engine), p(wheels), "eng-w" in active, false, Fuel, bend = -size.height * .32f)
-                    if (flow == Flow.CHARGING) link(p(grid), p(battery), true, false, Charge)
-                }
-                @Composable
-                fun node(at: Pair<Float, Float>, icon: ImageVector, label: String, value: String?, on: Boolean, col: Color) {
-                    val d = if (compact) 54.dp else 76.dp
-                    Column(
-                        Modifier.offset(w * at.first - d / 2 - 20.dp, h * at.second - d / 2).width(d + 40.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Box(
-                            Modifier.size(d).clip(CircleShape).background(if (on) col.copy(alpha = .18f) else Color.White.copy(alpha = .05f))
-                                .border(2.dp, if (on) col else Color.White.copy(alpha = .12f), CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(icon, null, tint = if (on) col else InkDim, modifier = Modifier.size(d * .48f)) }
-                        if (!compact) {
-                            Spacer(Modifier.height(6.dp))
-                            T(label, 13.sp, InkDim)
-                            value?.let { T(it, 15.sp, Ink, FontWeight.Medium) }
-                        }
-                    }
-                }
-                val rpm = c[Ctl.ENGINE_RPM]
-                node(engine, Icons.Outlined.LocalGasStation, "Engine", rpm?.let { if (it > 300) "%,d rpm".format(it) else "Off" },
-                    flow == Flow.SERIES || flow == Flow.PARALLEL, Fuel)
-                node(battery, Icons.Outlined.BatteryChargingFull, "Battery", c.batteryPct?.let { "%.0f%%".format(it) },
-                    flow != Flow.PARKED, if (flow == Flow.RECOVER || flow == Flow.CHARGING || flow == Flow.SERIES) Charge else accent)
-                node(motor, Icons.Outlined.ElectricBolt, "Electric motor", c[Ctl.MOTOR_POWER]?.let { "$it kW" },
-                    flow == Flow.ELECTRIC || flow == Flow.RECOVER || flow == Flow.PARALLEL || (flow == Flow.SERIES && (c.speedKmh ?: 0f) >= 1f),
-                    if (flow == Flow.RECOVER) Charge else accent)
-                node(wheels, Icons.Outlined.DirectionsCar, "Wheels", c.speedKmh?.let { "%.0f km/h".format(it) }, flow != Flow.PARKED && flow != Flow.CHARGING, accent)
-                if (flow == Flow.CHARGING) node(grid, Icons.Outlined.Power, "Charger", c[Ctl.CHARGE_POWER]?.let { "$it kW" }, true, Charge)
             }
         }
     }
+}
+
+@Composable
+private fun Readout(label: String, value: String, col: Color) = Column(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = .05f)).padding(horizontal = 14.dp, vertical = 10.dp),
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(col))
+        Spacer(Modifier.width(8.dp))
+        T(label, 13.sp, InkDim)
+    }
+    T(value, 20.sp, Ink, FontWeight.Medium)
 }
 
 /** Live charging: the battery filling up, the power, time left and the charge limit. */
