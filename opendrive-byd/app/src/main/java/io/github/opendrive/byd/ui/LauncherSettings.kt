@@ -198,9 +198,13 @@ private fun SaverPage(ui: Ui, a: Actions) {
     val s = ui.setup
     Section("When") {
         Row_(Icons.Outlined.Bedtime, "Start after",
-            if (s.saverMin == 0) "Off" else "${s.saverMin} min without a touch. Tap anywhere to wake. Never while reversing") {
-            val opts = listOf(0, 1, 2, 5, 10)
-            Segmented(listOf("Off", "1 min", "2", "5", "10"), opts.indexOf(s.saverMin).coerceAtLeast(0)) { a.toggle("saver_${opts[it]}") }
+            if (s.saverMin == 0) "Off" else "${s.saverMin} min without a touch. Tap to wake, hold to come here") {
+            val opts = listOf(0, 2, 5, 10, 15, 30)
+            Segmented(listOf("Off", "2 min", "5", "10", "15", "30"), opts.indexOf(s.saverMin).coerceAtLeast(0)) { a.toggle("saver_${opts[it]}") }
+        }
+        Line()
+        Row_(Icons.Outlined.DirectionsCar, "Only when parked", "Never over the map while driving or reversing", onClick = { a.toggle("saver_parked") }) {
+            Toggle(s.saverParked) { a.toggle("saver_parked") }
         }
         Line()
         Row_(Icons.Outlined.PlayCircleOutline, "Preview", "See it now. Tap anywhere to come back") {

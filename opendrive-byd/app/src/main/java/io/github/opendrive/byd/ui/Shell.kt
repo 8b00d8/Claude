@@ -184,7 +184,8 @@ data class Setup(
     val style: Int = 0,
     /** OpenDrive may see which app is in front, so it can replace the car's home when the car starts. */
     val startAllowed: Boolean = false,
-    val saverMin: Int = 2,
+    val saverMin: Int = 10,
+    val saverParked: Boolean = true,
     val version: String = "",
     /** 0 nothing, 1 OpenDrive's door picture, 2 the car's 360 camera. */
     val doorMode: Int = 2,
@@ -250,7 +251,13 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
         }
         Banner(banner, Modifier.align(Alignment.TopCenter))
         AnimatedVisibility(ui.showSetup, enter = fadeIn(), exit = fadeOut()) { SetupScreen(ui, a) }
-        AnimatedVisibility(ui.saver && ui.doors == null, enter = fadeIn(tween(1200)), exit = fadeOut(tween(250))) { Screensaver(ui) }
+        AnimatedVisibility(ui.saver && ui.doors == null, enter = fadeIn(tween(1200)), exit = fadeOut(tween(250))) {
+            Box(Modifier.fillMaxSize()) {
+                Screensaver(ui)
+                T("Tap to wake  ·  hold to change the screensaver", 12.sp, Color.White.copy(alpha = .28f),
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+            }
+        }
         AnimatedVisibility(ui.doors != null, enter = fadeIn(), exit = fadeOut()) {
             DoorAlert(ui.doors ?: emptyMap(), ui.doorArt, a)
         }

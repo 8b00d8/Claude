@@ -335,7 +335,13 @@ class MainActivity : ComponentActivity(), Actions {
         // the touch that wakes the screen does nothing else, from finger down to finger up
         if (saver && ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) { saver = false; waking = true }
         if (waking) {
-            if (ev.actionMasked == android.view.MotionEvent.ACTION_UP || ev.actionMasked == android.view.MotionEvent.ACTION_CANCEL) waking = false
+            if (ev.actionMasked == android.view.MotionEvent.ACTION_UP || ev.actionMasked == android.view.MotionEvent.ACTION_CANCEL) {
+                waking = false
+                // held for a moment: straight to the screensaver's settings
+                if (ev.actionMasked == android.view.MotionEvent.ACTION_UP && ev.eventTime - ev.downTime >= 700) {
+                    io.github.opendrive.byd.ui.SettingsNav.cat = 2; page = Page.LAUNCHER
+                }
+            }
             return true
         }
         return super.dispatchTouchEvent(ev)
@@ -347,7 +353,8 @@ class MainActivity : ComponentActivity(), Actions {
             val min = vm.prefs.saverMin
             val idle = android.os.SystemClock.elapsedRealtime() - lastTouch
             val reversing = vm.vehicle.state.value.gear?.trim()?.uppercase()?.startsWith("R") == true
-            if (reversing) { saver = false; lastTouch = android.os.SystemClock.elapsedRealtime() }
+            val moving = vm.prefs.saverParked && !vm.vehicle.state.value.parked
+            if (reversing || moving) { saver = false; lastTouch = android.os.SystemClock.elapsedRealtime() }
             else if (!saver && min > 0 && idle >= min * 60_000L && !showSetup && picking == null && !editing) saver = true
         }
     }
@@ -456,6 +463,7 @@ class MainActivity : ComponentActivity(), Actions {
             style = p.style,
             startAllowed = usageAllowed(),
             saverMin = p.saverMin,
+            saverParked = p.saverParked,
             version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty(),
         )
     }
@@ -537,7 +545,8 @@ class MainActivity : ComponentActivity(), Actions {
             "menu_bottom" -> p.menuBottom = true
             "menu_side" -> p.menuBottom = false
             "hide_car_bars" -> { p.hideCarBars = !p.hideCarBars; applyCarBars() }
-            "saver_0", "saver_1", "saver_2", "saver_5", "saver_10" -> p.saverMin = what.substringAfter('_').toInt()
+            "saver_0", "saver_1", "saver_2", "saver_5", "saver_10", "saver_15", "saver_30" -> { p.saverMin = what.substringAfter('_').toInt(); lastTouch = android.os.SystemClock.elapsedRealtime() }
+            "saver_parked" -> p.saverParked = !p.saverParked
             "size_0", "size_1", "size_2", "size_3", "size_4" -> p.uiSize = what.last().digitToInt()
             "theme_0", "theme_1", "theme_2" -> p.themeMode = what.last().digitToInt()
             "reset_tiles" -> { tileKeys = Prefs.DEFAULT_TILES; p.homeTiles = Prefs.DEFAULT_TILES; toast("Home tiles reset") }

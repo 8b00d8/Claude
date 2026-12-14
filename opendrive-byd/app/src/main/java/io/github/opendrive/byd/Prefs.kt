@@ -138,8 +138,13 @@ class Prefs(context: Context) {
 
     /** Minutes without a touch before the screensaver; 0 = never. */
     var saverMin: Int
-        get() = sp.getInt("saver_min", 2)
+        get() = sp.getInt("saver_min", 10)
         set(v) = sp.edit().putInt("saver_min", v).apply()
+
+    /** Screensaver only while the car is parked (never over the map while driving). */
+    var saverParked: Boolean
+        get() = sp.getBoolean("saver_parked", true)
+        set(v) = sp.edit().putBoolean("saver_parked", v).apply()
 
     /** When a door opens while parked: 0 nothing, 1 OpenDrive's door picture, 2 the car's own 360 camera. */
     var doorMode: Int
