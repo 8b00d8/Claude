@@ -84,9 +84,9 @@ fun SetupScreen(ui: Ui, a: Actions) {
                         Step(Icons.Outlined.MusicNote, "Song names and messages", "Notification access", s.notifications, "Allow") { a.fix("notifications") }
                     Gap()
                     if (s.plain && !s.overlayPage && !s.overlay)
-                        Step(Icons.Outlined.RadioButtonChecked, "Floating Home button", "Not needed with OpenDrive as the Home. This car has no page for it", false, "Turn on") { a.fix("carconn") }
+                        Step(Icons.Outlined.RadioButtonChecked, "Pop-ups over other apps", "Achievement cards and the floating Home button. This car has no page for it", false, "Turn on") { a.fix("carconn") }
                     else
-                        Step(Icons.Outlined.RadioButtonChecked, "Floating Home button", "Appear over other apps (not needed with OpenDrive as the Home)", s.overlay, "Allow") { a.fix("overlay") }
+                        Step(Icons.Outlined.RadioButtonChecked, "Pop-ups over other apps", "Achievement cards over other apps, and the floating Home button", s.overlay, "Allow") { a.fix("overlay") }
                     Gap()
                     Step(Icons.Outlined.DirectionsCar, "Car data",
                         if (s.carLive) "Speed, battery, doors and climate, live from the car"
