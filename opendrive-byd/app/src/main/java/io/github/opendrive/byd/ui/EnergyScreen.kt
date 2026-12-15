@@ -105,8 +105,8 @@ fun PowerFlow(c: VehicleState, flow: Flow, modifier: Modifier, compact: Boolean 
     val motorOn = flow == Flow.ELECTRIC || flow == Flow.RECOVER || flow == Flow.PARALLEL || (flow == Flow.SERIES && moving)
     val batCol = when (flow) { Flow.RECOVER, Flow.CHARGING, Flow.SERIES -> Charge; Flow.PARKED -> InkFaint; else -> accent }
     Box(
-        modifier.clip(shape).background(Brush.verticalGradient(listOf(Color(0xFF101720), Color(0xFF06090D))))
-            .border(1.dp, Color.White.copy(alpha = .08f), shape).padding(if (compact) 14.dp else 24.dp),
+        modifier.clip(shape).background(Od.Instrument)
+            .border(1.dp, Od.Line, shape).padding(if (compact) 14.dp else 24.dp),
     ) {
         Row(Modifier.fillMaxSize()) {
             Column(Modifier.weight(1f).fillMaxHeight()) {
@@ -123,29 +123,29 @@ fun PowerFlow(c: VehicleState, flow: Flow, modifier: Modifier, compact: Boolean 
                     Canvas(Modifier.padding(vertical = 6.dp).aspectRatio(2.15f)) {
                         val W = size.width; val H = size.height
                         fun P(x: Float, y: Float) = Offset(W * x, H * y)
-                        val line = Color.White.copy(alpha = .16f)
+                        val line = Ink.copy(alpha = .16f)
                         // body, from above: front to the right
                         val body = androidx.compose.ui.graphics.Path().apply {
                             addRoundRect(androidx.compose.ui.geometry.RoundRect(W * .06f, H * .12f, W * .94f, H * .88f, CornerRadius(H * .3f, H * .3f)))
                         }
-                        drawPath(body, Brush.verticalGradient(listOf(Color.White.copy(alpha = .05f), Color.White.copy(alpha = .015f))))
-                        drawPath(body, Color.White.copy(alpha = .22f), style = Stroke(2.5f))
+                        drawPath(body, Brush.verticalGradient(listOf(Ink.copy(alpha = .05f), Ink.copy(alpha = .015f))))
+                        drawPath(body, Ink.copy(alpha = .22f), style = Stroke(2.5f))
                         // windscreen, rear window and roof line
-                        drawRoundRect(Color.White.copy(alpha = .06f), P(.60f, .22f), Size(W * .07f, H * .56f), CornerRadius(18f))
-                        drawRoundRect(Color.White.copy(alpha = .05f), P(.25f, .25f), Size(W * .05f, H * .50f), CornerRadius(16f))
+                        drawRoundRect(Ink.copy(alpha = .06f), P(.60f, .22f), Size(W * .07f, H * .56f), CornerRadius(18f))
+                        drawRoundRect(Ink.copy(alpha = .05f), P(.25f, .25f), Size(W * .05f, H * .50f), CornerRadius(16f))
                         drawRoundRect(line, P(.30f, .22f), Size(W * .30f, H * .56f), CornerRadius(22f), style = Stroke(1.5f))
                         // wheels and axles
                         listOf(.22f, .80f).forEach { x ->
                             val front = x > .5f
                             val on = (front && (motorOn || flow == Flow.PARALLEL))
                             listOf(.04f, .86f).forEach { y ->
-                                drawRoundRect(if (on) accent.copy(alpha = .35f * pulse + .25f) else Color.White.copy(alpha = .22f), P(x - .055f, y), Size(W * .11f, H * .10f), CornerRadius(10f))
+                                drawRoundRect(if (on) accent.copy(alpha = .35f * pulse + .25f) else Ink.copy(alpha = .22f), P(x - .055f, y), Size(W * .11f, H * .10f), CornerRadius(10f))
                             }
                             drawLine(line, P(x, .14f), P(x, .86f), strokeWidth = 3f)
                         }
                         // battery in the floor, filled to its level
                         val bTL = P(.31f, .38f); val bSz = Size(W * .28f, H * .24f)
-                        drawRoundRect(Color.White.copy(alpha = .06f), bTL, bSz, CornerRadius(14f))
+                        drawRoundRect(Ink.copy(alpha = .06f), bTL, bSz, CornerRadius(14f))
                         val lvl = ((c.batteryPct ?: 0f) / 100f).coerceIn(0f, 1f)
                         drawRoundRect(Brush.horizontalGradient(listOf(batCol.copy(alpha = .35f), batCol.copy(alpha = .8f)), bTL.x, bTL.x + bSz.width * lvl),
                             bTL, Size(bSz.width * lvl, bSz.height), CornerRadius(14f))
@@ -153,11 +153,11 @@ fun PowerFlow(c: VehicleState, flow: Flow, modifier: Modifier, compact: Boolean 
                         drawRoundRect(batCol.copy(alpha = .7f), bTL, bSz, CornerRadius(14f), style = Stroke(2f))
                         // engine block and the motor at the front axle
                         val eTL = P(.68f, .24f); val eSz = Size(W * .09f, H * .22f)
-                        drawRoundRect(if (engineOn) Fuel.copy(alpha = .25f * pulse + .1f) else Color.White.copy(alpha = .05f), eTL, eSz, CornerRadius(10f))
-                        drawRoundRect(if (engineOn) Fuel else Color.White.copy(alpha = .25f), eTL, eSz, CornerRadius(10f), style = Stroke(2f))
+                        drawRoundRect(if (engineOn) Fuel.copy(alpha = .25f * pulse + .1f) else Ink.copy(alpha = .05f), eTL, eSz, CornerRadius(10f))
+                        drawRoundRect(if (engineOn) Fuel else Ink.copy(alpha = .25f), eTL, eSz, CornerRadius(10f), style = Stroke(2f))
                         val m = P(.80f, .62f); val mr = H * .1f
-                        drawCircle(if (motorOn) (if (flow == Flow.RECOVER) Charge else accent).copy(alpha = .22f * pulse + .08f) else Color.White.copy(alpha = .05f), mr, m)
-                        drawCircle(if (motorOn) (if (flow == Flow.RECOVER) Charge else accent) else Color.White.copy(alpha = .25f), mr, m, style = Stroke(2f))
+                        drawCircle(if (motorOn) (if (flow == Flow.RECOVER) Charge else accent).copy(alpha = .22f * pulse + .08f) else Ink.copy(alpha = .05f), mr, m)
+                        drawCircle(if (motorOn) (if (flow == Flow.RECOVER) Charge else accent) else Ink.copy(alpha = .25f), mr, m, style = Stroke(2f))
                         // charging port at the back
                         if (flow == Flow.CHARGING) {
                             drawCircle(Charge.copy(alpha = .25f * pulse), H * .07f, P(.04f, .5f)); drawCircle(Charge, H * .035f, P(.04f, .5f))
@@ -207,7 +207,7 @@ fun PowerFlow(c: VehicleState, flow: Flow, modifier: Modifier, compact: Boolean 
 
 @Composable
 private fun Readout(label: String, value: String, col: Color) = Column(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = .05f)).padding(horizontal = 14.dp, vertical = 10.dp),
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Ink.copy(alpha = .05f)).padding(horizontal = 14.dp, vertical = 10.dp),
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(col))

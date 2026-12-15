@@ -341,8 +341,10 @@ internal fun MediaCard(ui: Ui, a: Actions, modifier: Modifier) = BoxWithConstrai
     Box(Modifier.fillMaxSize().clip(shape).clickable { a.openMedia(m.appPackage) }) {
         // the cover, or a deep colour wash when there is none
         if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Od.Accent.copy(alpha = .9f), Color(0xFF141A2A)))))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .25f), Color.Black.copy(alpha = .55f), Color.Black.copy(alpha = .88f)))))
+        else Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Od.Accent, lerpColor(Od.Accent, Color.Black, if (Od.light) .30f else .55f)))))
+        // a fade so the words read well: deeper over a cover, light over the plain colour
+        val fade = if (art != null) listOf(.20f, .45f, .80f) else listOf(0f, .08f, .30f)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(fade.map { Color.Black.copy(alpha = it) })))
         Column(Modifier.fillMaxSize().padding(if (small) 16.dp else 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(

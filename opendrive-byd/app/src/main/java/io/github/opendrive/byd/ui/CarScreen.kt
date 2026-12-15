@@ -65,9 +65,9 @@ fun CarScreen(ui: Ui, a: Actions) {
     }
 }
 
-internal val Ink = Color(0xFFEFF3F8)
-internal val InkDim = Color(0xFFEFF3F8).copy(alpha = .55f)
-internal val InkFaint = Color(0xFFEFF3F8).copy(alpha = .22f)
+internal val Ink: Color get() = Od.Text
+internal val InkDim: Color get() = Od.Text.copy(alpha = .62f)
+internal val InkFaint: Color get() = Od.Text.copy(alpha = .26f)
 internal val Cyan = Color(0xFF22D3EE)
 internal val Violet = Color(0xFF8B5CF6)
 internal val Signal = Color(0xFF34D399)
@@ -78,8 +78,8 @@ private fun Cockpit(c: VehicleState, blink: Boolean, modifier: Modifier) {
     val shape = RoundedCornerShape(Od.Radius)
     Box(
         modifier.clip(shape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF111821), Color(0xFF070A0E))))
-            .border(1.dp, Color.White.copy(alpha = .08f), shape)
+            .background(Od.Instrument)
+            .border(1.dp, Od.Line, shape)
             .padding(horizontal = 24.dp, vertical = 20.dp),
     ) {
         Column(Modifier.fillMaxSize()) {
@@ -106,7 +106,7 @@ private fun Cockpit(c: VehicleState, blink: Boolean, modifier: Modifier) {
             }
             val t = c.trip
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = .05f)).padding(vertical = 12.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Ink.copy(alpha = .05f)).padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 CStat("This trip", t?.let { "%.1f km".format(it.km) } ?: "–")
@@ -153,7 +153,7 @@ internal fun Speedometer(c: VehicleState) {
             for (i in 0 until segs) {
                 val f = i / (segs - 1f)
                 val on = f <= lit && lit > 0.005f
-                val col = if (on) colorAt(f) else Color.White.copy(alpha = .07f)
+                val col = if (on) colorAt(f) else Ink.copy(alpha = .07f)
                 if (on) drawArc(col.copy(alpha = .18f), 135f + i * step, step, false, tl, arcSize, style = Stroke(stroke * 2.2f))
                 drawArc(col, 135f + i * step + .8f, step - 1.6f, false, tl, arcSize, style = Stroke(stroke))
             }
@@ -185,7 +185,7 @@ internal fun Speedometer(c: VehicleState) {
                 listOf("P", "R", "N", "D").forEach { x ->
                     val on = g?.startsWith(x) == true
                     Box(
-                        Modifier.size((38 * k).dp).clip(RoundedCornerShape((11 * k).dp)).background(if (on) Od.Accent else Color.White.copy(alpha = .06f)),
+                        Modifier.size((38 * k).dp).clip(RoundedCornerShape((11 * k).dp)).background(if (on) Od.Accent else Ink.copy(alpha = .06f)),
                         contentAlignment = Alignment.Center,
                     ) { T(x, (17 * k).sp, if (on) Color.White else InkFaint, FontWeight.SemiBold) }
                 }
@@ -197,7 +197,7 @@ internal fun Speedometer(c: VehicleState) {
 /** A turn signal: a green arrow while the indicator is on. */
 @Composable
 internal fun Arrow(left: Boolean, on: Boolean, modifier: Modifier) {
-    val col = if (on) Signal else Color.White.copy(alpha = .1f)
+    val col = if (on) Signal else Ink.copy(alpha = .1f)
     Canvas(modifier.size(46.dp, 34.dp)) {
         val w = size.width; val h = size.height
         val p = androidx.compose.ui.graphics.Path().apply {
@@ -258,7 +258,7 @@ internal fun GMeter(speedKmh: Float?) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Canvas(Modifier.size(26.dp, 112.dp)) {
             val w = size.width; val h = size.height; val mid = h / 2
-            drawRoundRect(Color.White.copy(alpha = .07f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w / 2))
+            drawRoundRect(Ink.copy(alpha = .07f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w / 2))
             val len = (kotlin.math.abs(shown) / .6f) * (h / 2 - 4f)
             if (shown > 0) drawRoundRect(Od.Green, Offset(4f, mid - len), Size(w - 8f, len), androidx.compose.ui.geometry.CornerRadius(w / 2))
             else if (shown < 0) drawRoundRect(Cyan, Offset(4f, mid), Size(w - 8f, len), androidx.compose.ui.geometry.CornerRadius(w / 2))
@@ -279,7 +279,7 @@ internal fun Ring(pct: Float, color: Color, label: String, sub: String?) {
             Canvas(Modifier.fillMaxSize()) {
                 val s = size.minDimension * .09f
                 val tl = Offset(s / 2, s / 2); val sz = Size(size.width - s, size.height - s)
-                drawArc(Color.White.copy(alpha = .08f), 0f, 360f, false, tl, sz, style = Stroke(s))
+                drawArc(Ink.copy(alpha = .08f), 0f, 360f, false, tl, sz, style = Stroke(s))
                 drawArc(color, -90f, 360f * (p / 100f).coerceIn(0f, 1f), false, tl, sz, style = Stroke(s, cap = StrokeCap.Round))
             }
             T("%.0f%%".format(p), 22.sp, Ink, FontWeight.Light)

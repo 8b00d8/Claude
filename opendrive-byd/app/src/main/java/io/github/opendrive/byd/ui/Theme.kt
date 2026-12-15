@@ -80,6 +80,10 @@ object Od {
         simple -> pick(0xFFF3F4F6, 0xFF16181C)
         else -> pick(P.dDock, P.nDock)
     }
+    /** The instrument panels (drive, energy, the car): the theme's own colours, lit from above. */
+    val Instrument: Brush get() = if (simple) androidx.compose.ui.graphics.SolidColor(CardHi)
+        else if (light) Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(P.dHi)))
+        else Brush.verticalGradient(listOf(Color(P.nHi), Color(P.nCard)))
     val Line: Color get() = if (simple) Color.Transparent else pick(0x1F0F172A, 0x1AFFFFFF)
     val LineHi: Color get() = pick(0x330F172A, 0x2EFFFFFF)
     val Text: Color get() = pick(0xFF0F172A, 0xFFF5F7FA)

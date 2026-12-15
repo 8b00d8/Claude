@@ -36,8 +36,8 @@ private fun Dark(modifier: Modifier, onClick: (() -> Unit)?, content: @Composabl
     val shape = darkShape
     Box(
         modifier.clip(shape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF111821), Color(0xFF070A0E))))
-            .border(1.dp, Color.White.copy(alpha = .08f), shape)
+            .background(Od.Instrument)
+            .border(1.dp, Od.Line, shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(16.dp),
         content = content,
