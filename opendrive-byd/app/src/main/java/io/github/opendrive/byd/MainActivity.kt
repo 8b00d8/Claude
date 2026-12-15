@@ -370,6 +370,7 @@ class MainActivity : ComponentActivity(), Actions {
         }
         // the automatic test: split screen (the picker, the car test, two apps side by side)
         if (i?.getBooleanExtra("split_picker", false) == true) { io.github.opendrive.byd.ui.SplitOpen.ask = ""; page = Page.APPS }
+        if (i?.getBooleanExtra("home_fix", false) == true) fix("home")
         if (i?.getBooleanExtra("split_test", false) == true) io.github.opendrive.byd.split.Split.probe(this) { android.util.Log.i("OpenDriveSplit", "probe result: $it") }
         i?.getStringExtra("split_open")?.split(',')?.takeIf { it.size == 2 }?.let {
             android.util.Log.i("OpenDriveSplit", "open: " + io.github.opendrive.byd.split.Split.open(this, it[0], it[1]))
@@ -473,6 +474,11 @@ class MainActivity : ComponentActivity(), Actions {
         applyCarBars()
         lastTouch = android.os.SystemClock.elapsedRealtime()
         pageCameBack()
+        // back from Android's Home question (asked from the Home button in setup): what the car did, in plain words
+        if (homeCheckAt > 0 && android.os.SystemClock.elapsedRealtime() - homeCheckAt > 1500) {
+            homeCheckAt = 0
+            window.decorView.postDelayed({ if (resumed) homeReport() }, 700)
+        }
         // back from BYD's Test Tool: if the connection is now on, allow everything without another tap
         if (fromTestTool) {
             fromTestTool = false
@@ -617,7 +623,10 @@ class MainActivity : ComponentActivity(), Actions {
                 refreshSetup()
                 when {
                     open -> linkCar()
-                    what == "home" -> if (isDefaultHome()) toast("OpenDrive is already the Home") else if (!askHomeAgain()) askAndroidHome()
+                    what == "home" -> if (isDefaultHome()) homeReport() else {
+                        homeCheckAt = android.os.SystemClock.elapsedRealtime()
+                        if (!askHomeAgain()) askAndroidHome()
+                    }
                     else -> if (vm.prefs.triedTestTool || !openTestTool()) carConnGuide(what)
                 }
             }
@@ -969,6 +978,39 @@ class MainActivity : ComponentActivity(), Actions {
             Intent(Settings.ACTION_HOME_SETTINGS),
         ))
         if (opened == null) longToast("Press the Home button, choose OpenDrive and tap Always")
+    }
+
+    private var homeCheckAt = 0L
+
+    /** Home check: what the Home button opens and why, so a photo of it shows the cause on this car. */
+    private fun homeReport() {
+        val pm = packageManager
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val now = runCatching { pm.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo }.getOrNull()
+        val all = runCatching { pm.queryIntentActivities(home, 0) }.getOrDefault(emptyList())
+        fun label(a: android.content.pm.ActivityInfo) = runCatching { a.loadLabel(pm).toString() }.getOrDefault(a.packageName)
+        val entry = runCatching { pm.getComponentEnabledSetting(android.content.ComponentName(this, "$packageName.Home")) }.getOrDefault(-1)
+        val isHome = now?.packageName == packageName
+        val asks = now == null || now.packageName == "android" || now.name.contains("Resolver", true)
+        val text = buildString {
+            appendLine(when {
+                isHome -> "✓ The Home button opens OpenDrive"
+                asks -> "• The Home button now asks which Home app: press it, choose OpenDrive and tap Always"
+                else -> "✗ The Home button opens ${label(now!!)} (${now.packageName})"
+            })
+            appendLine()
+            appendLine("OpenDrive's Home entry: " + when (entry) { 1 -> "on"; 2 -> "OFF"; 0 -> "default (off in the install file)"; else -> "unknown" })
+            appendLine("Home apps on this car (${all.size}):")
+            all.forEach { r -> appendLine("  • ${label(r.activityInfo)}  —  ${r.activityInfo.packageName}  (priority ${r.priority})") }
+            appendLine()
+            append("Android ${android.os.Build.VERSION.RELEASE}  ·  ${android.os.Build.DISPLAY}")
+        }
+        android.util.Log.i("OpenDriveHome", "home check:\n$text")
+        val d = android.app.AlertDialog.Builder(this).setTitle("Home check").setMessage(text)
+        if (!isHome) d.setPositiveButton("Ask again") { _, _ -> homeCheckAt = android.os.SystemClock.elapsedRealtime(); if (!askHomeAgain()) askAndroidHome() }
+            .setNegativeButton("Close", null)
+        else d.setPositiveButton("OK", null)
+        d.show()
     }
 
     /** Android's Home question was shown since OpenDrive started (not asked again until the next start). */

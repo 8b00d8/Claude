@@ -38,6 +38,14 @@ done
 adb shell input keyevent KEYCODE_HOME; sleep 3
 echo "home after: $(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1)"
 adb exec-out screencap -p > "$OUT/69b-home-button.png"; echo "IMG 69b-home-button"; base64 -w 0 "$OUT/69b-home-button.png"; echo; echo "END 69b-home-button"
+# the Home check, as the driver reaches it: the car's own home chosen again, then Home in OpenDrive's setup
+adb shell cmd package set-home-activity "$L3" >/dev/null 2>&1
+echo "home reset to: $(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1)"
+adb shell am start -n $PKG/.MainActivity --ez home_fix true >/dev/null; sleep 4
+adb exec-out screencap -p > "$OUT/73-home-question.png"; echo "IMG 73-home-question"; base64 -w 0 "$OUT/73-home-question.png"; echo; echo "END 73-home-question"
+adb shell input keyevent KEYCODE_BACK; sleep 3
+adb exec-out screencap -p > "$OUT/74-home-check.png"; echo "IMG 74-home-check"; base64 -w 0 "$OUT/74-home-check.png"; echo; echo "END 74-home-check"
+adb logcat -d -s OpenDriveHome | tail -15
 show() { echo "IMG $1"; base64 -w 0 "$OUT/$1.png"; echo; echo "END $1"; }
 shot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; echo "captured $1"; }
 echo "Android $(adb shell getprop ro.build.version.release)"
