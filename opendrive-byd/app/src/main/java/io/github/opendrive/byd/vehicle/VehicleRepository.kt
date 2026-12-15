@@ -212,6 +212,12 @@ class VehicleRepository private constructor(private val context: Context, privat
         return null
     }
 
+    /** Opens, closes or stops one window ([index] 0..3) or all of them (null). */
+    fun window(index: Int?, cmd: Int) {
+        val s = source ?: return
+        commands.execute { try { s.window(index, cmd) } catch (_: Throwable) {}; Thread.sleep(250) }
+    }
+
     enum class Refusal { UNSUPPORTED, MOVING, FAILED }
 
     /** The BYD source, for the diagnostics screen (null in demo mode). */

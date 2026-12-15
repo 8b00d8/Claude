@@ -1119,6 +1119,8 @@ class MainActivity : ComponentActivity(), Actions {
 
     private fun longToast(s: String) = android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_LONG).show()
 
+    override fun window(index: Int?, cmd: Int) = vm.vehicle.window(index, cmd)
+
     override fun climate(op: String) {
         val v = vm.vehicle
         val st = v.state.value

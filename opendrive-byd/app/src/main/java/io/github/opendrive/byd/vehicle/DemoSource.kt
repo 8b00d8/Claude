@@ -31,6 +31,12 @@ class DemoSource : VehicleSource {
         put(Ctl.FOLLOW_HOME, 1); put(Ctl.MIRROR_AUTO_FOLD, 1); put(Ctl.AUTO_LOCK, 1)
     }
 
+    override fun window(index: Int?, cmd: Int): Boolean {
+        val to = when (cmd) { WindowCmd.OPEN -> 100; WindowCmd.CLOSE -> 0; WindowCmd.HALF -> 50; WindowCmd.VENT -> 10; else -> return true }
+        synchronized(values) { (if (index == null) Ctl.windows else listOf(Ctl.windows[index])).forEach { values[it] = to } }
+        return true
+    }
+
     override fun set(ctl: Ctl, value: Int): Boolean {
         if (ctl.readOnly) return false
         synchronized(values) { values[ctl] = value.coerceIn(0, ctl.max) }
@@ -64,7 +70,7 @@ class DemoSource : VehicleSource {
                 values[Ctl.ENGINE_RPM] = if (speed > 78) (1400 + speed * 12).toInt() else 0 // like a DM-i: the engine helps at speed
                 HashMap(values)
             },
-            writable = Ctl.entries.filter { !it.readOnly }.toSet(),
+            writable = Ctl.entries.filter { !it.readOnly }.toSet(), windowControl = true,
         )
     }
 

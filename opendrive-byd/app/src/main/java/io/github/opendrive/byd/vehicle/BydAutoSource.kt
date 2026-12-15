@@ -98,6 +98,7 @@ class BydAutoSource private constructor(app: Context) : VehicleSource {
             climate = readClimate(),
             values = readControls(),
             writable = writable,
+            windowControl = bus?.hasWindows == true,
         )
     }
 
@@ -152,6 +153,7 @@ class BydAutoSource private constructor(app: Context) : VehicleSource {
         }
         out.putAll(openings)
         bus?.let { b ->
+            Ctl.windows.forEachIndexed { i, w -> b.windowPercent(i)?.let { out[w] = it } }
             b.steering()?.let { out[Ctl.STEERING] = it }
             b.turnSignals()?.let { t ->
                 // the signal follows the lamp, which flashes: an indicator counts as on until it has been dark for a moment
@@ -164,6 +166,8 @@ class BydAutoSource private constructor(app: Context) : VehicleSource {
         }
         return out
     }
+
+    override fun window(index: Int?, cmd: Int): Boolean = bus?.window(index, cmd) ?: false
 
     override fun set(ctl: Ctl, value: Int): Boolean {
         val a = ac

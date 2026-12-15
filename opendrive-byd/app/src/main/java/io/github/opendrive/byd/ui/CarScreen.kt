@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -56,6 +57,7 @@ fun CarScreen(ui: Ui, a: Actions) {
             TopView(c, blink)
             Tyres(c)
             Energy(c)
+            Windows(c, a)
             Climate(c, ui)
             Body(c)
             Trips()
@@ -484,6 +486,47 @@ private fun Climate(c: VehicleState, ui: Ui) {
         ui.weather?.let { Line2("Weather" + (it.place?.let { p -> " in $p" } ?: ""), "%.0f°  %s".format(it.tempC, it.words)) }
     }
 }
+
+/** The windows from the screen: each one, or all four at once (open, a crack of air, close, stop). */
+@Composable
+private fun Windows(c: VehicleState, a: Actions) {
+    if (!c.windowControl) return
+    Card("Windows", Icons.Outlined.DirectionsCar) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            T("All windows", 16.sp, Od.Text, FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            WinButtons(a, null)
+        }
+        val names = listOf("Front left", "Front right", "Rear left", "Rear right")
+        Ctl.windows.forEachIndexed { i, w ->
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    T(names[i], 16.sp)
+                    c[w]?.let { v -> T(if (v == 0) "Closed" else if (v >= 100) "Open" else "$v% open", 13.sp, if (v > 0) Od.Amber else Od.Dim) }
+                }
+                WinButtons(a, i)
+            }
+        }
+    }
+}
+
+@Composable
+private fun WinButtons(a: Actions, i: Int?) {
+    val W = io.github.opendrive.byd.vehicle.WindowCmd
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        WinButton("Open") { a.window(i, W.OPEN) }
+        WinButton("Air") { a.window(i, W.VENT) }
+        WinButton("Close") { a.window(i, W.CLOSE) }
+        WinButton("Stop", stop = true) { a.window(i, W.STOP) }
+    }
+}
+
+@Composable
+private fun WinButton(text: String, stop: Boolean = false, onClick: () -> Unit) = Box(
+    Modifier.clip(RoundedCornerShape(14.dp)).background(if (stop) Od.Red.copy(alpha = .15f) else Od.AccentSoft)
+        .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 9.dp),
+    contentAlignment = Alignment.Center,
+) { T(text, 14.sp, if (stop) Od.Red else Od.Accent, FontWeight.SemiBold) }
 
 @Composable
 private fun Body(c: VehicleState) {

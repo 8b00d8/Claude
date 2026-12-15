@@ -112,6 +112,8 @@ interface Actions {
     fun wallpaper(p: io.github.opendrive.byd.wallpaper.WebPicture?)
     /** Climate bar: "temp_d+", "fan-", "ac", "auto", "recirc", "power", "defrost_front", "defrost_rear", "open"... */
     fun climate(op: String)
+    /** A window: [index] 0 front left .. 3 rear right, null all; [cmd] a [io.github.opendrive.byd.vehicle.WindowCmd]. */
+    fun window(index: Int?, cmd: Int) {}
 }
 
 /** Everything a screen shows. */

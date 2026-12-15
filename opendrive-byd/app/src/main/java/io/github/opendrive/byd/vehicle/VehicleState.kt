@@ -19,6 +19,8 @@ data class VehicleState(
     val values: Map<Ctl, Int> = emptyMap(),
     /** Controls this car accepts commands for. */
     val writable: Set<Ctl> = emptySet(),
+    /** The windows can be opened and closed from the screen. */
+    val windowControl: Boolean = false,
 ) {
     enum class Source { NONE, BYD, DEMO }
 
@@ -114,4 +116,10 @@ interface VehicleSource {
 
     /** Sends a body/comfort/drive command. Returns false if the car has no such function. */
     fun set(ctl: Ctl, value: Int): Boolean = false
+
+    /** A window command: [index] 0 front left, 1 front right, 2 rear left, 3 rear right, null all; [cmd] see [WindowCmd]. */
+    fun window(index: Int?, cmd: Int): Boolean = false
 }
+
+/** BYD's window commands. */
+object WindowCmd { const val OPEN = 1; const val CLOSE = 2; const val STOP = 3; const val HALF = 4; const val VENT = 5 }
