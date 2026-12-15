@@ -176,6 +176,11 @@ tap "Done"; sleep 1
 echo "=== an achievement while in another app"
 adb shell am start -n $PKG/.MainActivity --ez award_test true >/dev/null; sleep 1
 adb shell am start -a android.settings.SETTINGS >/dev/null; shot 57-award-popup 5; show 57-award-popup
+# routines: a made-up week of car starts, what OpenDrive learned, then a routine counting down
+adb shell am start -n $PKG/.MainActivity --ez routine_test true >/dev/null; shot 58-routines-learned 4; show 58-routines-learned
+adb shell am start -n $PKG/.MainActivity --ez routine_keep true >/dev/null; shot 58b-routines-kept 3; show 58b-routines-kept
+home; adb shell am start -n $PKG/.MainActivity --ez routine_banner true >/dev/null; shot 58c-routine-countdown 3; show 58c-routine-countdown
+sleep 12; adb logcat -d -s OpenDriveRoutine | tail -5; home
 adb shell dumpsys notification --noredact | grep -A3 "opendrive_awards" | head -8
 echo "=== the new default home: page 2 (utilities) and Apps"
 adb shell am start -n $PKG/.MainActivity --es page home --ez default_board true >/dev/null; sleep 3

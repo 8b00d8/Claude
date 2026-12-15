@@ -53,10 +53,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-enum class Page { HOME, APPS, LAUNCHER, CAR, WALLPAPER, ENERGY, TRIPS, AWARDS }
+enum class Page { HOME, APPS, LAUNCHER, CAR, WALLPAPER, ENERGY, TRIPS, AWARDS, ROUTINES }
 
 /** The car's pages, shown as tabs at the top. */
-val CAR_PAGES = listOf(Page.CAR to "Drive", Page.ENERGY to "Energy", Page.TRIPS to "Trips", Page.AWARDS to "Achievements")
+val CAR_PAGES = listOf(Page.CAR to "Drive", Page.ENERGY to "Energy", Page.TRIPS to "Trips", Page.AWARDS to "Achievements", Page.ROUTINES to "Routines")
 
 /** What the screens can ask the activity to do. */
 interface Actions {
@@ -258,6 +258,7 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
                         Page.ENERGY -> EnergyScreen(ui)
                         Page.TRIPS -> TripsScreen(ui)
                         Page.AWARDS -> AwardsScreen()
+                        Page.ROUTINES -> RoutinesScreen(ui)
                     }
                 }
             }
@@ -271,6 +272,9 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
         }
         }
         Banner(banner, Modifier.align(Alignment.TopCenter))
+        // a routine about to run at the car's start: Cancel or Run now
+        val routine by io.github.opendrive.byd.routine.Routines.pending.collectAsState()
+        routine?.let { RoutineBanner(it, Modifier.align(Alignment.TopCenter)) }
         AnimatedVisibility(ui.showSetup, enter = fadeIn(), exit = fadeOut()) { SetupScreen(ui, a) }
         AnimatedVisibility(ui.saver && ui.doors == null, enter = fadeIn(tween(1200)), exit = fadeOut(tween(250))) {
             Box(Modifier.fillMaxSize()) {
@@ -507,7 +511,7 @@ private fun TopBar(page: Page, ui: Ui, a: Actions, height: Dp = 84.dp) {
         Page.HOME -> if (!ui.setup.greeting) "" else when (hour) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; else -> "Good evening" }
         Page.APPS -> "Apps"
         Page.LAUNCHER -> "OpenDrive settings"
-        Page.CAR, Page.ENERGY, Page.TRIPS, Page.AWARDS -> ""
+        Page.CAR, Page.ENERGY, Page.TRIPS, Page.AWARDS, Page.ROUTINES -> ""
         Page.WALLPAPER -> "Wallpapers"
     }
     val short = height < 80.dp

@@ -285,6 +285,7 @@ class MainActivity : ComponentActivity(), Actions {
     }
 
     private fun handle(i: Intent?) {
+        io.github.opendrive.byd.routine.Routines.init(this)
         when (i?.getStringExtra(EXTRA_PAGE)) {
             PAGE_HOME -> page = Page.HOME
             "awards" -> page = Page.AWARDS
@@ -305,6 +306,7 @@ class MainActivity : ComponentActivity(), Actions {
         when (i?.getStringExtra("open")) {
             "car" -> page = Page.CAR; "wallpaper" -> page = Page.WALLPAPER
             "energy" -> page = Page.ENERGY; "trips" -> page = Page.TRIPS; "awards" -> page = Page.AWARDS
+            "routines" -> page = Page.ROUTINES
         }
         if (i?.hasExtra("drive_test") == true) io.github.opendrive.byd.ui.DriveTest.on = i.getBooleanExtra("drive_test", false)
         if (i?.hasExtra("demo_charging") == true) io.github.opendrive.byd.vehicle.DemoSource.charging = i.getBooleanExtra("demo_charging", false)
@@ -362,6 +364,18 @@ class MainActivity : ComponentActivity(), Actions {
         if (i?.getBooleanExtra("link", false) == true) linkCar()
         if (i?.getBooleanExtra("saver", false) == true) saver = true
         i?.getIntExtra("style", -1)?.takeIf { it in 0..1 }?.let { vm.prefs.style = it; refreshSetup() }
+        // the automatic test: a made-up week of car starts, then what OpenDrive learned from it
+        if (i?.getBooleanExtra("routine_test", false) == true) {
+            io.github.opendrive.byd.routine.Routines.fakeWeek(this, vm.apps.apps.value.take(2).map { it.key to it.label })
+            page = Page.ROUTINES
+        }
+        if (i?.getBooleanExtra("routine_keep", false) == true) {
+            io.github.opendrive.byd.routine.Routines.suggestions().forEach { io.github.opendrive.byd.routine.Routines.keep(it) }
+            page = Page.ROUTINES
+        }
+        if (i?.getBooleanExtra("routine_banner", false) == true) {
+            io.github.opendrive.byd.routine.Routines.all().firstOrNull()?.let { io.github.opendrive.byd.routine.Routines.later(this, lifecycleScope, it) }
+        }
         i?.getIntExtra("theme", -1)?.takeIf { it in 0..3 }?.let { vm.prefs.themeMode = it; refreshSetup() }
         // the automatic test: pretend it is this hour for the sun (morning light, night dark)
         i?.getIntExtra("sun_test", -1)?.takeIf { it in 0..23 }?.let { sunTest = it; sunDay = it in 7..18 }
@@ -540,6 +554,7 @@ class MainActivity : ComponentActivity(), Actions {
 
     override fun launch(app: AppEntry) {
         vm.apps.launch(app)
+        io.github.opendrive.byd.routine.Routines.record("app", app.key, app.label)
         vm.prefs.recentApps = (listOf(app.key) + vm.prefs.recentApps.filter { it != app.key }).take(12)
         recentApps = vm.prefs.recentApps
     }
@@ -1274,6 +1289,7 @@ class MainActivity : ComponentActivity(), Actions {
         val nav = io.github.opendrive.byd.phone.NavHub.now.value
         // back to the route being driven
         if (search == null && nav?.open != null && runCatching { nav.open.send() }.isSuccess) return
+        if (!search.isNullOrBlank()) io.github.opendrive.byd.routine.Routines.record("nav", search)
         val pkg = "com.google.android.apps.maps"
         val uri = android.net.Uri.parse(if (search == null) "geo:0,0" else "geo:0,0?q=" + android.net.Uri.encode(search))
         val i = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

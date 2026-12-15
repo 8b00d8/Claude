@@ -476,7 +476,7 @@ private fun Row_(
 private fun Ok() = Icon(Icons.Outlined.CheckCircle, null, tint = Od.Green, modifier = Modifier.size(26.dp))
 
 @Composable
-private fun Toggle(on: Boolean, onClick: () -> Unit) = Switch(
+internal fun Toggle(on: Boolean, onClick: () -> Unit) = Switch(
     checked = on, onCheckedChange = { onClick() },
     colors = SwitchDefaults.colors(
         checkedThumbColor = Od.OnAccent, checkedTrackColor = Od.Accent, checkedBorderColor = Od.Accent,

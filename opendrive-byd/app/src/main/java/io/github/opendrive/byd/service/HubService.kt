@@ -58,8 +58,11 @@ class HubService : Service() {
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
+            if (i.action == Intent.ACTION_SCREEN_OFF) { io.github.opendrive.byd.routine.Routines.screenOff(); return }
             keepHome()
             if (prefs.autostart && !reversing) MainActivity.open(c, MainActivity.PAGE_HOME)
+            // the car started (the screen was off a while): note it, and run the routine for now
+            io.github.opendrive.byd.routine.Routines.carStarted(c, boot = false, scope = scope)
         }
     }
 
@@ -104,8 +107,13 @@ class HubService : Service() {
         wm = getSystemService(WindowManager::class.java)
         goForeground()
         ContextCompat.registerReceiver(
-            this, screenReceiver, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED,
+            this, screenReceiver, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }, ContextCompat.RECEIVER_NOT_EXPORTED,
         )
+        // the head unit just started with the car: a car start for the routines
+        io.github.opendrive.byd.routine.Routines.init(this)
+        if (android.os.SystemClock.elapsedRealtime() < 5 * 60_000L) {
+            scope.launch { kotlinx.coroutines.delay(3_000); io.github.opendrive.byd.routine.Routines.carStarted(this@HubService, boot = true, scope = scope) }
+        }
         @Suppress("DEPRECATION")
         ContextCompat.registerReceiver(
             this, homeKeyReceiver, IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS), ContextCompat.RECEIVER_EXPORTED,
