@@ -138,7 +138,37 @@ class MediaRepository(private val context: Context) {
     private fun publishBasic() {
         val h = heard
         val active = runCatching { audio.isMusicActive }.getOrDefault(false)
-        _state.value = NowPlaying(hasAccess = false, title = h?.title, artist = h?.artist, playing = active)
+        val byd = bydNow()
+        _state.value = if (byd != null && (byd.playing || h?.title == null)) byd
+            else NowPlaying(hasAccess = false, title = h?.title, artist = h?.artist, playing = active)
+    }
+
+    // ---- BYD's own media player (USB, Bluetooth music, radio), with no permission at all ----
+    // DiLink adds these calls to Android's audio service; Dudu's BYD edition reads song names the same
+    // way. Looked up once: on screens without them OpenDrive simply never asks again.
+    private var bydCalls: Triple<java.lang.reflect.Method, java.lang.reflect.Method, java.lang.reflect.Method?>? = null
+    private var bydChecked = false
+
+    private fun bydNow(): NowPlaying? {
+        if (!bydChecked) {
+            bydChecked = true
+            bydCalls = runCatching {
+                val c = AudioManager::class.java
+                Triple(c.getMethod("getPlayMediaInfo"), c.getMethod("getMediaType"), runCatching { c.getMethod("getPlayState") }.getOrNull())
+            }.getOrNull()
+            android.util.Log.i("OpenDriveMedia", "BYD media player calls: ${bydCalls != null}")
+        }
+        val (infoCall, typeCall, stateCall) = bydCalls ?: return null
+        return runCatching {
+            val info = infoCall.invoke(audio) ?: return null
+            val type = (typeCall.invoke(audio) as? Int) ?: return null
+            fun field(n: String) = runCatching { info.javaClass.getField(n).get(info) as? String }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+            val name = field("fileName") ?: return null
+            val playing = stateCall?.let { (it.invoke(audio) as? Int) == 0 } ?: runCatching { audio.isMusicActive }.getOrDefault(false)
+            val title = name.replace(Regex("\\.(mp3|flac|wav|m4a|aac|ogg|wma|ape|mp4|mkv|avi)$", RegexOption.IGNORE_CASE), "")
+            NowPlaying(hasAccess = false, title = title, artist = if (type == 1) "Radio" else field("artistName") ?: field("albumName"),
+                appPackage = MEDIACENTER, playing = playing)
+        }.getOrNull()
     }
 
     private fun startBasic() {

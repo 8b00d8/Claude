@@ -114,6 +114,11 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putBoolean("home_v2", v).apply()
 
     /** This screen has no car connection (and no root): permissions go through Android's own pages. */
+    /** BYD's Test Tool was already opened directly once (on newer car software its switch stays locked until the code is entered). */
+    var triedTestTool: Boolean
+        get() = sp.getBoolean("tried_test_tool", false)
+        set(v) = sp.edit().putBoolean("tried_test_tool", v).apply()
+
     var noCarConnection: Boolean
         get() = sp.getBoolean("no_car_connection", false)
         set(v) = sp.edit().putBoolean("no_car_connection", v).apply()

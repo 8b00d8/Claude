@@ -478,7 +478,7 @@ class MainActivity : ComponentActivity(), Actions {
             fromTestTool = false
             lifecycleScope.launch {
                 if (withContext(Dispatchers.IO) { io.github.opendrive.byd.car.CarShell.isOpen() }) { vm.prefs.noCarConnection = false; linkCar() }
-                else { refreshSetup(); longToast("The car's connection is still off: turn on \"Wireless adb debug switch\" in Test Tool") }
+                else { refreshSetup(); carConnGuide(null) }
             }
         }
         vm.onResume()
@@ -618,12 +618,12 @@ class MainActivity : ComponentActivity(), Actions {
                 when {
                     open -> linkCar()
                     what == "home" -> if (isDefaultHome()) toast("OpenDrive is already the Home") else if (!askHomeAgain()) askAndroidHome()
-                    else -> if (!openTestTool()) carConnGuide(what)
+                    else -> if (vm.prefs.triedTestTool || !openTestTool()) carConnGuide(what)
                 }
             }
             "googlemap" -> setupGoogleMap(ask = true)
             "settings" -> plainFix("settings")
-            "carconn" -> if (!openTestTool()) carConnGuide(null)
+            "carconn" -> if (vm.prefs.triedTestTool || !openTestTool()) carConnGuide(null)
             "widgets" -> if (widgetAsk()) longToast("When you add a widget, the screen asks once: tick Always and tap Create") else noWidgetAsk()
             "bars" -> { vm.prefs.hideCarBars = true; applyCarBars(); longToast("OpenDrive's home now hides the screen's bars. Swipe from the edge to see them") }
             // the car's data: BYD's own "Advanced permissions" switch, in the car's settings
@@ -826,6 +826,7 @@ class MainActivity : ComponentActivity(), Actions {
         android.util.Log.i("OpenDriveCar", "test tool opened=$ok")
         if (ok) {
             fromTestTool = true
+            vm.prefs.triedTestTool = true
             longToast("Turn on \"Wireless adb debug switch\" and \"Debug mode when USB is connected\", then come back to OpenDrive")
         }
         return ok
@@ -834,7 +835,8 @@ class MainActivity : ComponentActivity(), Actions {
     private fun carConnGuide(what: String?) {
         val d = android.app.AlertDialog.Builder(this).setTitle("Turn on the car's connection")
                 .setMessage(
-                    "Way 1 (the password screen you saw):\n" +
+                    "If the switch in Test Tool would not stay on, the car's software is locked: it unlocks with the code from Way 1.\n\n" +
+                        "Way 1 (the password screen you saw):\n" +
                         "1. Pair your phone with the car by Bluetooth. In the car's Phone app, dial *#91532547#*\n" +
                         "2. The car shows its IMEI number and a text box.\n" +
                         "3. On your phone, open kinex.lexwah.com (Install section) or modhub24.com/tools, type that IMEI and get the codes. The car's clock must be right.\n" +
