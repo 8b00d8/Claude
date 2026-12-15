@@ -47,6 +47,11 @@ class BydAutoSource private constructor(app: Context) : VehicleSource {
         SPECS[c]?.let { spec -> runCatching { ControlResolver.resolve(spec, devices, c.readOnly) }.getOrNull()?.let { c to it } }
     }.toMap()
 
+    /** BYD's general signal bus: the indicators and the steering angle (as Dudu reads them). */
+    private val bus: BydBus? = BydBus.create(context)
+    private var leftAt = 0L
+    private var rightAt = 0L
+
     private val writable = controls.filterValues { it.setter != null }.keys +
         (if (ac != null) setOf(Ctl.AC_AUTO, Ctl.DEFROST_FRONT, Ctl.DEFROST_REAR) else emptySet())
 
@@ -146,6 +151,17 @@ class BydAutoSource private constructor(app: Context) : VehicleSource {
             }
         }
         out.putAll(openings)
+        bus?.let { b ->
+            b.steering()?.let { out[Ctl.STEERING] = it }
+            b.turnSignals()?.let { t ->
+                // the signal follows the lamp, which flashes: an indicator counts as on until it has been dark for a moment
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (t and 1 != 0) leftAt = now
+                if (t and 2 != 0) rightAt = now
+                out[Ctl.TURN_LEFT] = if (now - leftAt < 1200) 1 else 0
+                out[Ctl.TURN_RIGHT] = if (now - rightAt < 1200) 1 else 0
+            }
+        }
         return out
     }
 
