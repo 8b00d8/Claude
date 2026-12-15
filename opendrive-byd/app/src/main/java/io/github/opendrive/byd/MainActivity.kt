@@ -473,6 +473,14 @@ class MainActivity : ComponentActivity(), Actions {
         applyCarBars()
         lastTouch = android.os.SystemClock.elapsedRealtime()
         pageCameBack()
+        // back from BYD's Test Tool: if the connection is now on, allow everything without another tap
+        if (fromTestTool) {
+            fromTestTool = false
+            lifecycleScope.launch {
+                if (withContext(Dispatchers.IO) { io.github.opendrive.byd.car.CarShell.isOpen() }) { vm.prefs.noCarConnection = false; linkCar() }
+                else { refreshSetup(); longToast("The car's connection is still off: turn on \"Wireless adb debug switch\" in Test Tool") }
+            }
+        }
         vm.onResume()
         HubService.setAppVisible(true)
         HubService.sync(this)
@@ -610,12 +618,12 @@ class MainActivity : ComponentActivity(), Actions {
                 when {
                     open -> linkCar()
                     what == "home" -> if (isDefaultHome()) toast("OpenDrive is already the Home") else if (!askHomeAgain()) askAndroidHome()
-                    else -> carConnGuide(what)
+                    else -> if (!openTestTool()) carConnGuide(what)
                 }
             }
             "googlemap" -> setupGoogleMap(ask = true)
             "settings" -> plainFix("settings")
-            "carconn" -> carConnGuide(null)
+            "carconn" -> if (!openTestTool()) carConnGuide(null)
             "widgets" -> if (widgetAsk()) longToast("When you add a widget, the screen asks once: tick Always and tap Create") else noWidgetAsk()
             "bars" -> { vm.prefs.hideCarBars = true; applyCarBars(); longToast("OpenDrive's home now hides the screen's bars. Swipe from the edge to see them") }
             // the car's data: BYD's own "Advanced permissions" switch, in the car's settings
@@ -804,6 +812,25 @@ class MainActivity : ComponentActivity(), Actions {
      * The car's connection is switched off: the steps to switch it on (the car's own engineering menu),
      * and Android's own page for [what] as a last try (many BYD screens block those pages).
      */
+    private var fromTestTool = false
+
+    /**
+     * BYD's own Test Tool (the screen with "Wireless adb debug switch"), opened directly the way Dudu's
+     * BYD edition opens it: no dialer code and no password where the car allows it. False when this
+     * car does not let other apps open it.
+     */
+    private fun openTestTool(): Boolean {
+        val i = Intent().setClassName("com.byd.byddevelopmenttools", "com.byd.byddevelopmenttools.LogControlAndTestToolsActivity")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        val ok = runCatching { startActivity(i) }.isSuccess
+        android.util.Log.i("OpenDriveCar", "test tool opened=$ok")
+        if (ok) {
+            fromTestTool = true
+            longToast("Turn on \"Wireless adb debug switch\" and \"Debug mode when USB is connected\", then come back to OpenDrive")
+        }
+        return ok
+    }
+
     private fun carConnGuide(what: String?) {
         val d = android.app.AlertDialog.Builder(this).setTitle("Turn on the car's connection")
                 .setMessage(
