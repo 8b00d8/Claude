@@ -120,14 +120,16 @@
             android:resizeableActivity="true"
             android:taskAffinity="io.github.opendrive.byd.splitprobe" />
 
-        <!-- OpenDrive is a Home app like any launcher: on in the installed app, so Android lists it when
-             it asks "which Home app" and the Home button opens it once it is chosen with Always -->
+        <!-- OpenDrive is a Home app like any launcher. Off in the install file: BYD's installer refuses
+             ("not applicable") an app whose file says it is a Home screen. OpenDrive switches it on
+             itself the moment it opens; Android then lists it when it asks "which Home app", and the
+             switch stays on through every later update -->
         <activity-alias
             android:name=".Home"
             android:targetActivity=".MainActivity"
             android:label="@string/app_name"
             android:exported="true"
-            android:enabled="true">
+            android:enabled="false">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />

@@ -921,7 +921,7 @@ class MainActivity : ComponentActivity(), Actions {
             ?.activityInfo?.packageName == packageName
     }.getOrDefault(false)
 
-    /** OpenDrive's Home entry (on in the installed app; switched on again here in case an older version left it off). */
+    /** OpenDrive's Home entry: off in the install file (the car's installer refuses Home apps), switched on here. */
     private fun enableHomeEntry() = runCatching {
         packageManager.setComponentEnabledSetting(
             android.content.ComponentName(this, "$packageName.Home"),
