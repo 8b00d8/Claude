@@ -76,6 +76,17 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash opendrive-byd/ci/emulator-test.sh opendrive-byd/OpenDriveBYD.apk
+      - name: Split screen on Android 9 (the car's Android)
+        if: always()
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 28
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash opendrive-byd/ci/split-test.sh opendrive-byd/OpenDriveBYD.apk
       - name: Keep screenshots (as a build artifact, not a release)
         if: always()
         uses: actions/upload-artifact@v4

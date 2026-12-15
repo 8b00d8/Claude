@@ -369,6 +369,12 @@ class MainActivity : ComponentActivity(), Actions {
             io.github.opendrive.byd.routine.Routines.fakeWeek(this, vm.apps.apps.value.take(2).map { it.key to it.label })
             page = Page.ROUTINES
         }
+        // the automatic test: split screen (the picker, the car test, two apps side by side)
+        if (i?.getBooleanExtra("split_picker", false) == true) { io.github.opendrive.byd.ui.SplitOpen.ask = ""; page = Page.APPS }
+        if (i?.getBooleanExtra("split_test", false) == true) io.github.opendrive.byd.split.Split.probe(this) { android.util.Log.i("OpenDriveSplit", "probe result: $it") }
+        i?.getStringExtra("split_open")?.split(',')?.takeIf { it.size == 2 }?.let {
+            android.util.Log.i("OpenDriveSplit", "open: " + io.github.opendrive.byd.split.Split.open(this, it[0], it[1]))
+        }
         if (i?.getBooleanExtra("routine_keep", false) == true) {
             io.github.opendrive.byd.routine.Routines.suggestions().forEach { io.github.opendrive.byd.routine.Routines.keep(it) }
             page = Page.ROUTINES

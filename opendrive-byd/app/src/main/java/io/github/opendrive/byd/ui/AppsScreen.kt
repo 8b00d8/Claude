@@ -36,6 +36,10 @@ fun AppsScreen(ui: Ui, a: Actions) {
         ui.apps.filter { query.isBlank() || it.label.contains(query.trim(), ignoreCase = true) }.sortedBy { it.label.lowercase() }
     }
     val recent = remember(ui.apps, ui.recentApps) { ui.recentApps.mapNotNull { k -> ui.apps.firstOrNull { it.key == k } }.take(6) }
+    // split screen: null closed, "" open, or an app's key to put on the left
+    var split by remember { mutableStateOf(SplitOpen.ask) }
+    LaunchedEffect(Unit) { SplitOpen.ask = null }
+    Box(Modifier.fillMaxSize()) {
     LazyVerticalGrid(
         GridCells.Adaptive(140.dp),
         Modifier.fillMaxSize(),
@@ -66,6 +70,7 @@ fun AppsScreen(ui: Ui, a: Actions) {
                 ) { a.go(Page.LAUNCHER) }
             }
         }
+        item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.padding(top = 16.dp)) { SplitEntry(ui) { split = "" } } }
         item(span = { GridItemSpan(maxLineSpan) }) { Caption("The car", Modifier.padding(top = 22.dp, bottom = 6.dp, start = 4.dp)) }
         items(
             listOf(
@@ -94,11 +99,11 @@ fun AppsScreen(ui: Ui, a: Actions) {
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            T("Tap to open  ·  hold for Add to home, Pin to dock and App info", 13.sp, Od.Faint, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
+            T("Tap to open  ·  hold for Add to home, Pin to dock, Split screen and App info", 13.sp, Od.Faint, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
         }
         if (query.isBlank() && recent.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) { Caption("Used lately", Modifier.padding(top = 10.dp, bottom = 2.dp, start = 4.dp)) }
-            items(recent, key = { "r:" + it.key }) { app -> AppTile(app, app.key in ui.pinned, a) }
+            items(recent, key = { "r:" + it.key }) { app -> AppTile(app, app.key in ui.pinned, a) { split = app.key } }
         }
         if (shown.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
             T("No app called \"$query\"", 16.sp, Od.Dim, modifier = Modifier.padding(16.dp))
@@ -111,10 +116,15 @@ fun AppsScreen(ui: Ui, a: Actions) {
                     Box(Modifier.weight(1f).height(1.dp).background(Od.Line))
                 }
             }
-            items(list, key = { it.key }) { app -> AppTile(app, app.key in ui.pinned, a) }
+            items(list, key = { it.key }) { app -> AppTile(app, app.key in ui.pinned, a) { split = app.key } }
         }
     }
+    split?.let { SplitPicker(ui, it.ifBlank { null }) { split = null } }
+    }
 }
+
+/** The automatic test opens the split screen picker straight away. */
+object SplitOpen { var ask: String? = null }
 
 /** Search the apps by name. */
 @Composable
@@ -142,7 +152,7 @@ private fun SearchBox(query: String, modifier: Modifier, onChange: (String) -> U
 /** One app: a big icon on a soft tile; hold for its menu. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AppTile(app: io.github.opendrive.byd.apps.AppEntry, pinned: Boolean, a: Actions) {
+private fun AppTile(app: io.github.opendrive.byd.apps.AppEntry, pinned: Boolean, a: Actions, onSplit: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(24.dp)
     Box {
@@ -162,6 +172,7 @@ private fun AppTile(app: io.github.opendrive.byd.apps.AppEntry, pinned: Boolean,
         androidx.compose.material3.DropdownMenu(menu, { menu = false }, Modifier.background(Od.CardHi)) {
             MenuRow(Icons.Outlined.AddToHomeScreen, "Add to home") { menu = false; a.addAppToHome(app) }
             MenuRow(Icons.Outlined.PushPin, if (pinned) "Remove from dock" else "Pin to dock") { menu = false; a.togglePin(app) }
+            MenuRow(Icons.Outlined.VerticalSplit, "Open in split screen") { menu = false; onSplit() }
             MenuRow(Icons.Outlined.Info, "App info") { menu = false; a.appInfo(app) }
         }
     }

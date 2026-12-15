@@ -102,6 +102,14 @@
             </intent-filter>
         </activity>
 
+        <!-- a tiny window that checks whether this car allows split screen, then closes -->
+        <activity
+            android:name=".split.SplitProbeActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:resizeableActivity="true"
+            android:taskAffinity="io.github.opendrive.byd.splitprobe" />
+
         <!-- OpenDrive is a Home app like any launcher: on in the installed app, so Android lists it when
              it asks "which Home app" and the Home button opens it once it is chosen with Always -->
         <activity-alias
