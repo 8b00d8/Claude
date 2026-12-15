@@ -24,16 +24,19 @@ g "widgets" 'bindAppWidgetIdIfAllowed|ACTION_APPWIDGET_BIND|AppWidgetHost' 30
 g "boot / keep alive" 'BOOT_COMPLETED|ACC_ON|acc_on|SCREEN_ON|startForeground' 40
 # the exact code behind Home and the permissions, file by file
 show() { f=$(find src -path "*$1" | head -1); [ -z "$f" ] && { echo "##### missing $1"; return; }; echo "##### FILE $f ($(wc -l <"$f") lines)"; sed -n "${2:-1},${3:-400}p" "$f"; }
-show com/dudu/autoui/ui/activity/launcher/LauncherActivity.java 1 520
-show com/dudu/autoui/common/f1/e0.java
-show com/dudu/autoui/ui/activity/nset/content/g/b4.java
-show com/dudu/autoui/ui/activity/nnset/content/home/f4.java 100 220
-show com/dudu/autoui/manage/shellManage/ShellAdilService.java 1 420
-show com/dudu/autoui/manage/shellManage/j.java
-show com/dudu/autoui/common/f1/q0.java
-show com/dudu/autoui/ui/activity/nnset/content/more/e4/g0.java 100 260
-show com/dudu/autoui/common/i.java
-show com/dudu/autoui/AppEx.java 440 560
-show com/dudu/autoui/w0/j1.java 180 620
-show com/dudu/autoui/receiver/AppInstallReceiver.java
-echo "##### shellManage dir"; ls -la $(find src -type d -path "*shellManage" | head -1)
+show com/dudu/autoui/manage/music/plugin/m0.java 1 400
+show com/dudu/autoui/manage/i/h/e/w0.java
+show com/dudu/autoui/manage/shellManage/bydSdk/DDBYDAutoDevice.java
+show com/dudu/autoui/ui/activity/nset/content/byd/s0.java 1 260
+show com/dudu/autoui/common/f1/r.java 1 300
+show com/dudu/autoui/manage/i/h/e/n0.java 730 790
+show com/dudu/autoui/manage/i/h/e/i0.java
+show com/dudu/autoui/manage/i/h/e/j0.java 60 140
+echo "##### overlay request (AndPermission)"; grep -rln "MANAGE_OVERLAY_PERMISSION\|canDrawOverlays" src/sources/com/yanzhenjie | head
+for f in $(grep -rl "MANAGE_OVERLAY_PERMISSION" src/sources/com/yanzhenjie | head -3); do echo "##### FILE $f"; grep -n "Intent\|startActivity\|setPackage\|setClassName\|setComponent" "$f" | head -30; done
+echo "##### who calls AndPermission overlay / notification pages in dudu"; grep -rn "a(9876)\|9876\|8897\|8898" src/sources/com/dudu | cut -c1-220 | head -20
+echo "##### BYD hardware classes used"; grep -rhoE "android\.hardware\.bydauto\.[A-Za-z.]+" src/sources | sort | uniq -c | sort -rn | head -60
+echo "##### BYD intents and packages"; grep -rhoE "\"(com\.byd|byd\.intent|android\.byd)[A-Za-z0-9_.]*\"" src/sources | sort | uniq -c | sort -rn | head -80
+echo "##### permission-related strings (zh and en)"
+timeout 600 jadx/bin/jadx -d res --no-src "$APK" >/dev/null 2>&1
+for f in res/resources/res/values/strings.xml res/resources/res/values-en/strings.xml res/resources/res/values-zh-rCN/strings.xml; do [ -f "$f" ] && { echo "== $f"; grep -E "辅助|悬浮|通知使用|使用权|默认桌面|权限|保活|ADB|adb|Accessib|overlay|Overlay|permission|Permission|default launcher|Default launcher|notification access|Notification access" "$f" | cut -c1-260 | head -120; }; done

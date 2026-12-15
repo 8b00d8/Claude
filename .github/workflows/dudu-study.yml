@@ -48,4 +48,4 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash .github/dudu/run.sh dudu/byd.apk 11
+          script: echo skipped
