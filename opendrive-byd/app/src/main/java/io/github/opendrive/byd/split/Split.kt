@@ -85,15 +85,39 @@ object Split {
         val l = intentFor(c, left) ?: return false
         val r = intentFor(c, right) ?: return false
         val first = options(PRIMARY) ?: return false
+        // the car's bars back once, before the split: changing them later would resize both halves
+        io.github.opendrive.byd.car.CarBars.set(c, false)
         if (runCatching { c.startActivity(l, first) }.onFailure { Log.i(TAG, "left: $it") }.isFailure) return false
         remember(c, left, right)
-        // the right half once the left one is in place
-        Handler(Looper.getMainLooper()).postDelayed({
-            r.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)
-            if (runCatching { c.startActivity(r, options(SECONDARY)) }.onFailure { Log.i(TAG, "right: $it") }.isFailure)
-                runCatching { c.startActivity(r) }
-        }, 900)
+        // the right half the moment the left one is in place: OpenDrive's home moving into the other half
+        // says so ([docked]); a fixed wait only as a fallback, so nothing sits there waiting
+        startedAt = android.os.SystemClock.uptimeMillis()
+        pendingRight = r.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)
+        pendingFrom = c.applicationContext
+        main.postDelayed(fallback, 900)
         return true
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+    private var pendingRight: Intent? = null
+    private var pendingFrom: Context? = null
+    private var startedAt = 0L
+    private val fallback = Runnable { openRight("fallback") }
+
+    /** True from the tap until both halves are open: OpenDrive keeps still meanwhile (no bar changes). */
+    val opening: Boolean get() = pendingRight != null
+
+    /** OpenDrive's home is now beside the left app: the left half is in place. */
+    fun docked() { if (pendingRight != null) { main.removeCallbacks(fallback); main.post { openRight("docked") } } }
+
+    private fun openRight(why: String) {
+        val r = pendingRight ?: return
+        val c = pendingFrom ?: return
+        pendingRight = null; pendingFrom = null
+        main.removeCallbacks(fallback)
+        Log.i(TAG, "right half after ${android.os.SystemClock.uptimeMillis() - startedAt} ms ($why)")
+        if (runCatching { c.startActivity(r, options(SECONDARY)) }.onFailure { Log.i(TAG, "right: $it") }.isFailure)
+            runCatching { c.startActivity(r) }
     }
 
     /**

@@ -441,8 +441,16 @@ class MainActivity : ComponentActivity(), Actions {
      * The car's own bars (its clock along the top, its buttons along the bottom) are hidden while
      * OpenDrive is on screen; they come back as soon as another app opens. Swipe from an edge to see them briefly.
      */
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: android.content.res.Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        // split screen: the left app is in place, the right one opens at once
+        if (isInMultiWindowMode) io.github.opendrive.byd.split.Split.docked()
+    }
+
     private fun applyCarBars() {
-        // the car's own bars follow the system setting; the window request below covers plain Android
+        // the car's own bars follow the system setting; the window request below covers plain Android.
+        // In split screen they stay as they are: hiding and showing them makes both halves resize (the lag)
+        if (isInMultiWindowMode || io.github.opendrive.byd.split.Split.opening) return
         io.github.opendrive.byd.car.CarBars.set(this, vm.prefs.hideCarBars && resumed)
         // DiLink keeps windows out of the strips where its bars were, even with the bars hidden:
         // with the bars hidden, OpenDrive's window takes the whole screen, those strips included
@@ -510,6 +518,8 @@ class MainActivity : ComponentActivity(), Actions {
 
     /** What onResume used to do before the first frame: now right after it, and the slow parts off the screen's thread. */
     private fun afterShown() {
+        // only passing through while split screen opens: no checks now, the apps get the car to themselves
+        if (io.github.opendrive.byd.split.Split.opening) return
         val t0 = android.os.SystemClock.uptimeMillis()
         vm.onResume()
         HubService.sync(this)
@@ -529,7 +539,7 @@ class MainActivity : ComponentActivity(), Actions {
     override fun onPause() {
         // another app is coming up: the car's bars come back for it
         resumed = false
-        io.github.opendrive.byd.car.CarBars.set(this, false)
+        if (!isInMultiWindowMode && !io.github.opendrive.byd.split.Split.opening) io.github.opendrive.byd.car.CarBars.set(this, false)
         vm.onPause()
         HubService.setAppVisible(false)
         super.onPause()
