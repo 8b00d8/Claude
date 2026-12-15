@@ -111,8 +111,7 @@ class MainActivity : ComponentActivity(), Actions {
         handle(intent)
         // like any launcher: when OpenDrive is opened by hand and is not the Home yet, Android's own
         // "which Home app" question comes up once, where OpenDrive is chosen with Always
-        if (savedInstanceState == null && intent?.getStringExtra(EXTRA_PAGE) == null && !intent.hasCategory(Intent.CATEGORY_HOME) && !isDefaultHome())
-            window.decorView.postDelayed({ if (!isDefaultHome()) askHomeAgain() }, 1500)
+        // (asked when OpenDrive comes on screen, however it was opened: see onResume)
         // just updated through the car: say so
         if (vm.prefs.updating) { vm.prefs.updating = false; toast("OpenDrive updated to version ${Updater.installedVersion(this)}") }
         // like a first start whenever something is still missing: every permission on one screen
@@ -465,6 +464,11 @@ class MainActivity : ComponentActivity(), Actions {
         super.onResume()
         widgetsOk = widgetsAllowed()
         resumed = true
+        // not the Home yet: Android's "which Home app" question, once each time OpenDrive starts
+        // (also right after an update, when OpenDrive opens itself on its settings page)
+        if (!homeAsked && !isDefaultHome()) window.decorView.postDelayed({
+            if (resumed && !homeAsked && !isDefaultHome()) { homeAsked = true; askHomeAgain() }
+        }, 1200)
         HubService.setAppVisible(true)
         applyCarBars()
         lastTouch = android.os.SystemClock.elapsedRealtime()
@@ -914,6 +918,9 @@ class MainActivity : ComponentActivity(), Actions {
         ))
         if (opened == null) longToast("Press the Home button, choose OpenDrive and tap Always")
     }
+
+    /** Android's Home question was shown since OpenDrive started (not asked again until the next start). */
+    private var homeAsked = false
 
     /** True when the Home button opens OpenDrive. */
     private fun isDefaultHome(): Boolean = runCatching {
