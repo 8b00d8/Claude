@@ -761,20 +761,6 @@ class MainActivity : ComponentActivity(), Actions {
         !fake
     }.getOrDefault(false)
 
-    /**
-     * Home button. Android lets only an app with a home-screen entry be the home app, and the car's
-     * installer refuses OpenDrive with one; the small OpenDrive Home add-on carries it instead.
-     * Not installed: open its download. Installed: ask Android which home to use (it shows the
-     * choice when a new home app has been installed), or open the default-apps page.
-     */
-    private fun chooseHome() {
-        if (!setup.homeAddon) {
-            if (Updater.openDownload(this, Updater.HOME_APK_URL)) toast("When OpenDriveHome.apk has downloaded, tap it to install, then come back")
-            else toast("Open Chrome, go to ${Updater.PAGE} and tap OpenDriveHome.apk")
-            return
-        }
-        linkCar()
-    }
 
     /**
      * Sets OpenDrive Home as the car's home app through the car's own system connection (see
@@ -814,11 +800,7 @@ class MainActivity : ComponentActivity(), Actions {
     /** What the car allowed, in plain words, so nothing is left to guess. */
     private fun report(r: io.github.opendrive.byd.car.CarShell.Outcome) {
         val ok = "✓"; val no = "✗"
-        val home = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
-        val homeName = home?.activityInfo?.let { runCatching { it.loadLabel(packageManager).toString() }.getOrNull() ?: it.packageName }
-        val isHome = home?.activityInfo?.packageName == packageName
         val bars = io.github.opendrive.byd.car.CarBars.canControl(this)
-        val widgets = widgetsAllowed()
         val conn = when (r) {
             is io.github.opendrive.byd.car.CarShell.Outcome.Done -> "$ok The car allowed OpenDrive's connection"
             io.github.opendrive.byd.car.CarShell.Outcome.NotAllowed -> "$no The car did not allow it. Tap Choose again; when the car asks \"Allow USB debugging?\", tick Always allow and tap Allow"
@@ -827,14 +809,9 @@ class MainActivity : ComponentActivity(), Actions {
         }
         val text = buildString {
             appendLine(conn); appendLine()
-            appendLine(if (isHome) "$ok Home button opens OpenDrive" else "$no Home button still opens ${homeName ?: "the car's own home"}")
             appendLine(if (bars) "$ok The car's top bar and bottom buttons hide on OpenDrive's home"
                 else if (vm.prefs.hideCarBars) "• OpenDrive asks Android to hide its bar on the home; swipe from the bottom edge to see it"
                 else "• Android's bar stays on OpenDrive's home")
-            appendLine(if (widgets) "$ok Widgets from any app can be added"
-                else if (widgetAsk()) "• Widgets: the screen asks once when you add one; tap Always and Create"
-                else "$no Widgets from other apps need the car's connection (this car has no question for them)")
-            appendLine(if (isHome) "$ok OpenDrive opens when the car starts (it is the Home)" else "$no Opening when the car starts comes with OpenDrive as the Home")
             carInfo?.let { appendLine(); append("Car: ${it.model}  ·  ${it.software}  ·  Android ${it.android}") }
             // how much of the screen OpenDrive's window really gets
             val real = android.graphics.Point().also { @Suppress("DEPRECATION") windowManager.defaultDisplay.getRealSize(it) }
@@ -1103,8 +1080,6 @@ class MainActivity : ComponentActivity(), Actions {
     /** Widgets allowed, checked when OpenDrive comes up and after the car's connection (not every second). */
     private var widgetsOk = false
 
-    // without the car's connection only the Home can be set by hand; the rest is optional there
-    private fun allAllowed() = setup.let { if (it.plain) it.isHome else it.linked && it.isHome && it.barsHidden && it.startAllowed && it.notifications && it.overlay && it.widgets }
 
     /** True when Android's "allow this widget" question really exists on this car. */
     private fun widgetAsk(): Boolean = realPage(Intent(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_BIND))
@@ -1129,42 +1104,6 @@ class MainActivity : ComponentActivity(), Actions {
     }.getOrDefault(false)
 
     private fun longToast(s: String) = android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_LONG).show()
-
-    /** Song names and messages: the notification access page, found several ways. */
-    private fun openNotificationAccess() {
-        val opened = openFirst(listOf(
-            Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
-            Intent().setClassName("com.android.settings", "com.android.settings.Settings\$NotificationAccessSettingsActivity"),
-            Intent(Settings.ACTION_SETTINGS),
-        ))
-        toast(
-            if (opened == null) "This car hides notification access. Music buttons still work"
-            else "Turn on OpenDrive, then come back. If the car hides it, music buttons still work"
-        )
-    }
-
-    /**
-     * "Use OpenDrive as home" needs the accessibility switch. Some cars hide the accessibility page or
-     * ignore the plain request, so try the direct page for our switch, then the list, then the
-     * Settings app's own activity, then Settings itself, and say where to tap.
-     */
-    private fun openAccessibility() {
-        val service = android.content.ComponentName(this, HomeGuardService::class.java)
-        val tries = listOf(
-            Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
-                .putExtra(Intent.EXTRA_COMPONENT_NAME, service.flattenToString()),
-            Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
-            Intent().setClassName("com.android.settings", "com.android.settings.Settings\$AccessibilitySettingsActivity"),
-            Intent(Settings.ACTION_SETTINGS),
-        )
-        val opened = openFirst(tries)
-        when (opened) {
-            null -> toast("This car does not open the accessibility page. OpenDrive still opens when the car starts.")
-            tries[0] -> toast("Turn on \"OpenDrive home\", then come back")
-            tries[3] -> toast("Open Accessibility, tap \"OpenDrive home\" and turn it on")
-            else -> toast("Tap \"OpenDrive home\" and turn it on, then come back")
-        }
-    }
 
     override fun climate(op: String) {
         val v = vm.vehicle

@@ -367,17 +367,13 @@ private fun PermissionsPage(ui: Ui, a: Actions) {
         }
     }
     Section("Home") {
-        Row_(Icons.Outlined.Home, "Home button opens OpenDrive",
-            if (s.isHome) "OpenDrive is the car's Home" else "Tap Allow. When the car asks \"Allow USB debugging?\", tick Always allow and tap Allow",
-            ok = s.isHome) {
-            if (s.isHome) Ok() else Pill("Allow") { a.fix("home") }
-        }
-        Line()
+        // OpenDrive is the car's Home: it opens when the car starts by itself, nothing to allow
         Row_(Icons.Outlined.PowerSettingsNew, "Open when the car starts",
-            if (s.startAllowed) "OpenDrive replaces the car's own home when the car starts"
-            else "Needs one permission: tap Allow", ok = if (s.autostart && !s.startAllowed) false else null) {
+            if (s.isHome) "OpenDrive is the car's Home, so it opens by itself when the car starts"
+            else if (s.startAllowed) "OpenDrive replaces the car's own home when the car starts"
+            else "Needs one permission: tap Allow", ok = if (s.autostart && !s.startAllowed && !s.isHome) false else null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (s.autostart && !s.startAllowed) { Pill("Allow") { a.fix("start") }; Spacer(Modifier.width(10.dp)) }
+                if (s.autostart && !s.startAllowed && !s.isHome) { Pill("Allow") { a.fix("start") }; Spacer(Modifier.width(10.dp)) }
                 Toggle(s.autostart) { a.toggle("autostart") }
             }
         }
