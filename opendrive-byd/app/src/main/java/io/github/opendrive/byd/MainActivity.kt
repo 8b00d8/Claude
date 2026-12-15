@@ -277,9 +277,16 @@ class MainActivity : ComponentActivity(), Actions {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        // the Home button while OpenDrive is open: back to the first home page
-        if (intent.hasCategory(Intent.CATEGORY_HOME) && intent.getStringExtra(EXTRA_PAGE) == null) {
-            page = Page.HOME; editing = false; showSetup = false
+        // the Home button, the way Android's own launcher does it: coming from another app (Google Maps...)
+        // OpenDrive shows again just as it was left; pressed again while OpenDrive is already in front,
+        // it goes back to the first home page
+        if ((intent.hasCategory(Intent.CATEGORY_HOME) || intent.hasCategory(HOME_ONLY)) && intent.getStringExtra(EXTRA_PAGE) == null) {
+            val alreadyHere = hasWindowFocus() && (intent.flags and Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT) == 0
+            android.util.Log.i("OpenDriveHome", "Home button: ${if (alreadyHere) "already on OpenDrive -> first page" else "back to where it was"}")
+            if (alreadyHere) {
+                page = Page.HOME; editing = false; showSetup = false; saver = false
+                jumpPage = 0; jumpNonce++
+            }
         }
         handle(intent)
     }
@@ -571,11 +578,8 @@ class MainActivity : ComponentActivity(), Actions {
     override fun go(page: Page) { this.page = page }
 
     override fun byd(t: BydTarget) {
-        if (!Byd.open(this, t)) {
-            toast("${t.title} was not found on this car. Choose its app in Launcher settings.")
-            page = Page.LAUNCHER
-            picking = Picking.Target(t)
-        }
+        // the car's own window, found even when it is hidden inside BYD's software; never a "not found" message
+        if (!Byd.open(this, t)) android.util.Log.w("OpenDriveByd", "${t.name}: nothing on this car opened")
     }
 
     override fun launch(app: AppEntry) {
