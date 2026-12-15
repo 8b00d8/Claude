@@ -472,13 +472,7 @@ class MainActivity : ComponentActivity(), Actions {
 
     override fun onResume() {
         super.onResume()
-        widgetsOk = widgetsAllowed()
         resumed = true
-        // not the Home yet: Android's "which Home app" question, once each time OpenDrive starts
-        // (also right after an update, when OpenDrive opens itself on its settings page)
-        if (!homeAsked && !isDefaultHome()) window.decorView.postDelayed({
-            if (resumed && !homeAsked && !isDefaultHome()) { homeAsked = true; askHomeAgain() }
-        }, 1200)
         HubService.setAppVisible(true)
         applyCarBars()
         lastTouch = android.os.SystemClock.elapsedRealtime()
@@ -496,11 +490,40 @@ class MainActivity : ComponentActivity(), Actions {
                 else { refreshSetup(); carConnGuide(null) }
             }
         }
+        // the home is drawn first, at once; everything else waits until it is on screen (the Home button
+        // from another app must show OpenDrive instantly, not a dark screen while the car is asked things)
+        android.view.Choreographer.getInstance().postFrameCallback {
+            val shown = android.os.SystemClock.uptimeMillis()
+            if (restartAt > 0) android.util.Log.i("OpenDriveSpeed", "home on screen ${shown - restartAt} ms after the Home button")
+            restartAt = 0
+            window.decorView.post { if (resumed) afterShown() }
+        }
+    }
+
+    /** When OpenDrive came back from another app (the Home button), to measure how fast it shows. */
+    private var restartAt = 0L
+
+    override fun onRestart() {
+        restartAt = android.os.SystemClock.uptimeMillis()
+        super.onRestart()
+    }
+
+    /** What onResume used to do before the first frame: now right after it, and the slow parts off the screen's thread. */
+    private fun afterShown() {
+        val t0 = android.os.SystemClock.uptimeMillis()
         vm.onResume()
-        HubService.setAppVisible(true)
         HubService.sync(this)
-        refreshSetup()
         refreshTargets()
+        lifecycleScope.launch {
+            widgetsOk = withContext(Dispatchers.IO) { widgetsAllowed() }
+            setup = withContext(Dispatchers.IO) { computeSetup() }
+            // not the Home yet: Android's "which Home app" question, once each time OpenDrive starts
+            // (also right after an update, when OpenDrive opens itself on its settings page)
+            if (!homeAsked && !withContext(Dispatchers.IO) { isDefaultHome() }) window.decorView.postDelayed({
+                if (resumed && !homeAsked && !isDefaultHome()) { homeAsked = true; askHomeAgain() }
+            }, 1000)
+        }
+        android.util.Log.i("OpenDriveSpeed", "after-show work on the screen's thread: ${android.os.SystemClock.uptimeMillis() - t0} ms")
     }
 
     override fun onPause() {
@@ -1638,7 +1661,12 @@ class MainActivity : ComponentActivity(), Actions {
 
     override fun onStop() {
         super.onStop()
+        // widgets keep listening while another app is open, so they are ready the moment Home is pressed
+    }
+
+    override fun onDestroy() {
         runCatching { io.github.opendrive.byd.ui.Widgets.host(this).stopListening() }
+        super.onDestroy()
     }
 
     override fun finishSetup() {

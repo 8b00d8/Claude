@@ -81,3 +81,11 @@ adb shell am start -n $PKG/.MainActivity --es split_open "$L,$R" >/dev/null; sho
 adb shell dumpsys activity activities | grep -iE "mode=split|windowingMode|stack #" | head -20
 adb logcat -d -s OpenDriveSplit | tail -20
 adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" -A5 | head -30
+echo "=== Home button speed (from another app back to OpenDrive)"
+adb shell pm enable $PKG/.Home >/dev/null 2>&1
+adb shell cmd package set-home-activity $PKG/.Home; adb shell input keyevent KEYCODE_HOME; sleep 4
+adb shell am start -n com.android.settings/.Settings >/dev/null; sleep 4
+adb logcat -c
+adb shell input keyevent KEYCODE_HOME; sleep 0.3; adb exec-out screencap -p > "$OUT/76-home-fast.png"; show 76-home-fast
+sleep 3; adb logcat -d -s OpenDriveSpeed OpenDriveHome | tail -8
+adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -d -s OpenDriveHome | tail -3
