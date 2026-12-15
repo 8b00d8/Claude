@@ -1167,43 +1167,36 @@ class MainActivity : ComponentActivity(), Actions {
             else { toast("The car blocks that page: using Chrome"); chromeUpdate(url) }
             return
         }
-        val done = "$packageName.UPDATE_DONE"
-        val receiver = object : android.content.BroadcastReceiver() {
-            override fun onReceive(c: android.content.Context, i: Intent) {
-                when (val st = i.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999)) {
-                    android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                        @Suppress("DEPRECATION") val ask = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
-                        if (ask != null) runCatching { startActivity(ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { chromeUpdate(url) }
-                    }
-                    android.content.pm.PackageInstaller.STATUS_SUCCESS -> {}
-                    else -> {
-                        vm.prefs.updating = false
-                        val why = i.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE)
-                        android.util.Log.i("OpenDriveCar", "android install: $st $why")
-                        if (st != android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED) { longToast("Android did not install it${why?.let { ": $it" } ?: ""}. Using Chrome instead"); chromeUpdate(url) }
-                        runCatching { unregisterReceiver(this) }
-                    }
-                }
-            }
+        // Android's installer screen, given the file the way Chrome or a file manager gives it. The car's
+        // own installer refuses updates sent from inside an app ("not applicable"), but accepts this path.
+        val uri = runCatching { androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", apk) }
+            .onFailure { android.util.Log.w("OpenDriveCar", "update file", it) }.getOrNull()
+        if (uri == null) { chromeUpdate(url); return }
+        @Suppress("DEPRECATION")
+        val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .putExtra(Intent.EXTRA_RETURN_RESULT, true)
+        installUrl = url
+        vm.prefs.updating = true
+        if (runCatching { installResult.launch(i) }.onFailure { android.util.Log.w("OpenDriveCar", "installer", it) }.isFailure) {
+            vm.prefs.updating = false; chromeUpdate(url); return
         }
-        registerReceiver(receiver, android.content.IntentFilter(done))
-        lifecycleScope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    val pi = packageManager.packageInstaller
-                    val params = android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-                    params.setAppPackageName(packageName)
-                    val id = pi.createSession(params)
-                    pi.openSession(id).use { s ->
-                        s.openWrite("OpenDrive.apk", 0, apk.length()).use { out -> apk.inputStream().use { it.copyTo(out) }; s.fsync(out) }
-                        val flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT or (if (android.os.Build.VERSION.SDK_INT >= 31) android.app.PendingIntent.FLAG_MUTABLE else 0)
-                        val back = android.app.PendingIntent.getBroadcast(this@MainActivity, 7202, Intent(done).setPackage(packageName), flags)
-                        vm.prefs.updating = true
-                        s.commit(back.intentSender)
-                    }
-                }.onFailure { android.util.Log.w("OpenDriveCar", "android install failed", it) }.isSuccess
-            }
-            if (ok) toast("Android shows Install: tap Install. OpenDrive opens again after") else { vm.prefs.updating = false; chromeUpdate(url) }
+        toast("Android shows Install: tap Install. OpenDrive opens again after")
+    }
+
+    private var installUrl: String? = null
+
+    /** The installer's answer: installed (OpenDrive restarts), cancelled, or failed (then Chrome). */
+    private val installResult = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
+        @Suppress("DEPRECATION")
+        val code = r.data?.getIntExtra("android.intent.extra.INSTALL_RESULT", 0) ?: 0
+        android.util.Log.i("OpenDriveCar", "installer result ${r.resultCode} code $code")
+        if (r.resultCode == RESULT_OK) return@registerForActivityResult
+        vm.prefs.updating = false
+        // cancelled by the driver: nothing more; failed: the Chrome way still works
+        if (r.resultCode == RESULT_FIRST_USER) {
+            longToast("Android did not install it (code $code). Downloading it in Chrome instead")
+            installUrl?.let { chromeUpdate(it) }
         }
     }
 
