@@ -1,0 +1,62 @@
+name: Dudu study
+
+# Downloads the official Dudu launcher (BYD edition) from its maker's site, takes it apart to see how
+# it asks for Home and for each permission, and runs it on an Android 9 car-size screen, recording
+# every page it opens. Nothing from Dudu is kept or published: results are only in this job's log.
+on:
+  push:
+    paths:
+      - ".github/dudu/**"
+      - ".github/workflows/dudu-study.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools build-tools;34.0.0"
+      - name: Download Dudu
+        run: |
+          mkdir -p dudu
+          curl -fsSL --retry 3 -o dudu/byd.apk "https://file-qiniu2.dudu-lucky.com/filemanage/202610130725523e2ab74d4664412582bd751d555bdc6b.apk"
+          ls -la dudu; sha256sum dudu/*.apk
+      - name: Take it apart
+        continue-on-error: true
+        run: bash .github/dudu/static.sh dudu/byd.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Run it on Android 9
+        id: a9
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 28
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash .github/dudu/run.sh dudu/byd.apk 9
+      - name: Run it on Android 11 (if Android 9 cannot run its ARM code)
+        if: always()
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash .github/dudu/run.sh dudu/byd.apk 11
