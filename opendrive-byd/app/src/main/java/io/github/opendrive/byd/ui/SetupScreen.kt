@@ -63,8 +63,6 @@ fun SetupScreen(ui: Ui, a: Actions) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Step(Icons.Outlined.Link, "Car connection", if (s.plain) "Off on this car: tap Turn on for the steps, then Allow everything" else "The car's own connection that gives OpenDrive the rest", s.linked, if (s.plain) "Turn on" else "Allow") { a.fix(if (s.plain) "carconn" else "link") }
                     Gap()
-                    Step(Icons.Outlined.Home, "Home button opens OpenDrive", if (s.plain) "Choose OpenDrive, then tap Always" else "OpenDrive is the car's Home", s.isHome, "Allow") { a.fix("home") }
-                    Gap()
                     Step(Icons.Outlined.Fullscreen, "Hide the car's bars",
                         if (s.plain) "Android's bar hides on OpenDrive's home: swipe from the bottom edge to see it" else "Its clock and buttons hide on OpenDrive's home",
                         s.barsHidden || (s.plain && s.hideCarBars), "Allow") { a.fix(if (s.plain) "bars" else "link") }
@@ -73,20 +71,9 @@ fun SetupScreen(ui: Ui, a: Actions) {
                         Step(Icons.Outlined.PowerSettingsNew, "Open when the car starts", "Takes the place of the car's own home", s.startAllowed || s.isHome, "Allow") { a.fix("start") }
                         Gap()
                     }
-                    if (s.plain && !s.widgetAsk && !s.widgets)
-                        Step(Icons.Outlined.Widgets, "Widgets from other apps", "This car has no question for them: only the car connection allows them", false, "Turn on") { a.fix("carconn") }
-                    else
-                        Step(Icons.Outlined.Widgets, "Widgets", if (s.plain) "The screen asks once when you add one: tick Always, tap Create" else "Any app's widget on your home", s.widgets || s.plain, "Allow") { a.fix(if (s.plain) "widgets" else "link") }
+                    Step(Icons.Outlined.MusicNote, "Song names and messages", "Notification access", s.notifications, "Allow") { a.fix("notifications") }
                     Gap()
-                    if (s.plain && !s.notifPage && !s.notifications)
-                        Step(Icons.Outlined.MusicNote, "Song names and messages", "This car has no page for it: the music buttons still work. The car connection allows it", false, "Turn on") { a.fix("carconn") }
-                    else
-                        Step(Icons.Outlined.MusicNote, "Song names and messages", "Notification access", s.notifications, "Allow") { a.fix("notifications") }
-                    Gap()
-                    if (s.plain && !s.overlayPage && !s.overlay)
-                        Step(Icons.Outlined.RadioButtonChecked, "Pop-ups over other apps", "Achievement cards and the floating Home button. This car has no page for it", false, "Turn on") { a.fix("carconn") }
-                    else
-                        Step(Icons.Outlined.RadioButtonChecked, "Pop-ups over other apps", "Achievement cards over other apps, and the floating Home button", s.overlay, "Allow") { a.fix("overlay") }
+                    Step(Icons.Outlined.RadioButtonChecked, "Pop-ups over other apps", "Achievement cards over other apps, and the floating Home button", s.overlay, "Allow") { a.fix("overlay") }
                     Gap()
                     Step(Icons.Outlined.DirectionsCar, "Car data",
                         if (s.carLive) "Speed, battery, doors and climate, live from the car"

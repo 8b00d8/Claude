@@ -117,7 +117,8 @@ class MainActivity : ComponentActivity(), Actions {
         // like a first start whenever something is still missing: every permission on one screen
         widgetsOk = widgetsAllowed()
         refreshSetup()
-        showSetup = !vm.prefs.setupDone || !allAllowed()
+        // the permissions screen opens only from Settings → Permissions, never by itself at the start
+        showSetup = false
         lifecycleScope.launch { carInfo = withContext(Dispatchers.IO) { io.github.opendrive.byd.car.CarInfo.read() } }
         lifecycleScope.launch {
             withContext(Dispatchers.IO) {
@@ -514,7 +515,7 @@ class MainActivity : ComponentActivity(), Actions {
             notifPage = realPage(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)),
             overlayPage = realPage(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName"))),
             widgetAsk = widgetAsk(),
-            isHome = home?.activityInfo?.packageName == packageName,
+            isHome = isDefaultHome(),
             linked = p.carLinked,
             widgets = widgetsOk,
             carLive = vm.vehicle.state.value.source == io.github.opendrive.byd.vehicle.VehicleState.Source.BYD,
@@ -618,7 +619,8 @@ class MainActivity : ComponentActivity(), Actions {
             // like Dudu: the permissions come only through the car's connection. Checked at once (no waiting):
             // switched on -> OpenDrive allows everything itself; off -> the steps to switch it on, never a
             // page the car blocks. The Home question needs no connection at all.
-            "overlay", "notifications", "accessibility", "home", "start", "all", "link" -> lifecycleScope.launch {
+            "notifications", "overlay", "start" -> if (vm.prefs.carLinked) linkCar() else plainFix(what)
+            "accessibility", "home", "all", "link" -> lifecycleScope.launch {
                 val open = vm.prefs.carLinked || withContext(Dispatchers.IO) { io.github.opendrive.byd.car.CarShell.isOpen() }
                 vm.prefs.noCarConnection = !open
                 refreshSetup()
@@ -845,6 +847,7 @@ class MainActivity : ComponentActivity(), Actions {
     private fun carConnGuide(what: String?) {
         val d = android.app.AlertDialog.Builder(this).setTitle("Turn on the car's connection")
                 .setMessage(
+                    connStatus() + "\n\n" +
                     "If the switch in Test Tool would not stay on, the car's software is locked: it unlocks with the code from Way 1.\n\n" +
                         "Way 1 (the password screen you saw):\n" +
                         "1. Pair your phone with the car by Bluetooth. In the car's Phone app, dial *#91532547#*\n" +
@@ -858,6 +861,19 @@ class MainActivity : ComponentActivity(), Actions {
             .setPositiveButton("Open car settings") { _, _ -> byd(BydTarget.SETTINGS) }
         if (what != null && what != "all" && what != "link") d.setNeutralButton("Try Android's page") { _, _ -> plainFix(what) }
         d.setNegativeButton("Close", null).show()
+    }
+
+    /** What this car shows about its debugging connection right now, so a photo of it shows why it is off. */
+    private fun connStatus(): String {
+        fun prop(k: String) = runCatching {
+            Class.forName("android.os.SystemProperties").getMethod("get", String::class.java).invoke(null, k) as String
+        }.getOrNull().orEmpty().ifEmpty { "-" }
+        val usb = runCatching { Settings.Global.getInt(contentResolver, Settings.Global.ADB_ENABLED, 0) }.getOrDefault(-1)
+        val port = io.github.opendrive.byd.car.CarShell.port
+        val open = io.github.opendrive.byd.car.CarShell.isOpenNow
+        return "Now on this car: debugging ${if (usb == 1) "on" else "off"} · wireless port ${prop("service.adb.tcp.port")}/${prop("persist.adb.tcp.port")} · " +
+            "connection on $port ${if (open) "open" else "closed"}" +
+            (if (usb == 1 && !open) "\nDebugging is on but the wireless part is off: in Test Tool it is \"Wireless adb debug switch\". After switching it, restart the car once." else "")
     }
 
     /** Screens without the car's connection: each permission on Android's own page. */
@@ -1034,7 +1050,8 @@ class MainActivity : ComponentActivity(), Actions {
     private fun isDefaultHome(): Boolean = runCatching {
         fun opens(cat: String) = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(cat), PackageManager.MATCH_DEFAULT_ONLY)
             ?.activityInfo?.packageName == packageName
-        opens(Intent.CATEGORY_HOME) && (!bydHome() || opens(HOME_ONLY))
+        // on BYD the Home button follows BYD's own category: that answering OpenDrive is enough
+        if (bydHome()) opens(HOME_ONLY) else opens(Intent.CATEGORY_HOME)
     }.getOrDefault(false)
 
     /** BYD's private Home category: on DiLink the Home button opens what answers it. */

@@ -37,6 +37,9 @@ object CarShell {
     private const val HOST = "127.0.0.1"
 
     /** The port the car's debugging connection listens on: the car says it, 5555 when it does not (as Dudu reads it). */
+    val port: Int get() = PORT
+    /** The last answer of [isOpen] (read on the main thread without connecting again). */
+    @Volatile var isOpenNow = false
     private val PORT: Int get() = listOf("service.adb.tcp.port", "persist.adb.tcp.port").firstNotNullOfOrNull { key ->
         runCatching {
             Class.forName("android.os.SystemProperties").getMethod("get", String::class.java).invoke(null, key) as String
@@ -44,7 +47,7 @@ object CarShell {
     } ?: 5555
 
     /** Whether the car's connection is switched on at all: answers at once (nothing listening is refused straight away). */
-    fun isOpen(): Boolean = runCatching { Socket().use { it.connect(InetSocketAddress(HOST, PORT), 800); true } }.getOrDefault(false)
+    fun isOpen(): Boolean = runCatching { Socket().use { it.connect(InetSocketAddress(HOST, PORT), 800); true } }.getOrDefault(false).also { isOpenNow = it }
 
     /** A root shell exists on this screen: looked for as a file first, so cars without one never wait. */
     private fun hasSu(): Boolean = listOf("/system/xbin/su", "/system/bin/su", "/sbin/su", "/su/bin/su", "/system/sbin/su", "/vendor/bin/su", "/debug_ramdisk/su")
