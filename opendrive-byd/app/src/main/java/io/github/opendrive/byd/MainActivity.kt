@@ -845,14 +845,13 @@ class MainActivity : ComponentActivity(), Actions {
         val now = packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo
         val chosen = now != null && now.packageName != "android" && !now.name.contains("Resolver", ignoreCase = true)
         android.util.Log.i("OpenDriveHome", "home now: ${now?.packageName}/${now?.name}, chosen=$chosen")
-        if (chosen && now!!.packageName != packageName) {
-            // another app was chosen with Always: a home entry that appears for a moment makes Android
-            // forget that choice when the Home question is opened (the entry is gone before the list shows)
-            val extra = android.content.ComponentName(this, "$packageName.AskHome")
-            packageManager.setComponentEnabledSetting(extra, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
-            startActivity(home)
-            packageManager.setComponentEnabledSetting(extra, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
-        } else startActivity(home)
+        // the open-source launchers' way (Olauncher's resetDefaultLauncher): a second Home entry switched
+        // on for a moment makes Android drop any Home chosen with Always, so its own "which Home app"
+        // question opens; the entry is switched off again before the list is shown
+        val extra = android.content.ComponentName(this, "$packageName.AskHome")
+        packageManager.setComponentEnabledSetting(extra, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
+        startActivity(home)
+        packageManager.setComponentEnabledSetting(extra, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
         longToast("Choose OpenDrive, then tap Always")
     }.onFailure { android.util.Log.w("OpenDriveHome", "ask again failed", it) }.isSuccess
 

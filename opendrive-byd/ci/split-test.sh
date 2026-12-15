@@ -11,8 +11,33 @@ adb shell wm size 1920x1080
 adb shell wm density 240
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1
+# like the car: its own home was chosen with Always before OpenDrive is installed
+L3=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1 | tr -d '\r')
+echo "home before: $L3"; adb shell cmd package set-home-activity "$L3"
 adb install -r -g "$APK"
 adb logcat -c
+# installing does not ask (the file is not a Home app); opening OpenDrive asks Android's Home question
+adb shell input keyevent KEYCODE_HOME; sleep 2
+adb shell am start -n $PKG/.MainActivity >/dev/null
+sleep 5; adb exec-out screencap -p > "$OUT/69-home-question.png"
+echo "IMG 69-home-question"; base64 -w 0 "$OUT/69-home-question.png"; echo; echo "END 69-home-question"
+adb logcat -d -s OpenDriveHome | tail -5
+adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -2
+# choose OpenDrive with Always, as the driver does, then press Home
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
+for w in OpenDrive ALWAYS Always; do
+  B=$(python3 - "$w" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+h=[n for n in ET.parse("ui.xml").iter("node") if n.get("text")==sys.argv[1]]
+if h:
+    x1,y1,x2,y2=map(int,re.findall(r"\d+",h[0].get("bounds"))); print((x1+x2)//2,(y1+y2)//2)
+PY
+)
+  [ -n "$B" ] && adb shell input tap $B && echo "tapped $w" && sleep 1 && adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
+done
+adb shell input keyevent KEYCODE_HOME; sleep 3
+echo "home after: $(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1)"
+adb exec-out screencap -p > "$OUT/69b-home-button.png"; echo "IMG 69b-home-button"; base64 -w 0 "$OUT/69b-home-button.png"; echo; echo "END 69b-home-button"
 show() { echo "IMG $1"; base64 -w 0 "$OUT/$1.png"; echo; echo "END $1"; }
 shot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; echo "captured $1"; }
 echo "Android $(adb shell getprop ro.build.version.release)"
