@@ -4,7 +4,7 @@ set -u
 APK="$1"; TAG="a$2"; OUT=shots-$TAG; mkdir -p "$OUT"
 adb wait-for-device
 for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 0; done
-adb shell wm size 1280x720; adb shell wm density 160
+adb shell wm size 720x1280; adb shell wm density 160
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1
 echo "Android $(adb shell getprop ro.build.version.release) abi $(adb shell getprop ro.product.cpu.abilist)"
 L3=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1 | tr -d '\r')
@@ -19,9 +19,9 @@ adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 show() { echo "IMG $TAG-$1"; base64 -w 0 "$OUT/$1.png"; echo; echo "END $TAG-$1"; }
 top() { adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -1 | tr -s ' '; }
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1; }
-WORDS='同意并继续|同意|我已阅读并同意|允许|始终允许|仅在使用中允许|确定|确认|下一步|知道了|我知道了|跳过|去设置|去开启|去授权|开启|立即开启|授权|设为默认|设置为默认桌面|始终|ALLOW|Allow|ALWAYS|Always|OK|Agree|AGREE|Continue|Next|Skip|Allow display over other apps|Permit drawing over other apps|Dudu|嘟嘟桌面|嘟嘟桌面PRO'
+WORDS='Agree and continue|同意并继续|同意|我已阅读并同意|允许|始终允许|仅在使用中允许|确定|确认|下一步|知道了|我知道了|跳过|去设置|去开启|去授权|开启|立即开启|授权|设为默认|设置为默认桌面|始终|ALLOW|Allow|ALWAYS|Always|OK|Agree|AGREE|Continue|Next|Skip|Set as default|Go to settings|Go to Settings|Enable|Grant|Authorize|Open|Confirm|Got it|Allow display over other apps|Permit drawing over other apps|Dudu|嘟嘟桌面|嘟嘟桌面PRO'
 last=""; same=0
-for i in $(seq -w 1 30); do
+for i in $(seq -w 1 40); do
   sleep 4; dump
   adb exec-out screencap -p > "$OUT/$i.png"
   echo "---- step $i  top: $(top)"
@@ -41,7 +41,7 @@ except Exception: nodes=[]
 for w in words:
     for n in nodes:
         t=(n.get("text") or n.get("content-desc") or "").strip()
-        if t==w:
+        if t==w or (len(w)>=4 and t.startswith(w) and len(t)<=len(w)+16):
             x1,y1,x2,y2=map(int,re.findall(r"\d+",n.get("bounds"))); print(f"{(x1+x2)//2} {(y1+y2)//2} {w}"); raise SystemExit
 # a settings switch that is off (overlay, notification access, usage access pages)
 for n in nodes:
@@ -51,10 +51,10 @@ PY
 )
   sig=$(md5sum ui.xml | cut -c1-8)
   if [ "$sig" = "$last" ]; then same=$((same+1)); else same=0; fi; last=$sig
-  if [ -n "$B" ] && [ $same -lt 2 ]; then set -- $B; adb shell input tap $1 $2; echo "tapped: ${*:3}"
-  elif [ $same -ge 2 ]; then adb shell input keyevent KEYCODE_BACK; echo "pressed Back (screen unchanged)"; same=0
+  if [ -n "$B" ] && [ $same -lt 3 ]; then set -- $B; adb shell input tap $1 $2; echo "tapped: ${*:3}"
+  elif [ $same -ge 3 ]; then adb shell input keyevent KEYCODE_BACK; echo "pressed Back (screen unchanged)"; same=0
   fi
-  case "$(top)" in *autoui*) : ;; *) [ -z "$B" ] && { adb shell input keyevent KEYCODE_BACK; echo "pressed Back (left Dudu)"; } ;; esac
+  case "$(top)" in *autoui*|*settings*|*Settings*|*resolver*|*Resolver*|*permissioncontroller*) : ;; *) [ -z "$B" ] && { adb shell am start -n $PKG/.ui.activity.launcher.LauncherActivity >/dev/null 2>&1 || adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; echo "reopened Dudu (another app was in front)"; } ;; esac
 done
 echo "===== pages Dudu opened (ActivityManager START lines)"
 adb logcat -d | grep -E "START u0|ActivityTaskManager: START|Displayed " | cut -c1-400 | head -150

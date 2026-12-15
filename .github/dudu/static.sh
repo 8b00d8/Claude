@@ -22,3 +22,18 @@ g "BYD" 'BYDAUTO|android\.hardware\.bydauto|BYDAuto[A-Za-z]*Device|com\.byd\.' 8
 g "usage / foreground app" 'UsageStatsManager|PACKAGE_USAGE_STATS|getRunningTasks|getRunningAppProcesses' 40
 g "widgets" 'bindAppWidgetIdIfAllowed|ACTION_APPWIDGET_BIND|AppWidgetHost' 30
 g "boot / keep alive" 'BOOT_COMPLETED|ACC_ON|acc_on|SCREEN_ON|startForeground' 40
+# the exact code behind Home and the permissions, file by file
+show() { f=$(find src -path "*$1" | head -1); [ -z "$f" ] && { echo "##### missing $1"; return; }; echo "##### FILE $f ($(wc -l <"$f") lines)"; sed -n "${2:-1},${3:-400}p" "$f"; }
+show com/dudu/autoui/ui/activity/launcher/LauncherActivity.java 1 520
+show com/dudu/autoui/common/f1/e0.java
+show com/dudu/autoui/ui/activity/nset/content/g/b4.java
+show com/dudu/autoui/ui/activity/nnset/content/home/f4.java 100 220
+show com/dudu/autoui/manage/shellManage/ShellAdilService.java 1 420
+show com/dudu/autoui/manage/shellManage/j.java
+show com/dudu/autoui/common/f1/q0.java
+show com/dudu/autoui/ui/activity/nnset/content/more/e4/g0.java 100 260
+show com/dudu/autoui/common/i.java
+show com/dudu/autoui/AppEx.java 440 560
+show com/dudu/autoui/w0/j1.java 180 620
+show com/dudu/autoui/receiver/AppInstallReceiver.java
+echo "##### shellManage dir"; ls -la $(find src -type d -path "*shellManage" | head -1)
