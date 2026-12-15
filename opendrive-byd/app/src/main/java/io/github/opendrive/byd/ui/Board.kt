@@ -137,6 +137,34 @@ data class BoardItem(val id: Int, val kind: String, val x: Int, val y: Int, val 
             return out
         }
 
+        /**
+         * Where [t] lands when its spot is taken: swapped with the one piece in the way (that piece goes
+         * where [from] was), else the free spot nearest to where it was dropped. Null when the page is full.
+         */
+        fun landing(items: List<BoardItem>, from: BoardItem, t: BoardItem): List<BoardItem>? {
+            val others = items.filter { it.page == t.page && it.id != t.id }
+            if (others.none { it.overlaps(t) }) return listOf(t)
+            val hit = others.filter { it.overlaps(t) }
+            if (hit.size == 1 && from.page == t.page) {
+                val o = hit[0]
+                val moved = o.copy(x = from.x.coerceAtMost(BOARD_COLS - o.w), y = from.y.coerceAtMost(BOARD_ROWS - o.h))
+                if (!moved.overlaps(t) && (others - o).none { it.overlaps(moved) }) return listOf(moved, t)
+            }
+            return nearest(others, t)?.let { listOf(it) }
+        }
+
+        /** The free spot for [t] closest to where it is, on its page. */
+        fun nearest(others: List<BoardItem>, t: BoardItem): BoardItem? {
+            var best: BoardItem? = null; var bestD = Int.MAX_VALUE
+            for (y in 0..BOARD_ROWS - t.h) for (x in 0..BOARD_COLS - t.w) {
+                val c = t.copy(x = x, y = y)
+                if (others.any { it.overlaps(c) }) continue
+                val d = (x - t.x) * (x - t.x) + (y - t.y) * (y - t.y)
+                if (d < bestD) { bestD = d; best = c }
+            }
+            return best
+        }
+
         /** Where a new [w] x [h] piece fits on [page] without covering anything (top-left first), or null. */
         fun freeSpot(items: List<BoardItem>, w: Int, h: Int, page: Int = 0): Pair<Int, Int>? {
             for (y in 0..BOARD_ROWS - h) for (x in 0..BOARD_COLS - w) {
@@ -241,6 +269,8 @@ private fun Placed(
     var moving by remember { mutableStateOf(false) }
     val others = mine.filter { it.id != item.id }
     fun fits(t: BoardItem) = others.none { it.overlaps(t) }
+    // dropped on another piece: they swap places, or it moves to the nearest free spot (never just goes back)
+    fun land(t: BoardItem) = BoardItem.landing(mine, item, t)?.forEach { a.boardUpdate(it) }
     fun moved() = item.copy(
         x = (item.x + drag.x / cw).roundToInt().coerceIn(0, BOARD_COLS - item.w),
         y = (item.y + drag.y / ch).roundToInt().coerceIn(0, BOARD_ROWS - item.h),
@@ -272,14 +302,23 @@ private fun Placed(
                         detectDragGestures(
                             onDragStart = { moving = true; onChoose() },
                             onDragEnd = {
-                                val t = moved()
-                                if (fits(t)) a.boardUpdate(t)
+                                land(moved())
                                 drag = Offset.Zero; moving = false; onPreview(null)
                             },
                             onDragCancel = { drag = Offset.Zero; moving = false; onPreview(null) },
-                        ) { c, d -> c.consume(); drag += d; val t = moved(); onPreview(t to fits(t)) }
+                        ) { c, d -> c.consume(); drag += d; val t = moved(); onPreview(t to (BoardItem.landing(mine, item, t) != null)) }
                     },
             )
+            // remove: the round x on its corner, one tap
+            if (!moving) Box(
+                Modifier.align(Alignment.TopStart).offset((-10).dp, (-10).dp).size(44.dp).clip(CircleShape)
+                    .clickable { a.boardRemove(item.id) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(30.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(Od.Red), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.Close, "Remove", tint = Color.White, modifier = Modifier.size(18.dp))
+                }
+            }
             if (chosen && !moving) {
                 // its size: drag the corner
                 Box(
@@ -288,7 +327,7 @@ private fun Placed(
                             detectDragGestures(
                                 onDragEnd = {
                                     val t = sized()
-                                    if (fits(t)) a.boardUpdate(t)
+                                    if (fits(t)) a.boardUpdate(t) else BoardItem.nearest(others, t)?.let { a.boardUpdate(it) }
                                     grow = Offset.Zero; onPreview(null)
                                 },
                                 onDragCancel = { grow = Offset.Zero; onPreview(null) },

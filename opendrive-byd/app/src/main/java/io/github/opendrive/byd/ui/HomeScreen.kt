@@ -101,8 +101,8 @@ private fun EditBar(ui: Ui, a: Actions, page: Int, pages: Int, onPage: (Int) -> 
     ) {
         if (piece == null) {
             Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                T("Arranging page ${page + 1} of $pages", 16.sp, weight = FontWeight.Medium)
-                T("Drag to move  ·  tap a piece to choose it  ·  pull its corner to size it", 12.sp, Od.Dim)
+                T("Page ${page + 1} of $pages", 16.sp, weight = FontWeight.Medium)
+                T("Drag to move  ·  red x to remove  ·  tap one to size it", 14.sp, Od.Dim)
             }
             PageDots(page, pages, Modifier, onPage)
             Spacer(Modifier.width(12.dp))
@@ -110,6 +110,15 @@ private fun EditBar(ui: Ui, a: Actions, page: Int, pages: Int, onPage: (Int) -> 
             BarButton(Icons.Outlined.RestartAlt, "Start over") { askReset = true }
         } else {
             T("Chosen", 16.sp, Od.Dim, modifier = Modifier.padding(start = 12.dp, end = 8.dp))
+            // size in one tap: a step smaller or bigger (it moves over if it would cover something)
+            fun resize(d: Int) {
+                val others = ui.board.filter { it.page == piece.page && it.id != piece.id }
+                val nw = (piece.w + d).coerceIn(1, BOARD_COLS); val nh = (piece.h + d).coerceIn(1, BOARD_ROWS)
+                val t = piece.copy(w = nw, h = nh, x = piece.x.coerceAtMost(BOARD_COLS - nw), y = piece.y.coerceAtMost(BOARD_ROWS - nh))
+                (if (others.none { it.overlaps(t) }) t else BoardItem.nearest(others, t))?.let { a.boardUpdate(it) }
+            }
+            BarButton(Icons.Outlined.Remove, "Smaller") { resize(-1) }
+            BarButton(Icons.Outlined.Add, "Bigger") { resize(1) }
             if (piece.page > 0) BarButton(Icons.Outlined.ChevronLeft, "To page ${piece.page}") { a.boardMovePage(piece.id, -1); chosen = null }
             BarButton(Icons.Outlined.ChevronRight, "To page ${piece.page + 2}") { a.boardMovePage(piece.id, 1); chosen = null }
             BarButton(Icons.Outlined.DeleteOutline, "Remove", Od.Red) { a.boardRemove(piece.id); chosen = null }
