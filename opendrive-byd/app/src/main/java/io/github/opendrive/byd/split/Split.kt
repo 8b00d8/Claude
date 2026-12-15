@@ -73,9 +73,10 @@ object Split {
     }
 
     private fun intentFor(c: Context, key: String): Intent? {
-        val (pkg, cls) = (key + "/").split('/', limit = 3)
-        val i = if (cls.isNotBlank()) Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(ComponentName(pkg, cls))
-            else c.packageManager.getLaunchIntentForPackage(pkg) ?: return null
+        // "package/activity", also the short form "package/.Activity"
+        val comp = if ('/' in key) ComponentName.unflattenFromString(key) else null
+        val i = if (comp != null) Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(comp)
+            else c.packageManager.getLaunchIntentForPackage(key.substringBefore('/')) ?: return null
         return i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 

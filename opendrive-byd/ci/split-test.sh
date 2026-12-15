@@ -9,12 +9,24 @@ adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 adb shell wm size 1920x1080
 adb shell wm density 240
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 1
 adb install -r -g "$APK"
 adb logcat -c
 show() { echo "IMG $1"; base64 -w 0 "$OUT/$1.png"; echo; echo "END $1"; }
 shot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; echo "captured $1"; }
 echo "Android $(adb shell getprop ro.build.version.release)"
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8
+# past the first-start screen, as the driver does
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
+B=$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+h=[n for n in ET.parse("ui.xml").iter("node") if n.get("text")=="Continue"]
+if h:
+    x1,y1,x2,y2=map(int,re.findall(r"\d+",h[0].get("bounds"))); print((x1+x2)//2,(y1+y2)//2)
+PY
+)
+[ -n "$B" ] && adb shell input tap $B && echo "tapped Continue"; sleep 3
 adb shell am start -n $PKG/.MainActivity --es page apps >/dev/null; sleep 3
 adb shell am start -n $PKG/.MainActivity --ez split_test true >/dev/null
 shot 70-split-probe 1; show 70-split-probe
