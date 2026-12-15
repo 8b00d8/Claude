@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -117,6 +118,32 @@ private fun LookPage(ui: Ui, a: Actions) {
         Line()
         Row_(Icons.Outlined.Image, "Wallpaper", "Search the web for a picture and make it the background", onClick = { a.go(Page.WALLPAPER) }) {
             Pill("Choose") { a.go(Page.WALLPAPER) }
+        }
+    }
+    Section("Theme") {
+        Row_(Icons.Outlined.Palette, "Colour theme", Od.Palettes[s.palette.coerceIn(0, Od.Palettes.lastIndex)].name + ": the screen, cards and dock, by day and by night") {}
+        Spacer(Modifier.height(16.dp))
+        FlowRow(Modifier.padding(start = 62.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Od.Palettes.forEachIndexed { i, p ->
+                val on = i == s.palette
+                Column(
+                    Modifier.clip(RoundedCornerShape(18.dp)).clickable { a.toggle("palette_$i") }
+                        .border(if (on) 3.dp else 1.dp, if (on) Od.Accent else Od.Line, RoundedCornerShape(18.dp)).padding(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    // a tiny preview: night on the left, day on the right
+                    Row(Modifier.size(112.dp, 56.dp).clip(RoundedCornerShape(12.dp))) {
+                        Box(Modifier.weight(1f).fillMaxHeight().background(Brush.verticalGradient(p.nGlow.map { Color(it) })), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(34.dp, 22.dp).clip(RoundedCornerShape(6.dp)).background(Color(p.nCard)))
+                        }
+                        Box(Modifier.weight(1f).fillMaxHeight().background(Brush.verticalGradient(p.dGlow.map { Color(it) })), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(34.dp, 22.dp).clip(RoundedCornerShape(6.dp)).background(Color(p.dCard)).border(1.dp, Color(0x220F172A), RoundedCornerShape(6.dp)))
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    T(p.name, 14.sp, if (on) Od.Accent else Od.Text, if (on) FontWeight.SemiBold else FontWeight.Normal)
+                }
+            }
         }
     }
     Section("Colour") {

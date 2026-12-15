@@ -180,6 +180,7 @@ data class Setup(
     val showMedia: Boolean = true,
     val showMessages: Boolean = true,
     val accent: Int = 0,
+    val palette: Int = 0,
     /** Screen size, index into Od.Sizes. */
     val size: Int = 2,
     /** The OpenDrive Home add-on is installed. */

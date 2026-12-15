@@ -272,6 +272,11 @@ adb shell am start -n $PKG/.MainActivity --es page launcher; shot 16b-day-launch
 adb shell am start -n $PKG/.MainActivity --ei sun_test 22 --es page home >/dev/null; shot 17-night-dark-theme 4
 adb shell am start -n $PKG/.MainActivity --ei theme 3 >/dev/null; adb shell cmd uimode night yes; sleep 1
 show 16-day-light-theme; show 17-night-dark-theme
+# the colour themes: Ocean at night, Sunset by day, then back to Graphite
+adb shell am start -n $PKG/.MainActivity --ei theme 2 --ei palette 1 --es page home >/dev/null; shot 17b-ocean-night 4; show 17b-ocean-night
+adb shell am start -n $PKG/.MainActivity --ei theme 1 --ei palette 4 --es page home >/dev/null; shot 17c-sunset-day 4; show 17c-sunset-day
+adb shell am start -n $PKG/.MainActivity --ei theme 2 --ei palette 0 --es page home >/dev/null; shot 17d-graphite-night 4; show 17d-graphite-night
+adb shell am start -n $PKG/.MainActivity --ei theme 3 --ei palette 0 >/dev/null; sleep 1
 # Home button without the add-on: OpenDrive catches the press and comes to the front
 adb shell am start -a android.intent.action.SHOW_ALARMS; sleep 3
 adb shell input keyevent KEYCODE_HOME; sleep 3

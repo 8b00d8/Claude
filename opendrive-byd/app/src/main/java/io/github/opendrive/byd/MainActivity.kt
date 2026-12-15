@@ -182,6 +182,7 @@ class MainActivity : ComponentActivity(), Actions {
             val light = when (setup.themeMode) { 1 -> true; 2 -> false; 3 -> !night; else -> sunDay }
             SideEffect {
                 Od.light = light
+                Od.palette = setup.palette
                 Od.simple = setup.style == 1
                 Od.backdrop = setup.backdrop
                 WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -392,6 +393,7 @@ class MainActivity : ComponentActivity(), Actions {
             io.github.opendrive.byd.routine.Routines.all().firstOrNull()?.let { io.github.opendrive.byd.routine.Routines.later(this, lifecycleScope, it) }
         }
         i?.getIntExtra("theme", -1)?.takeIf { it in 0..3 }?.let { vm.prefs.themeMode = it; refreshSetup() }
+        i?.getIntExtra("palette", -1)?.takeIf { it in 0..4 }?.let { vm.prefs.palette = it; refreshSetup() }
         // the automatic test: pretend it is this hour for the sun (morning light, night dark)
         i?.getIntExtra("sun_test", -1)?.takeIf { it in 0..23 }?.let { sunTest = it; sunDay = it in 7..18 }
         i?.getIntExtra("saver_style", -1)?.takeIf { it in 0..3 }?.let { vm.prefs.saverStyle = it; refreshSetup() }
@@ -583,6 +585,7 @@ class MainActivity : ComponentActivity(), Actions {
             showMedia = p.showMedia,
             showMessages = p.showMessages,
             accent = p.accent,
+            palette = p.palette,
             size = p.uiSize,
             themeMode = p.themeMode,
             showClimate = p.showClimate,
@@ -728,6 +731,7 @@ class MainActivity : ComponentActivity(), Actions {
             "drive_view" -> p.driveView = !p.driveView
             "size_0", "size_1", "size_2", "size_3", "size_4" -> p.uiSize = what.last().digitToInt()
             "theme_0", "theme_1", "theme_2", "theme_3" -> p.themeMode = what.last().digitToInt()
+            "palette_0", "palette_1", "palette_2", "palette_3", "palette_4" -> p.palette = what.last().digitToInt()
             "reset_tiles" -> { tileKeys = Prefs.DEFAULT_TILES; p.homeTiles = Prefs.DEFAULT_TILES; toast("Home tiles reset") }
         }
         refreshSetup()

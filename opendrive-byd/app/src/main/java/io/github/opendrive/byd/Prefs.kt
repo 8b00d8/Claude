@@ -128,6 +128,10 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putString("home_tiles", v.joinToString("\n")).apply()
 
     /** Index into the accent colours offered in Launcher settings. */
+    var palette: Int
+        get() = sp.getInt("palette", 0)
+        set(v) = sp.edit().putInt("palette", v).apply()
+
     var accent: Int
         get() = sp.getInt("accent", 0)
         set(v) = sp.edit().putInt("accent", v).apply()

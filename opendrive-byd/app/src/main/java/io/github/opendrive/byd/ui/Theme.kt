@@ -37,19 +37,54 @@ object Od {
     var backdrop by mutableStateOf(0)
     private fun pick(day: Long, night: Long) = Color(if (light) day else night)
 
-    val Bg0: Color get() = if (simple) pick(0xFFFFFFFF, 0xFF000000) else pick(0xFFE6EAF0, 0xFF07090C)
-    val Bg1: Color get() = if (simple) pick(0xFFFFFFFF, 0xFF000000) else pick(0xFFF2F4F7, 0xFF0E1218)
+    /**
+     * A colour theme: the screen, cards and dock in one family of colours, for night and for day.
+     * Night is a soft slate, not black, so the screen is easy to read; day is clean and bright.
+     */
+    class Palette(
+        val name: String, val swatch: Long,
+        val nBg: Long, val nCard: Long, val nHi: Long, val nDock: Long, val nGlow: List<Long>,
+        val dBg: Long, val dCard: Long, val dHi: Long, val dDock: Long, val dGlow: List<Long>,
+    )
+    val Palettes = listOf(
+        Palette("Graphite", 0xFF3A4352,
+            0xFF1B2029, 0xFF262D38, 0xFF2F3744, 0xFF151A21, listOf(0xFF2C3544, 0xFF1F252F, 0xFF171C24),
+            0xFFEEF1F5, 0xFFFFFFFF, 0xFFE6EAF0, 0xFFFAFBFC, listOf(0xFFFFFFFF, 0xFFF0F3F7, 0xFFE2E7EE)),
+        Palette("Ocean", 0xFF1F5FA8,
+            0xFF13233A, 0xFF1C3150, 0xFF263E61, 0xFF0F1C2E, listOf(0xFF234370, 0xFF172C48, 0xFF101E33),
+            0xFFE8F1FB, 0xFFFFFFFF, 0xFFDBE8F7, 0xFFF5F9FE, listOf(0xFFFFFFFF, 0xFFE8F1FC, 0xFFD3E4F7)),
+        Palette("Forest", 0xFF2E7D5B,
+            0xFF15261F, 0xFF1E352A, 0xFF284437, 0xFF101D17, listOf(0xFF254B3B, 0xFF193227, 0xFF11211A),
+            0xFFEAF4EE, 0xFFFFFFFF, 0xFFDCEDE3, 0xFFF6FBF8, listOf(0xFFFFFFFF, 0xFFEAF5EE, 0xFFD5EADD)),
+        Palette("Plum", 0xFF6E4BB5,
+            0xFF211A33, 0xFF2D2445, 0xFF392F56, 0xFF19142A, listOf(0xFF3F2F63, 0xFF2A2143, 0xFF1C1630),
+            0xFFF2EDF9, 0xFFFFFFFF, 0xFFE8E0F4, 0xFFFAF7FD, listOf(0xFFFFFFFF, 0xFFF3EEFA, 0xFFE4DAF3)),
+        Palette("Sunset", 0xFFD9774A,
+            0xFF2A1D1A, 0xFF382723, 0xFF45322C, 0xFF211714, listOf(0xFF5A372C, 0xFF37251F, 0xFF241915),
+            0xFFFBF1EA, 0xFFFFFFFF, 0xFFF4E4D9, 0xFFFEF8F4, listOf(0xFFFFFFFF, 0xFFFCF1E9, 0xFFF6DFCF)),
+    )
+    /** The colour theme the driver chose (Graphite unless changed). */
+    var palette by mutableStateOf(0)
+    private val P: Palette get() = Palettes[palette.coerceIn(0, Palettes.lastIndex)]
+
+    val Bg0: Color get() = if (simple) pick(0xFFFFFFFF, 0xFF121418) else pick(P.dBg, P.nBg)
+    val Bg1: Color get() = if (simple) pick(0xFFFFFFFF, 0xFF121418) else lerpColor(pick(P.dBg, P.nBg), pick(P.dCard, P.nCard), .4f)
     /** Cards let a wallpaper show through a little. */
-    private val see: Float get() = if (backdrop == 3) .84f else 1f
-    val Card: Color get() = (if (simple) pick(0xFFF3F3F3, 0xFF141414) else pick(0xFFFFFFFF, 0xFF12161C)).copy(alpha = see)
-    val CardHi: Color get() = if (simple) pick(0xFFE9E9E9, 0xFF1E1E1E) else pick(0xFFEDF0F4, 0xFF181D25)
+    private val see: Float get() = if (backdrop == 3) (if (light) .88f else .80f) else 1f
+    val Card: Color get() = (if (simple) pick(0xFFF3F4F6, 0xFF1D2026) else pick(P.dCard, P.nCard)).copy(alpha = see)
+    val CardHi: Color get() = if (simple) pick(0xFFE8EAED, 0xFF272B32) else pick(P.dHi, P.nHi)
     /** The dock along the bottom: a shade apart from the screen, like a taskbar. */
-    val DockBg: Color get() = if (backdrop == 3) pick(0xFFF7F8FA, 0xFF05070A).copy(alpha = .88f) else if (backdrop == 2) pick(0xFFF4F4F4, 0xFF0B0B0B) else if (simple) pick(0xFFF3F3F3, 0xFF101010) else pick(0xFFF7F8FA, 0xFF05070A)
-    val Line: Color get() = if (simple) Color.Transparent else pick(0x1A0E1218, 0x14FFFFFF)
-    val LineHi: Color get() = pick(0x2E0E1218, 0x24FFFFFF)
-    val Text: Color get() = pick(0xFF0E1218, 0xFFF3F5F8)
-    val Dim: Color get() = pick(0xFF5B6474, 0xFF8B95A5)
-    val Faint: Color get() = pick(0xFF98A1B0, 0xFF566070)
+    val DockBg: Color get() = when {
+        backdrop == 3 -> pick(P.dDock, P.nDock).copy(alpha = if (light) .90f else .86f)
+        backdrop == 2 -> pick(0xFFF4F4F4, 0xFF0B0B0B)
+        simple -> pick(0xFFF3F4F6, 0xFF16181C)
+        else -> pick(P.dDock, P.nDock)
+    }
+    val Line: Color get() = if (simple) Color.Transparent else pick(0x1F0F172A, 0x1AFFFFFF)
+    val LineHi: Color get() = pick(0x330F172A, 0x2EFFFFFF)
+    val Text: Color get() = pick(0xFF0F172A, 0xFFF5F7FA)
+    val Dim: Color get() = pick(0xFF4B5563, 0xFFB0B9C6)
+    val Faint: Color get() = pick(0xFF8A94A3, 0xFF7C8796)
 
     /** Accent colours the driver can choose from in Launcher settings. */
     val Accents = listOf(
@@ -79,8 +114,7 @@ object Od {
 
     val background: Brush get() = if (backdrop == 2) androidx.compose.ui.graphics.SolidColor(pick(0xFFFFFFFF, 0xFF000000))
     else if (simple || backdrop == 1) androidx.compose.ui.graphics.SolidColor(Bg0) else Brush.radialGradient(
-        if (light) listOf(Color(0xFFFFFFFF), Color(0xFFF2F4F7), Color(0xFFE3E7ED))
-        else listOf(Color(0xFF141B26), Color(0xFF0E1218), Color(0xFF07090C)),
+        (if (light) P.dGlow else P.nGlow).map { Color(it) },
         center = androidx.compose.ui.geometry.Offset(900f, -200f), radius = 2200f,
     )
 }
