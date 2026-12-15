@@ -19,7 +19,11 @@ android {
         versionCode = build
         versionName = "1.0.$build"
         // head units are ARM; leave out the PC (x86) copies of native code
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            // the test copy for the PC emulator (Android 9 test) only, never published
+            if (System.getenv("OD_X86") != null) abiFilters += "x86_64"
+        }
     }
 
     // One fixed key for every build, so each new APK installs as an update over the last one.

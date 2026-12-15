@@ -76,6 +76,15 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash opendrive-byd/ci/emulator-test.sh opendrive-byd/OpenDriveBYD.apk
+      - name: Build the emulator test copy (with PC code)
+        if: always()
+        continue-on-error: true
+        working-directory: opendrive-byd
+        env:
+          OD_X86: "1"
+        run: |
+          ./gradlew --no-daemon --offline assembleRelease || ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk OpenDriveBYD-x86.apk
       - name: Split screen on Android 9 (the car's Android)
         if: always()
         continue-on-error: true
@@ -86,7 +95,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash opendrive-byd/ci/split-test.sh opendrive-byd/OpenDriveBYD.apk
+          script: bash opendrive-byd/ci/split-test.sh opendrive-byd/OpenDriveBYD-x86.apk
       - name: Keep screenshots (as a build artifact, not a release)
         if: always()
         uses: actions/upload-artifact@v4
