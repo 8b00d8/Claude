@@ -606,10 +606,14 @@ class MainActivity : ComponentActivity(), Actions {
             "settings" -> plainFix("settings")
             "carconn" -> android.app.AlertDialog.Builder(this).setTitle("Turn on the car's connection")
                 .setMessage(
-                    "1. Open the car's settings and go to Version management (on some cars: System → Version).\n\n" +
-                        "2. Tap the words \"Reset to factory default\" 10 times quickly. Only tap the words: if a reset question appears, tap Cancel.\n\n" +
-                        "3. The engineering menu opens. Turn on \"Wireless adb debug switch\" (and \"Debug mode when USB is connected\" if it is there).\n\n" +
-                        "4. Come back to OpenDrive and tap Allow everything. When the car asks \"Allow USB debugging?\", tick Always allow and tap Allow."
+                    "Way 1 (the password screen you saw):\n" +
+                        "1. Pair your phone with the car by Bluetooth. In the car's Phone app, dial *#91532547#*\n" +
+                        "2. The car shows its IMEI number and a text box.\n" +
+                        "3. On your phone, open kinex.lexwah.com (Install section) or modhub24.com/tools, type that IMEI and get the codes. The car's clock must be right.\n" +
+                        "4. Type one code in the car's box and press 进入 (Enter).\n" +
+                        "5. Open Test Tool. Turn on \"Wireless adb debug switch\", \"Debug mode when USB is connected\" and, if it is there, the ADB state memory switch. Touch nothing else.\n\n" +
+                        "Way 2 (older software): car settings → Version management → tap the words \"Reset to factory default\" 10 times. Only the words: if a reset question appears, tap Cancel. Then turn on the same switches.\n\n" +
+                        "Then come back to OpenDrive and tap Allow everything. When the car asks \"Allow USB debugging?\", tick Always allow and tap Allow. OpenDrive then makes itself the Home and turns on every permission by itself."
                 )
                 .setPositiveButton("Open car settings") { _, _ -> byd(BydTarget.SETTINGS) }
                 .setNegativeButton("Close", null).show()
