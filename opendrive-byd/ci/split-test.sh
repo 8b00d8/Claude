@@ -46,6 +46,13 @@ adb exec-out screencap -p > "$OUT/73-home-question.png"; echo "IMG 73-home-quest
 adb shell input keyevent KEYCODE_BACK; sleep 3
 adb exec-out screencap -p > "$OUT/74-home-check.png"; echo "IMG 74-home-check"; base64 -w 0 "$OUT/74-home-check.png"; echo; echo "END 74-home-check"
 adb logcat -d -s OpenDriveHome | tail -15
+# Dudu's BYD way: Android's chooser opened directly for BYD's own Home category (HOME_ONLY)
+adb shell cmd package set-home-activity "$L3" >/dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity --ez byd_home true --ez home_fix true >/dev/null; sleep 4
+adb exec-out screencap -p > "$OUT/75-byd-home-question.png"; echo "IMG 75-byd-home-question"; base64 -w 0 "$OUT/75-byd-home-question.png"; echo; echo "END 75-byd-home-question"
+adb shell dumpsys activity activities | grep -E "mResumedActivity" | head -1
+adb logcat -d -s OpenDriveHome | tail -6
+adb shell input keyevent KEYCODE_BACK; sleep 2
 show() { echo "IMG $1"; base64 -w 0 "$OUT/$1.png"; echo; echo "END $1"; }
 shot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; echo "captured $1"; }
 echo "Android $(adb shell getprop ro.build.version.release)"

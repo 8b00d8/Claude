@@ -133,6 +133,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
+                <!-- BYD's own Home category: DiLink's Home button looks for it (Dudu's BYD edition declares it too) -->
+                <category android:name="android.intent.category.HOME_ONLY" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity-alias>
@@ -148,6 +150,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
+                <!-- BYD's own Home category: DiLink's Home button looks for it (Dudu's BYD edition declares it too) -->
+                <category android:name="android.intent.category.HOME_ONLY" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity-alias>

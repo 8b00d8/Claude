@@ -370,6 +370,7 @@ class MainActivity : ComponentActivity(), Actions {
         }
         // the automatic test: split screen (the picker, the car test, two apps side by side)
         if (i?.getBooleanExtra("split_picker", false) == true) { io.github.opendrive.byd.ui.SplitOpen.ask = ""; page = Page.APPS }
+        if (i?.getBooleanExtra("byd_home", false) == true) forceBydHome = true
         if (i?.getBooleanExtra("home_fix", false) == true) fix("home")
         if (i?.getBooleanExtra("split_test", false) == true) io.github.opendrive.byd.split.Split.probe(this) { android.util.Log.i("OpenDriveSplit", "probe result: $it") }
         i?.getStringExtra("split_open")?.split(',')?.takeIf { it.size == 2 }?.let {
@@ -912,7 +913,15 @@ class MainActivity : ComponentActivity(), Actions {
         // question opens; the entry is switched off again before the list is shown
         val extra = android.content.ComponentName(this, "$packageName.AskHome")
         packageManager.setComponentEnabledSetting(extra, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
-        startActivity(home)
+        if (bydHome()) {
+            // BYD's DiLink: its Home button uses BYD's own category. Exactly what Dudu's BYD edition does
+            // ("Set default launcher"): Android's own chooser, opened for that category
+            val ask = Intent(Intent.ACTION_MAIN).addCategory(HOME_ONLY).addCategory(Intent.CATEGORY_DEFAULT)
+                .setClassName("android", "com.android.internal.app.ResolverActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val ok = runCatching { startActivity(ask) }.isSuccess
+            android.util.Log.i("OpenDriveHome", "BYD home question (HOME_ONLY) opened=$ok")
+            if (!ok) startActivity(home)
+        } else startActivity(home)
         packageManager.setComponentEnabledSetting(extra, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
         longToast("Choose OpenDrive, then tap Always")
     }.onFailure { android.util.Log.w("OpenDriveHome", "ask again failed", it) }.isSuccess
@@ -1002,6 +1011,11 @@ class MainActivity : ComponentActivity(), Actions {
             appendLine("OpenDrive's Home entry: " + when (entry) { 1 -> "on"; 2 -> "OFF"; 0 -> "default (off in the install file)"; else -> "unknown" })
             appendLine("Home apps on this car (${all.size}):")
             all.forEach { r -> appendLine("  • ${label(r.activityInfo)}  —  ${r.activityInfo.packageName}  (priority ${r.priority})") }
+            val only = runCatching { pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(HOME_ONLY), 0) }.getOrDefault(emptyList())
+            val onlyNow = runCatching { pm.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(HOME_ONLY), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo }.getOrNull()
+            appendLine("BYD Home list (${only.size}):" + if (only.isEmpty()) " none" else "")
+            only.forEach { r -> appendLine("  • ${label(r.activityInfo)}  —  ${r.activityInfo.packageName}") }
+            if (only.isNotEmpty()) appendLine("BYD Home button opens: " + (onlyNow?.let { "${label(it)} (${it.packageName})" } ?: "asks"))
             appendLine()
             append("Android ${android.os.Build.VERSION.RELEASE}  ·  ${android.os.Build.DISPLAY}")
         }
@@ -1016,11 +1030,23 @@ class MainActivity : ComponentActivity(), Actions {
     /** Android's Home question was shown since OpenDrive started (not asked again until the next start). */
     private var homeAsked = false
 
-    /** True when the Home button opens OpenDrive. */
+    /** True when the Home button opens OpenDrive (on BYD, for BYD's own Home category too). */
     private fun isDefaultHome(): Boolean = runCatching {
-        packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
+        fun opens(cat: String) = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(cat), PackageManager.MATCH_DEFAULT_ONLY)
             ?.activityInfo?.packageName == packageName
+        opens(Intent.CATEGORY_HOME) && (!bydHome() || opens(HOME_ONLY))
     }.getOrDefault(false)
+
+    /** BYD's private Home category: on DiLink the Home button opens what answers it. */
+    private val HOME_ONLY = "android.intent.category.HOME_ONLY"
+
+    /** This screen has BYD's own Home category (another app, BYD's home, answers it). */
+    private fun bydHome(): Boolean = forceBydHome || runCatching {
+        packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(HOME_ONLY), 0).any { it.activityInfo.packageName != packageName }
+    }.getOrDefault(false)
+
+    /** Test screens have no BYD home: the test turns BYD's way on to check it. */
+    private var forceBydHome = false
 
     /** OpenDrive's Home entry: off in the install file (the car's installer refuses Home apps), switched on here. */
     private fun enableHomeEntry() = runCatching {
