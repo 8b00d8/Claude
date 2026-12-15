@@ -35,7 +35,20 @@ import javax.crypto.Cipher
  */
 object CarShell {
     private const val HOST = "127.0.0.1"
-    private const val PORT = 5555
+
+    /** The port the car's debugging connection listens on: the car says it, 5555 when it does not (as Dudu reads it). */
+    private val PORT: Int get() = listOf("service.adb.tcp.port", "persist.adb.tcp.port").firstNotNullOfOrNull { key ->
+        runCatching {
+            Class.forName("android.os.SystemProperties").getMethod("get", String::class.java).invoke(null, key) as String
+        }.getOrNull()?.trim()?.toIntOrNull()?.takeIf { it in 1..65535 }
+    } ?: 5555
+
+    /** Whether the car's connection is switched on at all: answers at once (nothing listening is refused straight away). */
+    fun isOpen(): Boolean = runCatching { Socket().use { it.connect(InetSocketAddress(HOST, PORT), 800); true } }.getOrDefault(false)
+
+    /** A root shell exists on this screen: looked for as a file first, so cars without one never wait. */
+    private fun hasSu(): Boolean = listOf("/system/xbin/su", "/system/bin/su", "/sbin/su", "/su/bin/su", "/system/sbin/su", "/vendor/bin/su", "/debug_ramdisk/su")
+        .any { java.io.File(it).exists() }
 
     private const val CNXN = 0x4e584e43
     private const val AUTH = 0x48545541
@@ -66,7 +79,7 @@ object CarShell {
         val socket = Socket()
         try {
             try {
-                socket.connect(InetSocketAddress(HOST, PORT), 3000)
+                socket.connect(InetSocketAddress(HOST, PORT), 1500)
             } catch (t: Throwable) {
                 return Outcome.Closed
             }
@@ -231,6 +244,7 @@ object CarShell {
      * come with a root shell ("su") instead. Runs the same commands through it; null when there is none.
      */
     fun runRoot(commands: List<String>): Outcome? {
+        if (!hasSu()) return null
         val check = runCatching {
             val p = ProcessBuilder("su", "-c", "id").redirectErrorStream(true).start()
             val done = p.waitFor(8, java.util.concurrent.TimeUnit.SECONDS)

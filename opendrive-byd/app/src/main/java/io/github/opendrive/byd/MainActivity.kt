@@ -600,23 +600,22 @@ class MainActivity : ComponentActivity(), Actions {
         when (what) {
             // BYD blocks Android's own permission pages ("Multimedia system does not support this operation"):
             // every permission comes through the car's own connection instead, all at once
-            "overlay", "notifications", "accessibility", "home", "start", "all", "link" ->
-                if (vm.prefs.noCarConnection && !vm.prefs.carLinked && what != "all" && what != "link") plainFix(what) else linkCar()
+            // like Dudu: the permissions come only through the car's connection. Checked at once (no waiting):
+            // switched on -> OpenDrive allows everything itself; off -> the steps to switch it on, never a
+            // page the car blocks. The Home question needs no connection at all.
+            "overlay", "notifications", "accessibility", "home", "start", "all", "link" -> lifecycleScope.launch {
+                val open = vm.prefs.carLinked || withContext(Dispatchers.IO) { io.github.opendrive.byd.car.CarShell.isOpen() }
+                vm.prefs.noCarConnection = !open
+                refreshSetup()
+                when {
+                    open -> linkCar()
+                    what == "home" -> if (isDefaultHome()) toast("OpenDrive is already the Home") else if (!askHomeAgain()) askAndroidHome()
+                    else -> carConnGuide(what)
+                }
+            }
             "googlemap" -> setupGoogleMap(ask = true)
             "settings" -> plainFix("settings")
-            "carconn" -> android.app.AlertDialog.Builder(this).setTitle("Turn on the car's connection")
-                .setMessage(
-                    "Way 1 (the password screen you saw):\n" +
-                        "1. Pair your phone with the car by Bluetooth. In the car's Phone app, dial *#91532547#*\n" +
-                        "2. The car shows its IMEI number and a text box.\n" +
-                        "3. On your phone, open kinex.lexwah.com (Install section) or modhub24.com/tools, type that IMEI and get the codes. The car's clock must be right.\n" +
-                        "4. Type one code in the car's box and press 进入 (Enter).\n" +
-                        "5. Open Test Tool. Turn on \"Wireless adb debug switch\", \"Debug mode when USB is connected\" and, if it is there, the ADB state memory switch. Touch nothing else.\n\n" +
-                        "Way 2 (older software): car settings → Version management → tap the words \"Reset to factory default\" 10 times. Only the words: if a reset question appears, tap Cancel. Then turn on the same switches.\n\n" +
-                        "Then come back to OpenDrive and tap Allow everything. When the car asks \"Allow USB debugging?\", tick Always allow and tap Allow. OpenDrive then makes itself the Home and turns on every permission by itself."
-                )
-                .setPositiveButton("Open car settings") { _, _ -> byd(BydTarget.SETTINGS) }
-                .setNegativeButton("Close", null).show()
+            "carconn" -> carConnGuide(null)
             "widgets" -> if (widgetAsk()) longToast("When you add a widget, the screen asks once: tick Always and tap Create") else noWidgetAsk()
             "bars" -> { vm.prefs.hideCarBars = true; applyCarBars(); longToast("OpenDrive's home now hides the screen's bars. Swipe from the edge to see them") }
             // the car's data: BYD's own "Advanced permissions" switch, in the car's settings
@@ -799,6 +798,27 @@ class MainActivity : ComponentActivity(), Actions {
         if (!isHome) d.setPositiveButton("Make OpenDrive the Home") { _, _ -> if (!askHomeAgain()) askAndroidHome() }.setNegativeButton("Later", null)
         else d.setPositiveButton("OK", null)
         d.show()
+    }
+
+    /**
+     * The car's connection is switched off: the steps to switch it on (the car's own engineering menu),
+     * and Android's own page for [what] as a last try (many BYD screens block those pages).
+     */
+    private fun carConnGuide(what: String?) {
+        val d = android.app.AlertDialog.Builder(this).setTitle("Turn on the car's connection")
+                .setMessage(
+                    "Way 1 (the password screen you saw):\n" +
+                        "1. Pair your phone with the car by Bluetooth. In the car's Phone app, dial *#91532547#*\n" +
+                        "2. The car shows its IMEI number and a text box.\n" +
+                        "3. On your phone, open kinex.lexwah.com (Install section) or modhub24.com/tools, type that IMEI and get the codes. The car's clock must be right.\n" +
+                        "4. Type one code in the car's box and press 进入 (Enter).\n" +
+                        "5. Open Test Tool. Turn on \"Wireless adb debug switch\", \"Debug mode when USB is connected\" and, if it is there, the ADB state memory switch. Touch nothing else.\n\n" +
+                        "Way 2 (older software): car settings → Version management → tap the words \"Reset to factory default\" 10 times. Only the words: if a reset question appears, tap Cancel. Then turn on the same switches.\n\n" +
+                        "Then come back to OpenDrive and tap Allow everything. When the car asks \"Allow USB debugging?\", tick Always allow and tap Allow. OpenDrive then makes itself the Home and turns on every permission by itself."
+                )
+            .setPositiveButton("Open car settings") { _, _ -> byd(BydTarget.SETTINGS) }
+        if (what != null && what != "all" && what != "link") d.setNeutralButton("Try Android's page") { _, _ -> plainFix(what) }
+        d.setNegativeButton("Close", null).show()
     }
 
     /** Screens without the car's connection: each permission on Android's own page. */
