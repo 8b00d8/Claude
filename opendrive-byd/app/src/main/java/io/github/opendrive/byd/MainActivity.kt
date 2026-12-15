@@ -1051,12 +1051,14 @@ class MainActivity : ComponentActivity(), Actions {
     private suspend fun loadWallpapers() {
         val W = io.github.opendrive.byd.wallpaper.Wallpapers
         val b = vm.prefs.builtinWp
+        // the picture at the screen's own size, never larger (less for the car's screen to draw)
+        val w = maxOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels).coerceIn(640, 1920)
         val (main, day) = withContext(Dispatchers.IO) {
             when (b) {
-                1 -> W.builtIn(this@MainActivity, "dusk") to W.builtIn(this@MainActivity, "day")
-                2 -> W.builtIn(this@MainActivity, "dusk") to null
-                3 -> W.builtIn(this@MainActivity, "day") to null
-                else -> W.load(this@MainActivity) to null
+                1 -> W.builtIn(this@MainActivity, "dusk", w) to W.builtIn(this@MainActivity, "day", w)
+                2 -> W.builtIn(this@MainActivity, "dusk", w) to null
+                3 -> W.builtIn(this@MainActivity, "day", w) to null
+                else -> W.load(this@MainActivity, w) to null
             }
         }
         wallpaper = main?.asImageBitmap(); wallpaperDay = day?.asImageBitmap(); builtinWp = b.coerceAtLeast(0)
@@ -1074,7 +1076,7 @@ class MainActivity : ComponentActivity(), Actions {
         toast("Downloading the wallpaper…")
         lifecycleScope.launch {
             val bmp = withContext(Dispatchers.IO) {
-                io.github.opendrive.byd.wallpaper.Wallpapers.download(this@MainActivity, p)?.let { io.github.opendrive.byd.wallpaper.Wallpapers.load(this@MainActivity) }
+                io.github.opendrive.byd.wallpaper.Wallpapers.download(this@MainActivity, p)?.let { io.github.opendrive.byd.wallpaper.Wallpapers.load(this@MainActivity, maxOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels).coerceIn(640, 1920)) }
             }
             if (bmp == null) { toast("The wallpaper did not download. Check the car's internet connection"); return@launch }
             wallpaper = bmp.asImageBitmap(); wallpaperDay = null

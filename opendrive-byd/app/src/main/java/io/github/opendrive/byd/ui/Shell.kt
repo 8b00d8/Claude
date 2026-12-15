@@ -230,14 +230,17 @@ data class Net(val wifi: Int? = null, val cell: Int? = null)
 
 @Composable
 fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
-    Box(Modifier.fillMaxSize().background(Od.background)) {
-        // the wallpaper, with a veil so the cards and text stay easy to read
-        val wp = if (Od.light && ui.wallpaperDay != null) ui.wallpaperDay else ui.wallpaper
-        if (wp != null && ui.setup.backdrop == 3) {
-            Image(wp, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-            // home shows the picture; the other pages veil it more so their text stays easy to read
+    val wp = if (Od.light && ui.wallpaperDay != null) ui.wallpaperDay else ui.wallpaper
+    val picture = wp != null && ui.setup.backdrop == 3
+    // with a wallpaper the plain background is never seen: not drawn at all (one full-screen layer less)
+    Box(Modifier.fillMaxSize().then(if (picture) Modifier else Modifier.background(Od.background))) {
+        if (picture) {
+            // the wallpaper with its veil in one drawing (the veil keeps cards and text easy to read;
+            // the other pages veil it more): no second full-screen layer for the car's screen to blend
             val veil = if (page == Page.HOME) 0f else .3f
-            Box(Modifier.fillMaxSize().background(if (Od.light) Color.White.copy(alpha = .35f + veil) else Color.Black.copy(alpha = .42f + veil)))
+            val tint = if (Od.light) Color.White.copy(alpha = .35f + veil) else Color.Black.copy(alpha = .42f + veil)
+            Image(wp!!, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(tint, androidx.compose.ui.graphics.BlendMode.SrcOver))
         }
         // with the car's bars hidden, Android still keeps their strips empty: use the whole screen instead
         // OpenDrive hides the screen's bars itself too (plain Android screens follow that); some screens

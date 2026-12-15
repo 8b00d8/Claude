@@ -98,7 +98,15 @@ object Wallpapers {
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
         var sample = 1
         while (o.outWidth / (sample * 2) >= maxW) sample *= 2
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+        // 16-bit colour: half the memory the screen has to read for every frame (no visible difference on a photo)
+        val b = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply {
+            inSampleSize = sample; inPreferredConfig = Bitmap.Config.RGB_565
+        }) ?: return null
+        // exactly the screen's width: no larger picture than the screen to scale on every frame
+        if (b.width <= maxW) return b
+        val s = Bitmap.createScaledBitmap(b, maxW, (b.height.toLong() * maxW / b.width).toInt(), true)
+        if (s !== b) b.recycle()
+        return s
     }
 
     private fun open(url: String): java.io.InputStream {

@@ -363,14 +363,15 @@ internal fun MediaCard(ui: Ui, a: Actions, modifier: Modifier) = BoxWithConstrai
 /** Four bars bouncing to show sound is playing. */
 @Composable
 private fun SoundBars(modifier: Modifier) {
-    val t = rememberInfiniteTransition(label = "bars")
-    val hs = listOf(520, 380, 640, 450).map { d ->
-        t.animateFloat(.25f, 1f, infiniteRepeatable(tween(d), RepeatMode.Reverse), label = "bar$d")
-    }
+    // a few steps a second, not a smooth animation: a car's screen would otherwise redraw everything
+    // 60 times a second for as long as music plays, which slows the whole screen down
+    var step by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(180); step++ } }
+    val pattern = remember { listOf(floatArrayOf(.35f, .8f, .55f, 1f, .45f, .7f), floatArrayOf(.9f, .4f, .75f, .3f, 1f, .55f), floatArrayOf(.5f, 1f, .35f, .7f, .6f, .9f), floatArrayOf(.75f, .55f, 1f, .45f, .3f, .8f)) }
     androidx.compose.foundation.Canvas(modifier) {
         val w = size.width / 7f
-        hs.forEachIndexed { i, h ->
-            val bh = size.height * h.value
+        pattern.forEachIndexed { i, p ->
+            val bh = size.height * p[step % p.size]
             drawRoundRect(Color.White, androidx.compose.ui.geometry.Offset(i * 2 * w, size.height - bh), androidx.compose.ui.geometry.Size(w, bh), androidx.compose.ui.geometry.CornerRadius(w / 2, w / 2))
         }
     }
