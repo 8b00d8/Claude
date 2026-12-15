@@ -570,6 +570,7 @@ class MainActivity : ComponentActivity(), Actions {
             floating = p.floatingButton,
             doorAlert = p.doorMode != 0,
             doorMode = p.doorMode,
+            windowReminder = p.windowReminder,
             dockSize = p.dockSize,
             clock24 = p.clock24,
             greeting = p.greeting,
@@ -689,6 +690,10 @@ class MainActivity : ComponentActivity(), Actions {
             "replace_home" -> p.replaceHome = !p.replaceHome
             "autostart" -> p.autostart = !p.autostart
             "floating" -> { p.floatingButton = !p.floatingButton; HubService.sync(this) }
+            "window_reminder" -> p.windowReminder = !p.windowReminder
+            "window_reminder_test" -> io.github.opendrive.byd.service.WindowReminder.show(this, "front left window and sunroof", vm.vehicle.state.value.windowControl) {
+                vm.vehicle.window(null, io.github.opendrive.byd.vehicle.WindowCmd.CLOSE)
+            }
             "door_alert" -> p.doorMode = if (p.doorMode == 0) 2 else 0
             "door_0", "door_1", "door_2" -> p.doorMode = what.last().digitToInt()
             "dock_0", "dock_1", "dock_2" -> p.dockSize = what.last().digitToInt()
@@ -1120,6 +1125,18 @@ class MainActivity : ComponentActivity(), Actions {
     private fun longToast(s: String) = android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_LONG).show()
 
     override fun window(index: Int?, cmd: Int) = vm.vehicle.window(index, cmd)
+    override fun carSet(ctl: Ctl, value: Int) {
+        when (vm.vehicle.set(ctl, value)) {
+            VehicleRepository.Refusal.MOVING -> toast("Only when the car is parked")
+            VehicleRepository.Refusal.UNSUPPORTED -> toast("This car does not have that")
+            else -> {}
+        }
+    }
+    override fun roofStop(ctl: Ctl) = vm.vehicle.roofStop(ctl)
+    override fun leaveCar() {
+        val done = vm.vehicle.leaveCar()
+        toast(if (done.isEmpty()) "Nothing to close on this car" else done.joinToString(", ").replaceFirstChar { it.uppercase() })
+    }
 
     override fun climate(op: String) {
         val v = vm.vehicle

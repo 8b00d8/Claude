@@ -203,6 +203,11 @@ class Prefs(context: Context) {
         get() = sp.getInt("door_mode", if (sp.getBoolean("door_alert", true)) 2 else 0)
         set(v) = sp.edit().putInt("door_mode", v).putBoolean("door_alert", v != 0).apply()
 
+    /** A reminder when the car is parked with a window or the sunroof still open. */
+    var windowReminder: Boolean
+        get() = sp.getBoolean("window_reminder", true)
+        set(v) = sp.edit().putBoolean("window_reminder", v).apply()
+
     /** Size of the app icons in the dock: 0 small, 1 medium, 2 large. */
     var dockSize: Int
         get() = sp.getInt("dock_size", 1)

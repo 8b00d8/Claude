@@ -70,7 +70,7 @@ class DemoSource : VehicleSource {
                 values[Ctl.ENGINE_RPM] = if (speed > 78) (1400 + speed * 12).toInt() else 0 // like a DM-i: the engine helps at speed
                 HashMap(values)
             },
-            writable = Ctl.entries.filter { !it.readOnly }.toSet(), windowControl = true,
+            writable = Ctl.entries.filter { !it.readOnly }.toSet(), windowControl = true, radar = listOf(1, 1, 2, 3, 1, 1, 1, 1),
         )
     }
 

@@ -114,6 +114,12 @@ interface Actions {
     fun climate(op: String)
     /** A window: [index] 0 front left .. 3 rear right, null all; [cmd] a [io.github.opendrive.byd.vehicle.WindowCmd]. */
     fun window(index: Int?, cmd: Int) {}
+    /** A comfort or body control (seats, wheel heat, sunroof, blind, mirrors). */
+    fun carSet(ctl: io.github.opendrive.byd.vehicle.Ctl, value: Int) {}
+    /** Stops the sunroof or blind where it is. */
+    fun roofStop(ctl: io.github.opendrive.byd.vehicle.Ctl) {}
+    /** Leaving the car: windows and sunroof closed, mirrors folded (whatever this car has). */
+    fun leaveCar() {}
 }
 
 /** Everything a screen shows. */
@@ -213,6 +219,7 @@ data class Setup(
     val version: String = "",
     /** 0 nothing, 1 OpenDrive's door picture, 2 the car's 360 camera. */
     val doorMode: Int = 2,
+    val windowReminder: Boolean = true,
     val dockSize: Int = 1,
     val dockLabels: Boolean = false,
     val clock24: Boolean = true,

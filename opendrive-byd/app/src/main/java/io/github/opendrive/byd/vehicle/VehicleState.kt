@@ -21,6 +21,8 @@ data class VehicleState(
     val writable: Set<Ctl> = emptySet(),
     /** The windows can be opened and closed from the screen. */
     val windowControl: Boolean = false,
+    /** Parking sensors: 8 places, 1 clear, 2 green, 3 yellow, 4 red, 0 no reading; null when the car has none. */
+    val radar: List<Int>? = null,
 ) {
     enum class Source { NONE, BYD, DEMO }
 
@@ -61,7 +63,7 @@ enum class Ctl(val max: Int, val moving: Boolean = true, val readOnly: Boolean =
     LOCK(1), TRUNK(1, moving = false), MIRROR_FOLD(1, moving = false),
     DOOR_FL(1, readOnly = true), DOOR_FR(1, readOnly = true), DOOR_RL(1, readOnly = true), DOOR_RR(1, readOnly = true),
     HOOD(1, readOnly = true),
-    SEAT_HEAT_DRIVER(3), SEAT_HEAT_PASS(3), SEAT_VENT_DRIVER(3), SEAT_VENT_PASS(3),
+    SEAT_HEAT_DRIVER(2), SEAT_HEAT_PASS(2), SEAT_VENT_DRIVER(2), SEAT_VENT_PASS(2),
     WHEEL_HEAT(1), DEFROST_FRONT(1), DEFROST_REAR(1), AC_AUTO(1),
     ENERGY_MODE(1), // 0 = EV, 1 = HEV
     DRIVE_MODE(2), // 0 = Eco, 1 = Normal, 2 = Sport

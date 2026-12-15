@@ -170,6 +170,7 @@ class HubService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == WindowReminder.ACTION_CLOSE) closeAll()
         refresh()
         return START_STICKY
     }
@@ -194,6 +195,7 @@ class HubService : Service() {
         repo.start(scope)
         watch = scope.launch {
             var lastOpen = emptySet<Ctl>()
+            var lastGear: String? = null
             repo.state.collect { st ->
                 if (st.source != VehicleState.Source.BYD) return@collect
                 val r = st.gear == "R"
@@ -202,8 +204,31 @@ class HubService : Service() {
                 val open = Ctl.openings.filter { (st[it] ?: 0) > 0 }.toSet()
                 doors(open, lastOpen, parked = st.parked && !r)
                 lastOpen = open
+                // just parked (from a driving gear into P) with a window or the sunroof open
+                if (st.gear == "P" && lastGear != null && lastGear != "P" && prefs.windowReminder) {
+                    val names = linkedMapOf(Ctl.WINDOW_FL to "front left window", Ctl.WINDOW_FR to "front right window",
+                        Ctl.WINDOW_RL to "rear left window", Ctl.WINDOW_RR to "rear right window", Ctl.SUNROOF to "sunroof")
+                    val left = names.filterKeys { (st[it] ?: 0) > 0 }.values.toList()
+                    if (left.isNotEmpty()) {
+                        val wins = left.count { it.endsWith("window") }
+                        val what = (if (wins == 4) listOf("windows") + left.filterNot { it.endsWith("window") } else left)
+                            .let { if (it.size > 1) it.dropLast(1).joinToString(", ") + " and " + it.last() else it[0] }
+                        val canClose = st.windowControl || Ctl.SUNROOF in st.writable
+                        WindowReminder.show(this@HubService, what, canClose) { closeAll() }
+                    }
+                }
+                if (st.gear != "P" && lastGear == "P") WindowReminder.hide(this@HubService)
+                if (st.gear != null) lastGear = st.gear
             }
         }
+    }
+
+    private fun closeAll() {
+        val repo = vehicle ?: VehicleRepository.shared(this).also { vehicle = it }
+        val st = repo.state.value
+        if (st.windowControl) repo.window(null, io.github.opendrive.byd.vehicle.WindowCmd.CLOSE)
+        if (Ctl.SUNROOF in st.writable && (st[Ctl.SUNROOF] ?: 0) > 0) repo.set(Ctl.SUNROOF, 0)
+        WindowReminder.hide(this)
     }
 
     // ---- a door opens while parked: the car's own 360 camera view (it draws the open doors),

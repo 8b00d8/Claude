@@ -57,7 +57,11 @@ fun CarScreen(ui: Ui, a: Actions) {
             TopView(c, blink)
             Tyres(c)
             Energy(c)
+            LeaveCar(c, a)
+            Parking(c)
+            Comfort(c, a)
             Windows(c, a)
+            Roof(c, a)
             Climate(c, ui)
             Body(c)
             Trips()
@@ -486,6 +490,123 @@ private fun Climate(c: VehicleState, ui: Ui) {
         ui.weather?.let { Line2("Weather" + (it.place?.let { p -> " in $p" } ?: ""), "%.0f°  %s".format(it.tempC, it.words)) }
     }
 }
+
+/** One tap when getting out: windows and sunroof closed, mirrors folded (only what this car has). */
+@Composable
+private fun LeaveCar(c: VehicleState, a: Actions) {
+    val parts = listOfNotNull(
+        if (c.windowControl) "windows" else null,
+        if (Ctl.SUNROOF in c.writable) "sunroof" else null,
+        if (Ctl.MIRROR_FOLD in c.writable) "mirrors" else null,
+    )
+    if (parts.isEmpty()) return
+    Panel(Modifier.fillMaxWidth(), onClick = { a.leaveCar() }, color = Od.Accent, pad = 18.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Lock, null, tint = Od.OnAccent, modifier = Modifier.size(30.dp))
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                T("Leaving the car", 19.sp, Od.OnAccent, FontWeight.SemiBold)
+                T("Closes the " + parts.joinToString(" and ").replace("mirrors", "mirrors (folds)"), 14.sp, Od.OnAccent.copy(alpha = .8f))
+            }
+        }
+    }
+}
+
+/** Parking sensors: each place in its colour, shown while reversing or when something is close. */
+@Composable
+private fun Parking(c: VehicleState) {
+    val r = c.radar ?: return
+    if (c.gear != "R" && r.none { it >= 2 }) return
+    fun col(v: Int) = when (v) { 4 -> Od.Red; 3 -> Od.Amber; 2 -> Od.Green; 1 -> Od.Text.copy(alpha = .12f); else -> Color.Transparent }
+    val worst = r.maxOrNull() ?: 0
+    Card("Parking sensors", Icons.Outlined.DirectionsCar) {
+        T(when (worst) { 4 -> "Very close: stop"; 3 -> "Close"; 2 -> "Something nearby"; else -> "All clear" }, 18.sp,
+            if (worst >= 3) col(worst) else Od.Text, FontWeight.SemiBold)
+        Spacer(Modifier.height(10.dp))
+        // the car from above: front sensors on top, rear below, sides beside it
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(170.dp)) {
+            val w = size.width; val h = size.height
+            val cw = w * .22f; val ch = h * .62f; val x0 = (w - cw) / 2; val y0 = (h - ch) / 2
+            drawRoundRect(Od.Text.copy(alpha = .18f), androidx.compose.ui.geometry.Offset(x0, y0), androidx.compose.ui.geometry.Size(cw, ch), androidx.compose.ui.geometry.CornerRadius(cw * .3f))
+            val bar = androidx.compose.ui.geometry.Size(cw * .42f, h * .07f)
+            fun at(v: Int, x: Float, y: Float, s: androidx.compose.ui.geometry.Size = bar) = drawRoundRect(col(v), androidx.compose.ui.geometry.Offset(x - s.width / 2, y - s.height / 2), s, androidx.compose.ui.geometry.CornerRadius(s.height / 2))
+            val front = y0 - h * .08f; val back = y0 + ch + h * .08f
+            at(r.getOrElse(0) { 0 }, x0 + cw * .12f, front); at(r.getOrElse(6) { 0 }, x0 + cw * .38f, front - h * .02f)
+            at(r.getOrElse(7) { 0 }, x0 + cw * .62f, front - h * .02f); at(r.getOrElse(1) { 0 }, x0 + cw * .88f, front)
+            at(r.getOrElse(2) { 0 }, x0 + cw * .2f, back); at(r.getOrElse(3) { 0 }, x0 + cw * .8f, back)
+            val side = androidx.compose.ui.geometry.Size(h * .07f, ch * .4f)
+            at(r.getOrElse(4) { 0 }, x0 - w * .05f, h / 2, side); at(r.getOrElse(5) { 0 }, x0 + cw + w * .05f, h / 2, side)
+        }
+    }
+}
+
+/** Seat heating and cooling, and the heated wheel: only what this car has. Each tap steps Off, Low, High. */
+@Composable
+private fun Comfort(c: VehicleState, a: Actions) {
+    val items = listOf(
+        Triple(Ctl.SEAT_HEAT_DRIVER, "Driver seat heat", Od.Amber), Triple(Ctl.SEAT_HEAT_PASS, "Passenger seat heat", Od.Amber),
+        Triple(Ctl.SEAT_VENT_DRIVER, "Driver seat cooling", Cyan), Triple(Ctl.SEAT_VENT_PASS, "Passenger seat cooling", Cyan),
+        Triple(Ctl.WHEEL_HEAT, "Steering wheel heat", Od.Amber),
+    ).filter { it.first in c.writable }
+    if (items.isEmpty()) return
+    Card("Seats and wheel", Icons.Outlined.AcUnit) {
+        items.forEachIndexed { i, (ctl, name, tint) ->
+            if (i > 0) Spacer(Modifier.height(10.dp))
+            val v = c[ctl] ?: 0
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                T(name, 16.sp, modifier = Modifier.weight(1f))
+                val levels = if (ctl == Ctl.WHEEL_HEAT) listOf("Off", "On") else listOf("Off", "Low", "High")
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    levels.forEachIndexed { lv, word ->
+                        val on = v == lv
+                        Box(
+                            Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) (if (lv == 0) Od.CardHi else tint.copy(alpha = .25f)) else Od.CardHi.copy(alpha = .5f))
+                                .clickable { a.carSet(ctl, lv) }.padding(horizontal = 14.dp, vertical = 9.dp),
+                        ) { T(word, 14.sp, if (on && lv > 0) tint else if (on) Od.Text else Od.Dim, FontWeight.SemiBold) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Sunroof, its blind and folding mirrors: each only when this car has it. */
+@Composable
+private fun Roof(c: VehicleState, a: Actions) {
+    val roof = Ctl.SUNROOF in c.writable; val shade = Ctl.SUNSHADE in c.writable; val mirrors = Ctl.MIRROR_FOLD in c.writable
+    if (!roof && !shade && !mirrors) return
+    Card(if (roof || shade) "Roof and mirrors" else "Mirrors", Icons.Outlined.DirectionsCar) {
+        if (roof) RoofRow("Sunroof", c[Ctl.SUNROOF]) {
+            WinButton("Open") { a.carSet(Ctl.SUNROOF, 100) }; WinButton("Air") { a.carSet(Ctl.SUNROOF, 21) }
+            WinButton("Close") { a.carSet(Ctl.SUNROOF, 0) }; WinButton("Stop", stop = true) { a.roofStop(Ctl.SUNROOF) }
+        }
+        if (shade) { if (roof) Spacer(Modifier.height(10.dp)); RoofRow("Sun blind", c[Ctl.SUNSHADE]) {
+            WinButton("Open") { a.carSet(Ctl.SUNSHADE, 100) }; WinButton("Close") { a.carSet(Ctl.SUNSHADE, 0) }; WinButton("Stop", stop = true) { a.roofStop(Ctl.SUNSHADE) }
+        } }
+        if (mirrors) {
+            if (roof || shade) Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    T("Mirrors", 16.sp)
+                    T(if ((c[Ctl.MIRROR_FOLD] ?: 0) == 1) "Folded" else "Open", 13.sp, Od.Dim)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    WinButton("Fold") { a.carSet(Ctl.MIRROR_FOLD, 1) }; WinButton("Unfold") { a.carSet(Ctl.MIRROR_FOLD, 0) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoofRow(name: String, pct: Int?, buttons: @Composable RowScope.() -> Unit) =
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            T(name, 16.sp)
+            pct?.let { v -> T(if (v == 0) "Closed" else if (v >= 100) "Open" else "$v% open", 13.sp, if (v > 0) Od.Amber else Od.Dim) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), content = buttons)
+    }
 
 /** The windows from the screen: each one, or all four at once (open, a crack of air, close, stop). */
 @Composable

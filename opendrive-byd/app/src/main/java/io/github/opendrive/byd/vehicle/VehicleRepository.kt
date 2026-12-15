@@ -212,6 +212,27 @@ class VehicleRepository private constructor(private val context: Context, privat
         return null
     }
 
+    /** Stops the sunroof or the blind where it is. */
+    fun roofStop(ctl: Ctl) {
+        val s = source ?: return
+        commands.execute { try { s.set(ctl, BydBus.ROOF_STOP) } catch (_: Throwable) {} }
+    }
+
+    /**
+     * Leaving the car: every window and the sunroof closed and the mirrors folded, each only where this car has it.
+     * Returns what was done, in words.
+     */
+    fun leaveCar(): List<String> {
+        val st = state.value
+        val s = source ?: return emptyList()
+        val done = mutableListOf<String>()
+        if (st.windowControl) { window(null, WindowCmd.CLOSE); done += "windows closing" }
+        if (Ctl.SUNROOF in st.writable) { set(Ctl.SUNROOF, 0); done += "sunroof closing" }
+        if (Ctl.MIRROR_FOLD in st.writable) { set(Ctl.MIRROR_FOLD, 1); done += "mirrors folding" }
+        android.util.Log.i("OpenDriveCar", "leaving the car: $done (source ${s.kind})")
+        return done
+    }
+
     /** Opens, closes or stops one window ([index] 0..3) or all of them (null). */
     fun window(index: Int?, cmd: Int) {
         val s = source ?: return

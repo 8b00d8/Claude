@@ -24,6 +24,7 @@ class BydAutoSource private constructor(app: Context) : VehicleSource {
     private val gearbox = device(GEARBOX)
     private val tyre = device(TYRE)
     private val sensor = device(SENSOR)
+    private val radarDev = device(RADAR)
 
     private val acClass = Reflect.findClass(AC)
     private val areaMain = acClass?.let { Reflect.intConst(it, "AC_TEMPERATURE_MAIN", "AC_TEMP_MAIN") } ?: 1
@@ -97,8 +98,9 @@ class BydAutoSource private constructor(app: Context) : VehicleSource {
             tyresKpa = tyres,
             climate = readClimate(),
             values = readControls(),
-            writable = writable,
-            windowControl = bus?.hasWindows == true,
+            writable = writable + (bus?.supported?.toSet() ?: emptySet()),
+            windowControl = windowsSeen,
+            radar = readRadar(),
         )
     }
 
@@ -153,7 +155,8 @@ class BydAutoSource private constructor(app: Context) : VehicleSource {
         }
         out.putAll(openings)
         bus?.let { b ->
-            Ctl.windows.forEachIndexed { i, w -> b.windowPercent(i)?.let { out[w] = it } }
+            Ctl.windows.forEachIndexed { i, w -> b.windowPercent(i)?.let { out[w] = it; if (b.hasWindows) windowsSeen = true } }
+            b.readComfort(out)
             b.steering()?.let { out[Ctl.STEERING] = it }
             b.turnSignals()?.let { t ->
                 // the signal follows the lamp, which flashes: an indicator counts as on until it has been dark for a moment
@@ -169,7 +172,24 @@ class BydAutoSource private constructor(app: Context) : VehicleSource {
 
     override fun window(index: Int?, cmd: Int): Boolean = bus?.window(index, cmd) ?: false
 
+    /** The windows answered with a position at least once: they can be driven from the screen. */
+    @Volatile private var windowsSeen = false
+
+    /**
+     * The parking sensors, as BYD's radar reports them: for each of 8 places (front left, front right, rear left,
+     * rear right, left, right, front left middle, front right middle) 1 clear, 2 green, 3 yellow, 4 red.
+     * Null when this car has no sensors that answer.
+     */
+    private fun readRadar(): List<Int>? {
+        val d = radarDev ?: return null
+        val all = runCatching { d.javaClass.getMethod("getAllRadarProbeStates").invoke(d) as? IntArray }.getOrNull()?.toList()
+        val list = all?.takeIf { it.size >= 4 } ?: (1..8).map { a -> Reflect.number(d, listOf("getRadarProbeState"), a)?.toInt() ?: 0 }
+        return list.map { if (it in 1..4) it else 0 }.takeIf { l -> l.any { it in 1..4 } }
+    }
+
     override fun set(ctl: Ctl, value: Int): Boolean {
+        // the comfort and body controls this car answered for on BYD's signal bus
+        bus?.let { b -> if (ctl in b.supported) return b.set(ctl, value) }
         val a = ac
         if (a != null) when (ctl) {
             // (source, mode): 0 = auto, 1 = manual

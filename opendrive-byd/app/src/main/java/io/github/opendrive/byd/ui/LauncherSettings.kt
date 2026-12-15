@@ -318,6 +318,16 @@ private fun DoorsPage(ui: Ui, a: Actions) {
             }
         }
     }
+    Section("Windows") {
+        Row_(Icons.Outlined.Window, "Open window reminder",
+            "When you park (into P) with a window or the sunroof open, a card shows on top of any app with a Close all button") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Pill("Try it", false) { a.toggle("window_reminder_test") }
+                Spacer(Modifier.width(10.dp))
+                Toggle(s.windowReminder) { a.toggle("window_reminder") }
+            }
+        }
+    }
     Section("Doors now") {
         val names = mapOf(
             Ctl.DOOR_FL to "front left door", Ctl.DOOR_FR to "front right door",

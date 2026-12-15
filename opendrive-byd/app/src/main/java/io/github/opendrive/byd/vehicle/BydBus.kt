@@ -17,7 +17,7 @@ class BydBus private constructor(private val manager: Any, private val getInt: j
     }
 
     private fun int(id: Int): Int? = runCatching { getInt.invoke(manager, 0, id) as? Int }.getOrNull()
-        ?.takeIf { it != UNAVAILABLE && it != NOT_FITTED }
+        ?.takeIf { it != UNAVAILABLE && it != NOT_FITTED && it != -10011 && it != -10013 && it >= 0 }
 
     private fun double(id: Int): Double? = runCatching { getDouble?.invoke(manager, 0, id) as? Double }.getOrNull()
         ?.takeIf { !it.isNaN() && it != UNAVAILABLE.toDouble() && it != NOT_FITTED.toDouble() }
@@ -54,6 +54,66 @@ class BydBus private constructor(private val manager: Any, private val getInt: j
         var ok = true
         for (k in 0..3) { if (k > 0) Thread.sleep(400); ok = write("Bodywork", WINDOW_CTRL[k], cmd) && ok }
         return ok
+    }
+
+    // ---- comfort and body: each one only when this car answers for it ----
+
+    /** Controls this car has answered for at least once (the screen shows only these). */
+    val supported: MutableSet<Ctl> = java.util.Collections.synchronizedSet(mutableSetOf())
+
+    private fun seatField(c: Ctl) = when (c) {
+        Ctl.SEAT_HEAT_DRIVER -> "SET_DRIVER_SEAT_HEATING_STATE"; Ctl.SEAT_HEAT_PASS -> "SET_PASSENGER_SEAT_HEATING_STATE"
+        Ctl.SEAT_VENT_DRIVER -> "SET_DRIVER_SEAT_VENTILATING_STATE"; else -> "SET_PASSENGER_SEAT_VENTILATING_STATE"
+    }
+    private val seats = listOf(Ctl.SEAT_HEAT_DRIVER, Ctl.SEAT_HEAT_PASS, Ctl.SEAT_VENT_DRIVER, Ctl.SEAT_VENT_PASS)
+
+    /** What the roof has: 1 glass and blind, 2 blind only, 3 glass (anti-pinch); null none or not said. */
+    private val roof: Int? by lazy { read("Bodywork", "BODYWORK_MOON_ROOF_CONFIG").also { Log.i(TAG, "roof config: $it") } }
+    private val hasSunroof get() = roof == 1 || roof == 3
+    private val hasShade get() = roof == 1 || roof == 2
+
+    /** The mirror state signal (1 folded, 2 unfolded), found by name in whichever group this car keeps it. */
+    private val mirrorState: Pair<String, String>? by lazy {
+        val found = runCatching {
+            Class.forName("android.hardware.bydauto.BYDAutoFeatureIds").declaredClasses.flatMap { g ->
+                g.fields.filter { f -> f.name.contains("MIRROR") && f.name.endsWith("STATE") && !f.name.contains("MOVING") && f.name.contains("REAR") }
+                    .map { f -> g.simpleName to f.name }
+            }
+        }.getOrDefault(emptyList())
+        Log.i(TAG, "mirror signals: ${found.joinToString { it.second }.ifEmpty { "none" }}")
+        found.firstOrNull { read(it.first, it.second) in 1..2 }
+    }
+    /** Power folding fitted: a mirror-fold config that reads 0 means no (only when the car has such a config). */
+    private val mirrorFoldFitted: Boolean by lazy {
+        val cfg = runCatching {
+            Class.forName("android.hardware.bydauto.BYDAutoFeatureIds").declaredClasses.flatMap { g ->
+                g.fields.filter { f -> f.name.contains("MIRROR") && f.name.contains("FOLD") && (f.name.contains("CONFIG") || f.name.contains("HAS")) }.map { f -> g.simpleName to f.name }
+            }
+        }.getOrDefault(emptyList()).mapNotNull { read(it.first, it.second) }
+        Log.i(TAG, "mirror fold config: $cfg")
+        cfg.isEmpty() || cfg.any { it > 0 }
+    }
+
+    /** Reads every comfort and body value this car gives, into [out]. */
+    fun readComfort(out: MutableMap<Ctl, Int>) {
+        for (c in seats) read("Setting", seatField(c))?.takeIf { it in 1..4 }?.let { out[c] = (it - 1).coerceIn(0, 2); supported += c }
+        read("Setting", "SET_AUTO_STEER_WHEEL_HEATING_GEAR")?.takeIf { it in 0..5 }?.let { out[Ctl.WHEEL_HEAT] = if (it > 0) 1 else 0; supported += Ctl.WHEEL_HEAT }
+        if (hasSunroof) read("Bodywork", "BODYWORK_MOON_ROOF_OPEN_PERCENT")?.takeIf { it in 0..100 }?.let { out[Ctl.SUNROOF] = it; supported += Ctl.SUNROOF }
+        if (hasShade) read("Bodywork", "BODYWORK_SUNSHADE_PANEL_PERCENT")?.takeIf { it in 0..100 }?.let { out[Ctl.SUNSHADE] = it; supported += Ctl.SUNSHADE }
+        if (mirrorFoldFitted) mirrorState?.let { (g, f) -> read(g, f)?.takeIf { it in 1..2 }?.let { out[Ctl.MIRROR_FOLD] = if (it == 1) 1 else 0; supported += Ctl.MIRROR_FOLD } }
+    }
+
+    /** Sends a comfort or body command. False when this car has no such control. */
+    fun set(c: Ctl, value: Int): Boolean = when (c) {
+        in seats -> write("Setting", seatField(c) + "_SET", value.coerceIn(0, 2) + 1)
+        Ctl.WHEEL_HEAT -> write("Setting", "SET_AUTO_STEER_WHEEL_HEATING_GEAR_SET", if (value > 0) 1 else 0)
+        // the glass will not take 1..20 %: the smallest opening is 21; 254 stops it where it is
+        Ctl.SUNROOF -> hasSunroof && write("Bodywork", "BODYWORK_MOON_ROOF_OPEN_PERCENT_SET",
+            when { value == ROOF_STOP -> ROOF_STOP; value <= 0 -> 0; else -> value.coerceIn(21, 100) })
+        Ctl.SUNSHADE -> hasShade && write("Bodywork", "BODYWORK_SUNSHADE_PANEL_PERCENT_SET", if (value == ROOF_STOP) ROOF_STOP else value.coerceIn(0, 100))
+        // 1 fold, 2 unfold
+        Ctl.MIRROR_FOLD -> write("Setting", "SET_OUTSIDE_REARVIEW_MIRROR_FOLD_SET", if (value > 0) 1 else 2)
+        else -> false
     }
 
     /** The steering signal on this car: any field named with STEER and ANGLE, found once. */
@@ -98,6 +158,8 @@ class BydBus private constructor(private val manager: Any, private val getInt: j
         private const val TAG = "OpenDriveCar"
         private const val UNAVAILABLE = 65535
         private const val NOT_FITTED = 65534
+        /** Stops the sunroof or blind where it is. */
+        const val ROOF_STOP = 254
         private val WINDOW_PERCENT = listOf("BODYWORK_WINDOW_LEFT_FRONT_PERCENT", "BODYWORK_WINDOW_RIGHT_FRONT_PERCENT", "BODYWORK_WINDOW_LEFT_REAR_PERCENT", "BODYWORK_WINDOW_RIGHT_REAR_PERCENT")
         private val WINDOW_CTRL = listOf("BODYWORK_LF_WINDOW_CTRL_SET", "BODYWORK_RF_WINDOW_CTRL_SET", "BODYWORK_LR_WINDOW_CTRL_SET", "BODYWORK_RR_WINDOW_CTRL_SET")
 
