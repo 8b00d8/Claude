@@ -819,7 +819,7 @@ class MainActivity : ComponentActivity(), Actions {
         }
         android.util.Log.i("OpenDriveCar", "report:\n$text\n${(r as? io.github.opendrive.byd.car.CarShell.Outcome.Done)?.output.orEmpty()}")
         val d = android.app.AlertDialog.Builder(this).setTitle("Car connection").setMessage(text)
-        if (!isHome) d.setPositiveButton("Make OpenDrive the Home") { _, _ -> if (!askHomeAgain()) askAndroidHome() }.setNegativeButton("Later", null)
+        if (!isDefaultHome()) d.setPositiveButton("Make OpenDrive the Home") { _, _ -> if (!askHomeAgain()) askAndroidHome() }.setNegativeButton("Later", null)
         else d.setPositiveButton("OK", null)
         d.show()
     }
