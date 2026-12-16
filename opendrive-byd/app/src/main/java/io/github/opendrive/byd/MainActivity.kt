@@ -101,6 +101,8 @@ class MainActivity : ComponentActivity(), Actions {
             vm.prefs.board = io.github.opendrive.byd.ui.BoardItem.save(board); vm.prefs.homeV3 = true
         }
         mapWidget = vm.prefs.mapWidget
+        if (savedInstanceState == null && profiles.list.size >= 2) askDriver = true
+        lifecycleScope.launch { delay(3000); checkSeat() }
         recentApps = vm.prefs.recentApps
         // the map card shows Google's own map when Google Maps has its map widget (asks nothing here)
         window.decorView.post { setupGoogleMap(ask = false) }
@@ -238,6 +240,8 @@ class MainActivity : ComponentActivity(), Actions {
                     ),
                     banner, this@MainActivity,
                 )
+                if (askDriver && !showSetup) io.github.opendrive.byd.ui.DriverPicker(profiles.list, profiles.activeId,
+                    onPick = { profilePick(it) }, onDismiss = { askDriver = false })
                 when (val pk = picking) {
                     is Picking.Target -> PinPicker(
                         "${pk.t.title} opens…", "Pick the car's app for this button", apps,
@@ -571,6 +575,8 @@ class MainActivity : ComponentActivity(), Actions {
             doorAlert = p.doorMode != 0,
             doorMode = p.doorMode,
             windowReminder = p.windowReminder,
+            profiles = profiles.list, profile = profiles.activeId,
+            seatReadable = seatReadable, seatSaved = profiles.seat != null, seatMoving = seatMoving, seatNoMove = seatNoMove,
             dockSize = p.dockSize,
             clock24 = p.clock24,
             greeting = p.greeting,
@@ -1133,6 +1139,105 @@ class MainActivity : ComponentActivity(), Actions {
         }
     }
     override fun roofStop(ctl: Ctl) = vm.vehicle.roofStop(ctl)
+    // ---- driver profiles and seat memory ----
+
+    private val profiles by lazy { io.github.opendrive.byd.Profiles(this) }
+    private val seatMem by lazy { io.github.opendrive.byd.vehicle.SeatMemory.create(this) }
+    private var seatReadable = false
+    @Volatile private var seatMoving = false
+    private var seatNoMove = false
+    @Volatile private var seatStopAsked = false
+    /** "Who's driving?" at the car's start, when there are two or more profiles. */
+    private var askDriver by mutableStateOf(false)
+
+    private fun comfortNow(): Map<Ctl, Int> {
+        val st = vm.vehicle.state.value
+        return io.github.opendrive.byd.Profiles.COMFORT.filter { it in st.writable }.mapNotNull { c -> st[c]?.let { c to it } }.toMap()
+    }
+
+    /** Looks once whether this car reports the seat position. */
+    private fun checkSeat() = lifecycleScope.launch(Dispatchers.IO) {
+        val ok = seatMem?.current() != null
+        withContext(Dispatchers.Main) { if (ok != seatReadable) { seatReadable = ok; refreshSetup() } }
+    }
+
+    override fun profilePick(id: String) {
+        askDriver = false
+        if (id == profiles.activeId) return
+        val send = profiles.switchTo(id, comfortNow())
+        vm.apps.reloadPins()
+        val st = vm.vehicle.state.value
+        lifecycleScope.launch(Dispatchers.IO) {
+            for ((c, v) in send) if (c in st.writable && st[c] != v) { vm.vehicle.set(c, v); delay(300) }
+        }
+        toast("${profiles.active?.name ?: "Profile"} is driving")
+        recreate()
+    }
+
+    override fun profileAdd(name: String) {
+        val first = profiles.list.isEmpty()
+        val p = profiles.add(name)
+        toast(if (first) "${p.name} is driving now. Add the next driver the same way" else "${p.name} added: a copy of how OpenDrive looks now. Pick it, then change anything")
+        refreshSetup()
+    }
+
+    override fun profileRename(id: String, name: String) { profiles.rename(id, name); refreshSetup() }
+
+    override fun profileDelete(id: String) {
+        val wasActive = id == profiles.activeId
+        profiles.delete(id)
+        if (wasActive) profiles.activeId?.let { next -> profiles.switchTo(next, emptyMap()); vm.apps.reloadPins(); recreate(); return }
+        refreshSetup()
+    }
+
+    override fun seatSave() {
+        if (profiles.list.isEmpty()) profiles.add("Me")
+        lifecycleScope.launch(Dispatchers.IO) {
+            val pos = seatMem?.current()
+            withContext(Dispatchers.Main) {
+                if (pos == null) toast("This car does not report the seat position")
+                else { profiles.seat = pos; seatNoMove = false; toast("Seat position saved for ${profiles.active?.name ?: "you"}") }
+                refreshSetup()
+            }
+        }
+    }
+
+    override fun seatMove() {
+        val target = profiles.seat ?: return toast("Save a seat position first")
+        val mem = seatMem ?: return toast("This car does not report the seat position")
+        if (seatMoving) return
+        fun parked() = vm.vehicle.state.value.let { it.parked && it.gear != "R" }
+        if (!parked()) return toast("Only when the car is in P")
+        seatMoving = true; seatStopAsked = false; refreshSetup()
+        lifecycleScope.launch(Dispatchers.IO) {
+            val before = mem.current()
+            val accepted = mem.apply(target) { parked() && !seatStopAsked }
+            var msg: String
+            if (!accepted) msg = if (seatStopAsked) "Stopped" else "The car did not take the seat position"
+            else {
+                var moved = false; var last = before; var still = 0; var t = 0
+                msg = "Seat in place"
+                while (t < 30_000) {
+                    delay(500); t += 500
+                    if (seatStopAsked) { mem.stop(); msg = "Stopped"; break }
+                    if (!parked()) { mem.stop(); msg = "Stopped: the car is not in P"; break }
+                    val now = mem.current() ?: break
+                    val step = last != null && io.github.opendrive.byd.vehicle.SeatMemory.moved(last, now)
+                    if (step) { moved = true; still = 0 } else still++
+                    last = now
+                    if (moved && still >= 3) break
+                    if (!moved && t >= 5_000) { msg = "Your car took the command but did not move the seat"; withContext(Dispatchers.Main) { seatNoMove = true }; break }
+                }
+            }
+            withContext(Dispatchers.Main) { seatMoving = false; toast(msg); refreshSetup() }
+        }
+    }
+
+    override fun seatStop() {
+        seatStopAsked = true
+        lifecycleScope.launch(Dispatchers.IO) { seatMem?.stop() }
+    }
+
     override fun leaveCar() {
         val done = vm.vehicle.leaveCar()
         toast(if (done.isEmpty()) "Nothing to close on this car" else done.joinToString(", ").replaceFirstChar { it.uppercase() })

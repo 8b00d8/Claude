@@ -49,7 +49,11 @@ private val CATS = listOf(
     Cat("Car", "Model, data and shortcuts", Icons.Outlined.DirectionsCar),
     Cat("Permissions", "Home button, start-up, access", Icons.Outlined.VerifiedUser),
     Cat("Update & about", "Version, update, reset", Icons.Outlined.SystemUpdate),
+    Cat("Profiles", "Drivers and seat memory", Icons.Outlined.People),
 )
+
+/** The order the pages are listed in (Profiles first; the numbers stay the same for links). */
+private val ORDER = listOf(7, 0, 1, 2, 3, 4, 5, 6)
 
 /**
  * OpenDrive's settings: the list of pages on the left, the open page on the right,
@@ -61,7 +65,7 @@ fun LauncherSettings(ui: Ui, a: Actions) {
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
         Panel(Modifier.width(300.dp).fillMaxHeight(), pad = 10.dp) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                CATS.forEachIndexed { i, c ->
+                ORDER.forEach { i -> val c = CATS[i]
                     val on = i == cat
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(Od.Radius - 8.dp))
@@ -89,6 +93,7 @@ fun LauncherSettings(ui: Ui, a: Actions) {
                 3 -> DoorsPage(ui, a)
                 4 -> CarPage(ui, a)
                 5 -> PermissionsPage(ui, a)
+                7 -> ProfilesPage(ui, a)
                 else -> AboutPage(ui, a)
             }
             Spacer(Modifier.height(8.dp))

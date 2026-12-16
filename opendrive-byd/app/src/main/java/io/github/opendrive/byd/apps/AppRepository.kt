@@ -68,6 +68,9 @@ class AppRepository(private val context: Context, private val prefs: Prefs) {
         return picks.take(4)
     }
 
+    /** The dock again from the settings (after a driver profile is picked). */
+    fun reloadPins() { prefs.pinned?.let { _pinned.value = it } }
+
     /** Returns true if the app is now pinned. */
     fun togglePin(key: String): Boolean {
         val cur = _pinned.value.toMutableList()

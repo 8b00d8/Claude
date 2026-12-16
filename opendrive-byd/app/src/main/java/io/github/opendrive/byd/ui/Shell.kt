@@ -120,6 +120,13 @@ interface Actions {
     fun roofStop(ctl: io.github.opendrive.byd.vehicle.Ctl) {}
     /** Leaving the car: windows and sunroof closed, mirrors folded (whatever this car has). */
     fun leaveCar() {}
+    fun profilePick(id: String) {}
+    fun profileAdd(name: String) {}
+    fun profileRename(id: String, name: String) {}
+    fun profileDelete(id: String) {}
+    fun seatSave() {}
+    fun seatMove() {}
+    fun seatStop() {}
 }
 
 /** Everything a screen shows. */
@@ -220,6 +227,17 @@ data class Setup(
     /** 0 nothing, 1 OpenDrive's door picture, 2 the car's 360 camera. */
     val doorMode: Int = 2,
     val windowReminder: Boolean = true,
+    /** Driver profiles, and the one in use. */
+    val profiles: List<io.github.opendrive.byd.Profiles.Profile> = emptyList(),
+    val profile: String? = null,
+    /** This car reports the seat position (seat memory can be saved). */
+    val seatReadable: Boolean = false,
+    /** The active profile has a seat position saved. */
+    val seatSaved: Boolean = false,
+    /** The seat is moving to the saved position now. */
+    val seatMoving: Boolean = false,
+    /** The last Move seat was accepted but the seat did not move on this car. */
+    val seatNoMove: Boolean = false,
     val dockSize: Int = 1,
     val dockLabels: Boolean = false,
     val clock24: Boolean = true,

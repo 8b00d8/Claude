@@ -57,6 +57,7 @@ fun CarScreen(ui: Ui, a: Actions) {
             TopView(c, blink)
             Tyres(c)
             Energy(c)
+            SeatCard(ui, a)
             LeaveCar(c, a)
             Parking(c)
             Comfort(c, a)
@@ -488,6 +489,40 @@ private fun Climate(c: VehicleState, ui: Ui) {
         (k.insideTempC ?: c[Ctl.INSIDE_TEMP]?.toFloat())?.let { Line2("Inside", "%.0f°".format(it)) }
         c.outsideTempC?.let { Line2("Outside (car sensor)", "%.0f°".format(it)) }
         ui.weather?.let { Line2("Weather" + (it.place?.let { p -> " in $p" } ?: ""), "%.0f°  %s".format(it.tempC, it.words)) }
+    }
+}
+
+/** Who's driving and their seat: shown once there are profiles or the car reports the seat. */
+@Composable
+private fun SeatCard(ui: Ui, a: Actions) {
+    val s = ui.setup
+    if (s.profiles.isEmpty() && !s.seatReadable) return
+    val who = s.profiles.firstOrNull { it.id == s.profile }
+    Card("Driver", Icons.Outlined.Person) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                T(who?.name ?: "No profile yet", 19.sp, weight = FontWeight.SemiBold)
+                T(when {
+                    !s.seatReadable -> "Profiles: Settings → Profiles"
+                    s.seatNoMove -> "Seat position saved; this car did not move the seat"
+                    s.seatSaved -> "Seat position saved"
+                    else -> "No seat position saved yet"
+                }, 13.sp, Od.Dim)
+            }
+            if (s.seatReadable) SeatButtons(s, a)
+        }
+        if (s.profiles.size > 1) {
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                s.profiles.forEach { p ->
+                    val on = p.id == s.profile
+                    Box(Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) Od.AccentSoft else Od.CardHi.copy(alpha = .5f))
+                        .clickable { a.profilePick(p.id) }.padding(horizontal = 16.dp, vertical = 9.dp)) {
+                        T(p.name, 14.sp, if (on) Od.Accent else Od.Text, FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
     }
 }
 
