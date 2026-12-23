@@ -107,9 +107,7 @@ private fun LookPage(ui: Ui, a: Actions) {
     val s = ui.setup
     Section("Style") {
         Row_(Icons.Outlined.Style, "Style", when (s.style) { 2 -> "Clean: a side bar, large icons and one dashboard"; 1 -> "Simple: plain and flat, no shading or outlines"; else -> "Standard: soft shading and outlines" }) {
-            // Clean comes first in the list; the saved numbers stay as they were
-            val order = listOf(2, 0, 1)
-            Segmented(listOf("Clean", "Standard", "Simple"), order.indexOf(s.style).coerceAtLeast(0)) { a.toggle("style_${order[it]}") }
+            Segmented(listOf("Standard", "Simple", "Clean"), s.style) { a.toggle("style_$it") }
         }
         Line()
         Row_(Icons.Outlined.Brightness6, "Day and night",

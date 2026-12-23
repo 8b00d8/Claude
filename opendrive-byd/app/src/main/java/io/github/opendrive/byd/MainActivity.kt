@@ -129,8 +129,8 @@ class MainActivity : ComponentActivity(), Actions {
                     val fresh = !vm.prefs.defaultWallpaper && W.load(this@MainActivity) == null
                     vm.prefs.defaultWallpaper = true
                     when {
-                        // the first start: OpenDrive's own wallpaper is ready to choose (Background: Picture)
-                        fresh -> vm.prefs.builtinWp = 1
+                        // the first start: OpenDrive's own wallpaper, light by day and dusk at night
+                        fresh -> { vm.prefs.builtinWp = 1; vm.prefs.backdrop = 3 }
                         // an older OpenDrive set the dusk picture: let it follow the theme now
                         W.savedIsDusk(this@MainActivity) -> vm.prefs.builtinWp = 1
                         else -> vm.prefs.builtinWp = 0

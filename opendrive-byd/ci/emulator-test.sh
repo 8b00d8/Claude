@@ -68,6 +68,11 @@ adb shell dumpsys window | grep -iE "mStatusBar|mNavigationBar|isVisible|immersi
 adb shell am start -n $PKG/.MainActivity --ez saver true >/dev/null; shot 01s-screensaver 3
 adb shell input tap 900 500; shot 01t-after-wake 2
 show 01-home; show 01s-screensaver; show 01t-after-wake
+# the Clean look: its icons, its dashboard and its apps page, then back to Standard
+adb shell am start -n $PKG/.MainActivity --es page home --ei style 2 >/dev/null; shot 02-clean-home 3
+adb shell am start -n $PKG/.MainActivity --es open dashboard >/dev/null; shot 02-clean-dashboard 3
+adb shell am start -n $PKG/.MainActivity --es page apps >/dev/null; shot 02-clean-apps 3
+adb shell am start -n $PKG/.MainActivity --es page home --ei style 0 >/dev/null; shot 02-standard-again 3
 # ---- the car's own system connection (CarShell): DiLink's adbd listens inside on 5555; here the
 # emulator's adbd is switched to the same, then OpenDrive's Choose path must make OpenDrive Home
 # the home app through it (answering the "Allow USB debugging?" question if the emulator asks)

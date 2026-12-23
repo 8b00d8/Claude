@@ -24,6 +24,14 @@ package names (`io.github.opendrive.byd` here).
   pictures are read at run time from the BYD apps already on the head unit. OpenDrive contains
   no car pictures and draws none. If no BYD pictures are found, the alert lists what is open.
 
+## Looks
+
+Settings → Look → Style changes the whole app at any time:
+
+- **Standard** (the one it starts with): cards you arrange yourself, with a dock.
+- **Simple**: the same, flat and without outlines.
+- **Clean**: a side bar, large icons and one dashboard with the map, music, speed and temperature.
+
 ## Installing
 
 The car's installer refuses apps it considers risky, so OpenDrive itself does not register as a

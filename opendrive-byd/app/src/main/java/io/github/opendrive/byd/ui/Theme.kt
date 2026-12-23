@@ -34,7 +34,7 @@ object Od {
     /** The Simple style: flat plain colours, no shading, no outlines, smaller corners. */
     var simple by mutableStateOf(false)
     /** The Clean look: Simple's flat surfaces on its own quiet colours, with a side bar and large icons. */
-    var clean by mutableStateOf(true)
+    var clean by mutableStateOf(false)
     /** Background: 0 soft gradient, 1 plain, 2 pure black at night / pure white by day. */
     var backdrop by mutableStateOf(0)
     private fun pick(day: Long, night: Long) = Color(if (light) day else night)

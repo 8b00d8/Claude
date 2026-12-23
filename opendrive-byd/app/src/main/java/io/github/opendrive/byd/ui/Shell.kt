@@ -212,7 +212,7 @@ data class Setup(
     val barsHidden: Boolean = false,
     val menuBottom: Boolean = true,
     /** 0 Standard, 1 Simple, 2 Clean. */
-    val style: Int = 2,
+    val style: Int = 0,
     /** OpenDrive may see which app is in front, so it can replace the car's home when the car starts. */
     val startAllowed: Boolean = false,
     val saverMin: Int = 10,
