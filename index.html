@@ -206,7 +206,13 @@ details ol { margin: 10px 0 0; padding-inline-start: 1.3em; display: flex; flex-
 
   // ---------- round logic ----------
   function newRound() {
-    const players = cleanPlayers();
+    // two players with the same name would share one score: the second becomes "name 2"
+    const players = [];
+    cleanPlayers().forEach(p => {
+      let name = p;
+      for (let k = 2; players.includes(name); k++) name = p + " " + arNum(k);
+      players.push(name);
+    });
     S.players = players;
     const catKey = S.cats[rand(S.cats.length)];
     const cat = CATS[catKey];
@@ -538,10 +544,21 @@ details ol { margin: 10px 0 0; padding-inline-start: 1.3em; display: flex; flex-
 
   app.addEventListener("input", e => {
     const t = e.target;
-    if (t.dataset.player !== undefined) { S.players[+t.dataset.player] = t.value; save(); }
+    if (t.dataset.player !== undefined) {
+      const before = cleanPlayers().length;
+      S.players[+t.dataset.player] = t.value;
+      save();
+      // the count and the Start button change only when a name is filled in or emptied; the cursor stays where it was
+      if (cleanPlayers().length !== before) {
+        const y = window.scrollY, at = t.selectionStart, id = t.id;
+        render();
+        window.scrollTo(0, y);
+        const again = document.getElementById(id);
+        if (again) { again.focus({ preventScroll: true }); again.setSelectionRange(at, at); }
+      }
+    }
     if (t.id === "new-player") S.draft = t.value;
   });
-  app.addEventListener("change", e => { if (e.target.dataset.player !== undefined) render(); });
 
   app.addEventListener("submit", e => {
     if (e.target.id !== "add-form") return;
