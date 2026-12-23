@@ -51,7 +51,6 @@ private fun actIcon(kind: String): ImageVector = when (kind) {
 @Composable
 fun RoutinesScreen(ui: Ui) {
     val c = LocalContext.current
-    remember { Routines.init(c) }
     val version by Routines.version.collectAsState()
     var editing by remember { mutableStateOf<Routine?>(null) }
     // read again whenever something changed
@@ -261,9 +260,9 @@ private fun Editor(start: Routine, ui: Ui, onSave: (Routine) -> Unit, onDelete: 
                     }
                     Caption("When the car starts between")
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TimeStepper(r.from) { r = r.copy(from = it.coerceAtMost(r.to)) }
+                        TimeStepper(r.from) { r = r.copy(from = it) }
                         T("and", 16.sp, Od.Dim)
-                        TimeStepper(r.to) { r = r.copy(to = it.coerceAtLeast(r.from)) }
+                        TimeStepper(r.to) { r = r.copy(to = it) }
                     }
                     Pill("Any time", r.from == 0 && r.to == 1439) { r = r.copy(from = 0, to = 1439) }
                 }
@@ -280,8 +279,8 @@ private fun Editor(start: Routine, ui: Ui, onSave: (Routine) -> Unit, onDelete: 
                                 T(a.title(), 16.sp, modifier = Modifier.weight(1f))
                                 if (a.kind == "temp") {
                                     val t = a.value.toFloatOrNull() ?: 22f
-                                    Small(Icons.Outlined.Remove) { r = r.copy(acts = r.acts.toMutableList().also { it[i] = a.copy(value = (t - .5f).coerceAtLeast(17f).toString()) }) }
-                                    Small(Icons.Outlined.Add) { r = r.copy(acts = r.acts.toMutableList().also { it[i] = a.copy(value = (t + .5f).coerceAtMost(32f).toString()) }) }
+                                    Small(Icons.Outlined.Remove) { r = r.copy(acts = r.acts.toMutableList().also { it[i] = a.copy(value = (t - 1f).coerceAtLeast(17f).toString()) }) }
+                                    Small(Icons.Outlined.Add) { r = r.copy(acts = r.acts.toMutableList().also { it[i] = a.copy(value = (t + 1f).coerceAtMost(32f).toString()) }) }
                                 }
                                 if (i > 0) Small(Icons.Outlined.KeyboardArrowUp) { r = r.copy(acts = r.acts.toMutableList().also { java.util.Collections.swap(it, i, i - 1) }) }
                                 Small(Icons.Outlined.Close) { r = r.copy(acts = r.acts.filterIndexed { j, _ -> j != i }) }
@@ -351,9 +350,9 @@ private fun Small(icon: ImageVector, onClick: () -> Unit) =
 @Composable
 private fun TimeStepper(minute: Int, onChange: (Int) -> Unit) =
     Row(Modifier.clip(CircleShape).background(Od.CardHi).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Small(Icons.Outlined.Remove) { onChange((minute - 15).coerceAtLeast(0)) }
+        Small(Icons.Outlined.Remove) { onChange(if (minute % 15 != 0) minute / 15 * 15 else (minute + 1425) % 1440) }
         T(Routine.clock(minute), 18.sp, weight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 6.dp))
-        Small(Icons.Outlined.Add) { onChange((minute + 15).coerceAtMost(1439)) }
+        Small(Icons.Outlined.Add) { onChange((minute / 15 * 15 + 15) % 1440) }
     }
 
 @Composable
@@ -368,7 +367,7 @@ private fun TextBox(value: String, hint: String, onChange: (String) -> Unit) =
 @Composable
 fun RoutineBanner(p: Pending, modifier: Modifier) {
     val c = LocalContext.current
-    var left by remember(p) { mutableStateOf(((p.runAt - System.currentTimeMillis()) / 1000).toInt().coerceAtLeast(0)) }
+    var left by remember(p) { mutableIntStateOf(((p.runAt - System.currentTimeMillis()) / 1000).toInt().coerceAtLeast(0)) }
     LaunchedEffect(p) {
         while (left > 0) { kotlinx.coroutines.delay(250); left = ((p.runAt - System.currentTimeMillis() + 999) / 1000).toInt().coerceAtLeast(0) }
     }

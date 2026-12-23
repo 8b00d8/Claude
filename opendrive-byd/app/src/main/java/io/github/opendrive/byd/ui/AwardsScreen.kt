@@ -66,7 +66,7 @@ fun awardIcon(name: String): ImageVector = when (name) {
 fun AwardsScreen() {
     val list = remember { Achievements.all() }
     val earned = list.count { it.earnedAt != null }
-    var show by remember { mutableStateOf(0) } // 0 all, 1 earned, 2 still to earn
+    var show by remember { mutableIntStateOf(0) } // 0 all, 1 earned, 2 still to earn
     val shown = list.filter { show == 0 || (show == 1) == (it.earnedAt != null) }
     LazyVerticalGrid(
         GridCells.Adaptive(270.dp), Modifier.fillMaxSize(),

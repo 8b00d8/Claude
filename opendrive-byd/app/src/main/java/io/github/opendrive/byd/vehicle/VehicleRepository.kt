@@ -9,6 +9,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -23,6 +24,7 @@ class VehicleRepository private constructor(private val context: Context, privat
     private var job: Job? = null
 
     fun reloadSource() {
+        pending.clear()
         source = when (prefs.dataMode) {
             Prefs.DataMode.AUTO -> BydAutoSource.createIfAvailable(context) ?: DemoSource()
             Prefs.DataMode.BYD -> BydAutoSource.createIfAvailable(context)
@@ -37,7 +39,7 @@ class VehicleRepository private constructor(private val context: Context, privat
 
     /** Starts reading the car, once for all users; [stop] once per [start]. */
     @Synchronized
-    fun start(@Suppress("UNUSED_PARAMETER") scope: CoroutineScope? = null) {
+    fun start() {
         users++
         if (job?.isActive == true) return
         // connecting to the car's services can take a while: never on the screen's thread, so the app opens at once
@@ -47,8 +49,8 @@ class VehicleRepository private constructor(private val context: Context, privat
             while (isActive) {
                 refresh()
                 // the car's data allowed later (Allow everything, or BYD's Advanced permissions):
-                // in Auto, try the car again every 30 seconds, so live data starts without a restart
-                if (++tick % RETRY_TICKS == 0 && prefs.dataMode == Prefs.DataMode.AUTO && source !is BydAutoSource) {
+                // try the car again every 30 seconds, so live data starts without a restart
+                if (++tick % RETRY_TICKS == 0 && prefs.dataMode != Prefs.DataMode.DEMO && source !is BydAutoSource) {
                     BydAutoSource.createIfAvailable(context)?.let { source = it; android.util.Log.i("OpenDriveCar", "car data now live") }
                 }
                 delay(POLL_MS)
@@ -86,7 +88,8 @@ class VehicleRepository private constructor(private val context: Context, privat
         } catch (t: Throwable) {
             VehicleState()
         }
-        _state.value = st.copy(trip = TripTracker.update(st))
+        val trip = TripTracker.update(st)
+        _state.update { withPending(st.copy(trip = trip)) }
         tyreWatch(st)
     }
 
@@ -111,110 +114,82 @@ class VehicleRepository private constructor(private val context: Context, privat
         )
     }
 
-    // ---- climate commands: optimistic update, then the next poll confirms ----
+    // ---- commands: shown at once, sent one after another, then the car's own answer takes over ----
 
-    private fun command(block: VehicleSource.() -> Unit, optimistic: (ClimateState) -> ClimateState) {
+    /** A value sent to the car and shown until the car has had time to apply it. */
+    private class Pending(val show: (VehicleState) -> VehicleState) { @Volatile var until = Long.MAX_VALUE }
+    private val pending = java.util.concurrent.ConcurrentHashMap<Any, Pending>()
+
+    /** What the car reports, with the values still on their way laid over it (or they would jump back and forth). */
+    private fun withPending(st: VehicleState): VehicleState {
+        val now = android.os.SystemClock.elapsedRealtime()
+        var out = st
+        for ((key, p) in pending) if (now > p.until) pending.remove(key, p) else out = p.show(out)
+        return out
+    }
+
+    /**
+     * One at a time and off the screen's thread: the car rejects commands sent too close together, and a
+     * temperature change takes about a second. Of several quick taps on the same thing ([key]) only the last is sent.
+     */
+    private fun send(key: Any, show: (VehicleState) -> VehicleState, block: VehicleSource.() -> Boolean) {
         val s = source ?: return
-        _state.value = _state.value.copy(climate = optimistic(_state.value.climate))
-        // one at a time and off the screen's thread: the car rejects commands sent too close together,
-        // and a temperature change takes about a second
+        val p = Pending(show)
+        pending[key] = p
+        _state.update(show)
         commands.execute {
-            try { s.block() } catch (_: Throwable) {}
+            if (pending[key] !== p) return@execute
+            val ok = try { s.block() } catch (_: Throwable) { false }
+            // refused: back to what the car says
+            if (ok) p.until = android.os.SystemClock.elapsedRealtime() + HOLD_MS else pending.remove(key, p)
             Thread.sleep(250)
         }
     }
 
     fun toggleClimate() {
         val on = !(state.value.climate.on ?: false)
-        command({ setClimatePower(on) }) { it.copy(on = on) }
+        send("power", { it.copy(climate = it.climate.copy(on = on)) }) { setClimatePower(on); true }
     }
 
-    fun changeTemp(driver: Boolean, delta: Float) {
+    /** The smallest temperature step: BYD's climate takes whole degrees only. */
+    private val tempStep get() = if (source is BydAutoSource) 1f else .5f
+
+    /** One tap on + or - ([steps] 1 or -1), for both seats together as the car does. */
+    fun stepTemp(steps: Int) {
         val c = state.value.climate
-        val cur = (if (driver) c.driverTempC else c.passengerTempC) ?: 22f
-        val next = (cur + delta).coerceIn(17f, 32f)
-        command({ setTemperature(driver, next) }) {
-            if (driver) it.copy(driverTempC = next) else it.copy(passengerTempC = next)
-        }
+        setTemps((c.driverTempC ?: c.passengerTempC ?: 22f) + steps * tempStep)
     }
 
-    /** Both seats together, as the car does: the same temperature on the left and on the right. */
-    fun changeBothTemps(delta: Float) {
-        val c = state.value.climate
-        val cur = c.driverTempC ?: c.passengerTempC ?: 22f
-        val next = (cur + delta).coerceIn(17f, 32f)
-        command({ setTemperature(true, next) }) { it.copy(driverTempC = next, passengerTempC = next) }
-        command({ setTemperature(false, next) }) { it.copy(driverTempC = next, passengerTempC = next) }
+    /** The same temperature on the left and on the right. */
+    fun setTemps(celsius: Float) {
+        setTemp(true, celsius)
+        setTemp(false, celsius)
     }
 
-    fun changeFan(delta: Int) {
-        val c = state.value.climate
-        val next = ((c.fanLevel ?: 0) + delta).coerceIn(1, c.fanMax)
-        command({ setFanLevel(next) }) { it.copy(fanLevel = next) }
-    }
-
-    fun toggleCompressor() {
-        val on = !(state.value.climate.compressorOn ?: false)
-        command({ setCompressor(on) }) { it.copy(compressorOn = on) }
-    }
-
-    fun setWindMode(mode: Int) {
-        command({ setWindMode(mode) }) { it.copy(windMode = mode) }
-    }
-
-    fun toggleRecirculation() {
-        val on = !(state.value.climate.recirculation ?: false)
-        command({ setRecirculation(on) }) { it.copy(recirculation = on) }
-    }
-
-    enum class Scene { COOL, WARM, CLEAR }
-
-    /**
-     * One tap, several settings, sent one after another:
-     * cool down = coldest, A/C on, recirculating, full fan to the face;
-     * warm up = 28 °C, recirculating, strong fan to the feet (warm air rises);
-     * clear view = front demist, A/C on to dry the air, fresh air, strong fan to the windscreen.
-     */
-    fun scene(sc: Scene) {
-        val c = state.value.climate
-        if (c.on != true) {
-            command({ setClimatePower(true) }) { it.copy(on = true) }
-            commands.execute { Thread.sleep(800) } // let the unit wake before the rest
-        }
-        fun temps(t: Float) {
-            command({ setTemperature(true, t) }) { it.copy(driverTempC = t) }
-            command({ setTemperature(false, t) }) { it.copy(passengerTempC = t) }
-        }
-        fun compressor(on: Boolean) = command({ setCompressor(on) }) { it.copy(compressorOn = on) }
-        fun recirc(on: Boolean) = command({ setRecirculation(on) }) { it.copy(recirculation = on) }
-        fun fan(level: Int) { val l = level.coerceIn(1, c.fanMax); command({ setFanLevel(l) }) { it.copy(fanLevel = l) } }
-        when (sc) {
-            Scene.COOL -> { temps(17f); compressor(true); recirc(true); setWindMode(1); fan(c.fanMax) }
-            Scene.WARM -> { temps(28f); recirc(true); setWindMode(3); fan(c.fanMax - 2) }
-            Scene.CLEAR -> {
-                if (Ctl.DEFROST_FRONT in state.value.writable) set(Ctl.DEFROST_FRONT, 1)
-                compressor(true); recirc(false); setWindMode(5); fan(c.fanMax - 1)
-            }
-        }
+    fun setTemp(driver: Boolean, celsius: Float) {
+        val step = tempStep
+        val t = (Math.round(celsius / step) * step).coerceIn(17f, 32f)
+        send(if (driver) "driver" else "passenger", {
+            it.copy(climate = if (driver) it.climate.copy(driverTempC = t) else it.climate.copy(passengerTempC = t))
+        }) { setTemperature(driver, t); true }
     }
 
     /**
      * Sends a body/comfort/drive command. Returns null on success, otherwise why it was refused.
      */
     fun set(ctl: Ctl, value: Int): Refusal? {
-        val s = source ?: return Refusal.UNSUPPORTED
         val st = state.value
-        if (ctl !in st.writable) return Refusal.UNSUPPORTED
+        if (source == null || ctl !in st.writable) return Refusal.UNSUPPORTED
         if (!ctl.moving && !st.parked) return Refusal.MOVING
         val v = value.coerceIn(0, ctl.max)
-        _state.value = st.copy(values = st.values + (ctl to v))
-        commands.execute { try { s.set(ctl, v) } catch (_: Throwable) {}; Thread.sleep(250) }
+        send(ctl, { it.copy(values = it.values + (ctl to v)) }) { set(ctl, v) }
         return null
     }
 
     /** Stops the sunroof or the blind where it is. */
     fun roofStop(ctl: Ctl) {
         val s = source ?: return
+        pending.remove(ctl)
         commands.execute { try { s.set(ctl, BydBus.ROOF_STOP) } catch (_: Throwable) {} }
     }
 
@@ -226,9 +201,10 @@ class VehicleRepository private constructor(private val context: Context, privat
         val st = state.value
         val s = source ?: return emptyList()
         val done = mutableListOf<String>()
-        if (st.windowControl) { window(null, WindowCmd.CLOSE); done += "windows closing" }
-        if (Ctl.SUNROOF in st.writable) { set(Ctl.SUNROOF, 0); done += "sunroof closing" }
-        if (Ctl.MIRROR_FOLD in st.writable) { set(Ctl.MIRROR_FOLD, 1); done += "mirrors folding" }
+        // windows that do not say how far they are open are closed too, to be sure
+        if (st.windowControl && Ctl.windows.any { (st[it] ?: 1) > 0 }) { window(null, WindowCmd.CLOSE); done += "windows closing" }
+        if ((st[Ctl.SUNROOF] ?: 1) > 0 && set(Ctl.SUNROOF, 0) == null) done += "sunroof closing"
+        if (st[Ctl.MIRROR_FOLD] != 1 && set(Ctl.MIRROR_FOLD, 1) == null) done += "mirrors folding"
         android.util.Log.i("OpenDriveCar", "leaving the car: $done (source ${s.kind})")
         return done
     }
@@ -239,14 +215,13 @@ class VehicleRepository private constructor(private val context: Context, privat
         commands.execute { try { s.window(index, cmd) } catch (_: Throwable) {}; Thread.sleep(250) }
     }
 
-    enum class Refusal { UNSUPPORTED, MOVING, FAILED }
-
-    /** The BYD source, for the diagnostics screen (null in demo mode). */
-    val byd: BydAutoSource? get() = source as? BydAutoSource
+    enum class Refusal { UNSUPPORTED, MOVING }
 
     companion object {
         const val POLL_MS = 500L
         private const val RETRY_TICKS = 60
+        /** How long a value just sent is shown while the car takes it on. */
+        private const val HOLD_MS = 3_000L
         @Volatile private var shared: VehicleRepository? = null
 
         /** The one reader of the car for the whole app. */

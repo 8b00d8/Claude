@@ -46,6 +46,7 @@ object Sun {
     }
 
     /** The car's last known place, remembered so the answer stays right without a fresh fix. */
+    @android.annotation.SuppressLint("MissingPermission") // without the permission there is no location, and the last place is used
     private fun place(c: Context): Pair<Double, Double>? {
         val sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val fresh = runCatching {
@@ -53,7 +54,10 @@ object Sun {
             lm.getProviders(true).mapNotNull { p -> runCatching { lm.getLastKnownLocation(p) }.getOrNull() }.maxByOrNull { it.time }
         }.getOrNull()
         if (fresh != null) {
-            sp.edit().putFloat("lat", fresh.latitude.toFloat()).putFloat("lon", fresh.longitude.toFloat()).apply()
+            val la = fresh.latitude.toFloat(); val lo = fresh.longitude.toFloat()
+            // about 10 km is plenty for sunrise and sunset: no need to write every minute
+            if (kotlin.math.abs(sp.getFloat("lat", 999f) - la) > .1f || kotlin.math.abs(sp.getFloat("lon", 999f) - lo) > .1f)
+                sp.edit().putFloat("lat", la).putFloat("lon", lo).apply()
             return fresh.latitude to fresh.longitude
         }
         if (!sp.contains("lat")) return null

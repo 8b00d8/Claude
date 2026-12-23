@@ -100,7 +100,6 @@ enum class Ctl(val max: Int, val moving: Boolean = true, val readOnly: Boolean =
         val doors = listOf(DOOR_FL, DOOR_FR, DOOR_RL, DOOR_RR)
         /** Everything that makes the door screen appear. */
         val openings = doors + listOf(TRUNK, HOOD)
-        val radars = listOf(RADAR_RL, RADAR_RML, RADAR_RMR, RADAR_RR)
     }
 }
 
@@ -111,10 +110,6 @@ interface VehicleSource {
 
     fun setClimatePower(on: Boolean) {}
     fun setTemperature(driver: Boolean, celsius: Float) {}
-    fun setFanLevel(level: Int) {}
-    fun setCompressor(on: Boolean) {}
-    fun setRecirculation(on: Boolean) {}
-    fun setWindMode(mode: Int) {}
 
     /** Sends a body/comfort/drive command. Returns false if the car has no such function. */
     fun set(ctl: Ctl, value: Int): Boolean = false

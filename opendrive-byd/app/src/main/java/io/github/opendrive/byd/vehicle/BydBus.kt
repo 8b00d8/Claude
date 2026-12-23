@@ -10,11 +10,12 @@ import android.util.Log
  */
 class BydBus private constructor(private val manager: Any, private val getInt: java.lang.reflect.Method, private val getDouble: java.lang.reflect.Method?) {
 
-    private val ids = HashMap<String, Int?>()
+    // Integer.MIN_VALUE = looked up and not on this car, so the lookup is never repeated
+    private val ids = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
     private fun id(group: String, field: String): Int? = ids.getOrPut("$group.$field") {
-        runCatching { Class.forName("android.hardware.bydauto.BYDAutoFeatureIds\$$group").getField(field).getInt(null) }.getOrNull()
-    }
+        runCatching { Class.forName("android.hardware.bydauto.BYDAutoFeatureIds\$$group").getField(field).getInt(null) }.getOrDefault(Int.MIN_VALUE)
+    }.takeIf { it != Int.MIN_VALUE }
 
     private fun int(id: Int): Int? = runCatching { getInt.invoke(manager, 0, id) as? Int }.getOrNull()
         ?.takeIf { it != UNAVAILABLE && it != NOT_FITTED && it != -10011 && it != -10013 && it >= 0 }
@@ -68,12 +69,14 @@ class BydBus private constructor(private val manager: Any, private val getInt: j
     private val seats = listOf(Ctl.SEAT_HEAT_DRIVER, Ctl.SEAT_HEAT_PASS, Ctl.SEAT_VENT_DRIVER, Ctl.SEAT_VENT_PASS)
 
     /** What the roof has: 1 glass and blind, 2 blind only, 3 glass (anti-pinch); null none or not said. */
-    private val roof: Int? by lazy { read("Bodywork", "BODYWORK_MOON_ROOF_CONFIG").also { Log.i(TAG, "roof config: $it") } }
+    private var roofFound: Int? = null
+    // asked again until the car answers: it may not be awake yet when OpenDrive starts
+    private val roof: Int? get() = roofFound ?: read("Bodywork", "BODYWORK_MOON_ROOF_CONFIG")?.also { roofFound = it; Log.i(TAG, "roof config: $it") }
     private val hasSunroof get() = roof == 1 || roof == 3
     private val hasShade get() = roof == 1 || roof == 2
 
     /** The mirror state signal (1 folded, 2 unfolded), found by name in whichever group this car keeps it. */
-    private val mirrorState: Pair<String, String>? by lazy {
+    private val mirrorSignals: List<Pair<String, String>> by lazy {
         val found = runCatching {
             Class.forName("android.hardware.bydauto.BYDAutoFeatureIds").declaredClasses.flatMap { g ->
                 g.fields.filter { f -> f.name.contains("MIRROR") && f.name.endsWith("STATE") && !f.name.contains("MOVING") && f.name.contains("REAR") }
@@ -81,8 +84,11 @@ class BydBus private constructor(private val manager: Any, private val getInt: j
             }
         }.getOrDefault(emptyList())
         Log.i(TAG, "mirror signals: ${found.joinToString { it.second }.ifEmpty { "none" }}")
-        found.firstOrNull { read(it.first, it.second) in 1..2 }
+        found
     }
+    private var mirrorFound: Pair<String, String>? = null
+    private val mirrorState: Pair<String, String>?
+        get() = mirrorFound ?: mirrorSignals.firstOrNull { read(it.first, it.second) in 1..2 }?.also { mirrorFound = it }
     /** Power folding fitted: a mirror-fold config that reads 0 means no (only when the car has such a config). */
     private val mirrorFoldFitted: Boolean by lazy {
         val cfg = runCatching {

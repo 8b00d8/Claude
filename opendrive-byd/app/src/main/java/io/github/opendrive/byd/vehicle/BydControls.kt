@@ -121,16 +121,7 @@ val SPECS: Map<Ctl, Spec> = mapOf(
 )
 
 /** A function found on this car: the device object, its getter/setter and zone argument. */
-class Bound(val target: Any, val getter: Method?, val setter: Method?, val area: Int?) {
-    fun describe(): String = buildString {
-        append(target.javaClass.simpleName)
-        getter?.let { append(" · ").append(it.name).append(sig(it)) }
-        setter?.let { append(" · ").append(it.name).append(sig(it)) }
-        area?.let { append(" · area ").append(it) }
-    }
-
-    private fun sig(m: Method) = "(" + m.parameterTypes.joinToString { it.simpleName } + ")"
-}
+class Bound(val target: Any, val getter: Method?, val setter: Method?, val area: Int?)
 
 object ControlResolver {
 

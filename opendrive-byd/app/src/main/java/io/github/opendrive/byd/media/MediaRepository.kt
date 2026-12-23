@@ -172,6 +172,8 @@ class MediaRepository(private val context: Context) {
     }
 
     private fun startBasic() {
+        main.removeCallbacks(poll)
+        main.post(poll)
         if (basicOn) return
         basicOn = true
         val f = IntentFilter().apply {
@@ -184,14 +186,16 @@ class MediaRepository(private val context: Context) {
             ).forEach(::addAction)
         }
         runCatching { context.registerReceiver(metaReceiver, f) }
-        main.post(poll)
     }
 
+    /** OpenDrive is not on screen: song changes are still heard, but nothing is asked for in the meantime. */
+    fun pause() = main.removeCallbacks(poll)
+
     private fun stopBasic() {
+        main.removeCallbacks(poll)
         if (!basicOn) return
         basicOn = false
         runCatching { context.unregisterReceiver(metaReceiver) }
-        main.removeCallbacks(poll)
     }
 
     private fun key(code: Int) {
@@ -260,17 +264,17 @@ class MediaRepository(private val context: Context) {
     private fun publish() {
         val c = controller
         if (c == null) { publishBasic(); return }
-        val md = c?.metadata
+        val md = c.metadata
         _state.value = NowPlaying(
             hasAccess = listening,
             title = md?.getString(MediaMetadata.METADATA_KEY_TITLE)
                 ?: md?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE),
             artist = md?.getString(MediaMetadata.METADATA_KEY_ARTIST)
                 ?: md?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST),
-            appPackage = c?.packageName,
+            appPackage = c.packageName,
             art = md?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
                 ?: md?.getBitmap(MediaMetadata.METADATA_KEY_ART),
-            playing = c?.playbackState?.state == PlaybackState.STATE_PLAYING,
+            playing = c.playbackState?.state == PlaybackState.STATE_PLAYING,
         )
     }
 

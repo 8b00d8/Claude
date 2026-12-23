@@ -64,19 +64,27 @@ private object Tiles {
         0f, 0f, 0f, 1f, 0f,
     )))
     fun get(key: String) = cache.get(key)
-    /** Downloads in the background; [done] runs when a new picture is in. */
+    /** A few at a time (as the map service asks), never a thread for each picture. */
+    private val pool = java.util.concurrent.Executors.newFixedThreadPool(4)
+    private val failedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private const val RETRY_MS = 30_000L
+    /** Downloads in the background; [done] runs when a new picture is in, or when it is time to try again (no internet). */
     fun fetch(key: String, url: String, done: () -> Unit) {
-        if (cache.get(key) != null || !loading.add(key)) return
-        Thread {
-            runCatching {
+        if (cache.get(key) != null) return
+        failedAt[key]?.let { if (android.os.SystemClock.elapsedRealtime() - it < RETRY_MS) return }
+        if (!loading.add(key)) return
+        pool.execute {
+            val bmp = runCatching {
                 val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
                 c.setRequestProperty("User-Agent", "OpenDrive/1.0 (car launcher; https://github.com/8b00d8/Claude)")
                 c.connectTimeout = 8000; c.readTimeout = 8000
-                c.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }?.let { cache.put(key, it) }
-            }.onFailure { android.util.Log.w("OpenDriveMap", "tile $url: $it") }
+                c.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
+            }.onFailure { android.util.Log.w("OpenDriveMap", "tile $url: $it") }.getOrNull()
+            if (bmp != null) { cache.put(key, bmp); failedAt.remove(key) } else failedAt[key] = android.os.SystemClock.elapsedRealtime()
             loading.remove(key)
-            android.os.Handler(android.os.Looper.getMainLooper()).post(done)
-        }.start()
+            if (bmp != null) main.post(done) else main.postDelayed(done, RETRY_MS + 100)
+        }
     }
 }
 
@@ -106,77 +114,14 @@ fun MapCard(ui: Ui, a: Actions, modifier: Modifier, editing: Boolean) {
         if (editing) Box(Modifier.fillMaxSize().pointerInput(Unit) {})
         RouteBanner(ui, Modifier.align(Alignment.TopStart).padding(12.dp))
         if (!editing) Row(Modifier.align(Alignment.BottomStart).padding(12.dp)) { Chip(Icons.Outlined.Navigation, "Open Maps") { a.maps(null) } }
-    } else {
-        // Google's map, as websites show it (no key needed); OpenStreetMap only if Google's will not load
-        // Google's embedded map stays blank inside Android's web view (seen in the test): until that is
-        // solved, OpenDrive's own map is shown, so the card is never empty
-        var failed by remember { mutableStateOf(true) }
-        if (!failed) Box(modifier.clip(shape).background(Color(0xFFE8EAED))) {
-            GoogleWebMap(pos, Modifier.fillMaxSize()) { failed = true }
-            if (editing) Box(Modifier.fillMaxSize().pointerInput(Unit) {})
-            RouteBanner(ui, Modifier.align(Alignment.TopStart).padding(12.dp))
-            Row(Modifier.align(Alignment.BottomStart).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!allowed) Chip(Icons.Outlined.MyLocation, "Allow location") {
-                    (c as? android.app.Activity)?.requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION), 77)
-                }
-                if (!editing) Chip(Icons.Outlined.Navigation, "Open Maps") { a.maps(null) }
-            }
-        } else OwnMap(ui, a, modifier, editing, allowed, pos, dark)
-    }
-}
-
-/**
- * Google's embedded map centred on the car, in a small page of OpenDrive's own (Google only shows
- * it inside a frame of another site). It moves with the car once it has gone a little way.
- */
-@android.annotation.SuppressLint("SetJavaScriptEnabled")
-@Composable
-private fun GoogleWebMap(pos: Location?, modifier: Modifier, onFail: () -> Unit) {
-    var shown by remember { mutableStateOf<Location?>(null) }
-    LaunchedEffect(pos) { val p = pos; if (p != null && (shown == null || shown!!.distanceTo(p) > 150f)) shown = p }
-    val q = shown?.let { "%.6f,%.6f".format(java.util.Locale.US, it.latitude, it.longitude) }
-    val src = if (q != null) "https://maps.google.com/maps?q=$q&z=15&output=embed" else "https://maps.google.com/maps?z=3&output=embed"
-    androidx.compose.ui.viewinterop.AndroidView(
-        factory = { ctx ->
-            android.webkit.WebView(ctx).apply {
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-                setBackgroundColor(android.graphics.Color.rgb(232, 234, 237))
-                // Google's map in a frame needs its own cookies, which Android's web view blocks in frames by default
-                android.webkit.CookieManager.getInstance().setAcceptCookie(true)
-                android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-                webViewClient = object : android.webkit.WebViewClient() {
-                    override fun shouldOverrideUrlLoading(v: android.webkit.WebView, r: android.webkit.WebResourceRequest) = true
-                    override fun onPageFinished(v: android.webkit.WebView, u: String) { android.util.Log.i("OpenDriveMap", "google map page ready") }
-                    override fun onReceivedError(v: android.webkit.WebView, r: android.webkit.WebResourceRequest, e: android.webkit.WebResourceError) {
-                        android.util.Log.w("OpenDriveMap", "google map: ${e.errorCode} ${e.description} ${r.url}")
-                        if (r.isForMainFrame || r.url.host?.contains("google") == true && r.url.path?.startsWith("/maps") == true) onFail()
-                    }
-                }
-                webChromeClient = object : android.webkit.WebChromeClient() {
-                    override fun onConsoleMessage(m: android.webkit.ConsoleMessage): Boolean { android.util.Log.i("OpenDriveMap", "page: ${m.message()}"); return true }
-                }
-            }
-        },
-        update = { w ->
-            if (w.tag != src) {
-                w.tag = src
-                val html = "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>" +
-                    "<style>html,body{margin:0;height:100%;overflow:hidden;background:#e8eaed}iframe{border:0;width:100%;height:100%;display:block}</style></head>" +
-                    "<body><iframe src='" + src.replace("&", "&amp;") + "' loading='eager' referrerpolicy='no-referrer-when-downgrade' allowfullscreen></iframe></body></html>"
-                w.loadDataWithBaseURL("https://opendrive.app/map", html, "text/html", "utf-8", null)
-            }
-        },
-        modifier = modifier,
-    )
+    } else OwnMap(ui, a, modifier, editing, allowed, pos, dark)
 }
 
 @Composable
 private fun OwnMap(ui: Ui, a: Actions, modifier: Modifier, editing: Boolean, allowed: Boolean, pos: Location?, dark: Boolean) {
     val c = LocalContext.current
-    var zoom by remember { mutableStateOf(16) }
-    var tick by remember { mutableStateOf(0) }
+    var zoom by remember { mutableIntStateOf(16) }
+    var tick by remember { mutableIntStateOf(0) }
     val shape = RoundedCornerShape(Od.Radius)
     val hasGoogle = ui.apps.any { it.packageName == "com.google.android.apps.maps" }
     Box(modifier.clip(shape).background(if (dark) Color(0xFF1B1F24) else Color(0xFFEDEAE3))) {

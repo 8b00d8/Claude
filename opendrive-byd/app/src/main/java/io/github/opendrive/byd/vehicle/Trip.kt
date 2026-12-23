@@ -51,6 +51,9 @@ object TripTracker {
     private var current: Trip? = null
     private var lastMs = 0L
     private var lastSave = 0L
+    private var saved: Trip? = null
+    /** The demo drive, kept apart and never saved: it must not count towards the real trips. */
+    private var demo: Trip? = null
     private var wasCharging = true // a car already charging when OpenDrive starts is not a new charge
 
     @Synchronized
@@ -67,36 +70,40 @@ object TripTracker {
         val v = s.speedKmh ?: return current
         val dt = if (lastMs == 0L) 0L else (now - lastMs).coerceIn(0L, 5_000L)
         lastMs = now
-        var t = current
+        if (s.source == VehicleState.Source.DEMO) return next(demo, s, v, dt, now).also { demo = it }
         // charging sessions, counted for the achievements
-        val charging = (s[Ctl.CHARGING] ?: 0) > 0
-        if (charging && !wasCharging && s.source != VehicleState.Source.NONE) {
-            sp?.let { p -> p.edit().putInt("charges", p.getInt("charges", 0) + 1).apply() }
-            Achievements.check()
+        s[Ctl.CHARGING]?.let {
+            val charging = it > 0
+            if (charging && !wasCharging) {
+                sp?.let { p -> p.edit().putInt("charges", p.getInt("charges", 0) + 1).apply() }
+                Achievements.check()
+            }
+            wasCharging = charging
         }
-        wasCharging = charging
         // the car's odometer, for the odometer achievements
-        s.odometerKm?.takeIf { s.source == VehicleState.Source.BYD && it > (sp?.getInt("odo", 0) ?: 0) }?.let { o ->
+        s.odometerKm?.takeIf { it > (sp?.getInt("odo", 0) ?: 0) }?.let { o ->
             sp?.edit()?.putInt("odo", o)?.apply()
         }
-        if (v >= 2f) {
-            if (t == null || now - t.lastMoveMs > BREAK_MS) {
-                t?.let { if (it.km >= .3f) keep(it) }
-                t = Trip(now, now, batteryStart = s.batteryPct, fuelStart = s.fuelPct)
-            }
-            t = t.copy(
-                lastMoveMs = now, km = t.km + v * dt / 3_600_000f, movingMs = t.movingMs + dt,
-                maxKmh = maxOf(t.maxKmh, v), batteryNow = s.batteryPct, fuelNow = s.fuelPct,
-            )
-        } else if (t != null) {
-            t = t.copy(batteryNow = s.batteryPct ?: t.batteryNow, fuelNow = s.fuelPct ?: t.fuelNow)
-        }
+        val before = current
+        val t = next(before, s, v, dt, now)
+        if (before != null && t != null && t.startMs != before.startMs && before.km >= .3f) keep(before)
         current = t
-        if (t != null && now - lastSave > 30_000) {
+        if (t != null && t != saved && now - lastSave > 30_000) {
             lastSave = now
+            saved = t
             sp?.edit()?.putString("current", t.json().toString())?.apply()
         }
         return t
+    }
+
+    /** The trip [t] after one more reading: longer while moving, a new one after a long stop. */
+    private fun next(t: Trip?, s: VehicleState, v: Float, dt: Long, now: Long): Trip? {
+        if (v < 2f) return t?.copy(batteryNow = s.batteryPct ?: t.batteryNow, fuelNow = s.fuelPct ?: t.fuelNow)
+        val c = t?.takeIf { now - it.lastMoveMs <= BREAK_MS } ?: Trip(now, now, batteryStart = s.batteryPct, fuelStart = s.fuelPct)
+        return c.copy(
+            lastMoveMs = now, km = c.km + v * dt / 3_600_000f, movingMs = c.movingMs + dt,
+            maxKmh = maxOf(c.maxKmh, v), batteryNow = s.batteryPct ?: c.batteryNow, fuelNow = s.fuelPct ?: c.fuelNow,
+        )
     }
 
     /** Finished trips, newest first. */

@@ -26,7 +26,7 @@ import io.github.opendrive.byd.apps.AppEntry
 import io.github.opendrive.byd.split.Split
 
 /** Shared between the Apps page and the picker: the test result, read again after a test. */
-private object SplitState { var version by mutableStateOf(0) }
+private object SplitState { var version by mutableIntStateOf(0) }
 
 /** On the Apps page: split screen, with the pairs used before for one tap. */
 @Composable

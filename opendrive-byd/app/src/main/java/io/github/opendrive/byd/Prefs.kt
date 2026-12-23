@@ -31,30 +31,15 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("replace_home", true)
         set(v) = sp.edit().putBoolean("replace_home", v).apply()
 
-    /** Show the door alert (with the car's own BYD pictures) when a door, the boot or the bonnet opens. */
-    var doorAlert: Boolean
-        get() = sp.getBoolean("door_alert", true)
-        set(v) = sp.edit().putBoolean("door_alert", v).apply()
-
-    /** The first-launch setup screen has been seen. */
-    var setupDone: Boolean
-        get() = sp.getBoolean("setup_done", false)
-        set(v) = sp.edit().putBoolean("setup_done", v).apply()
-
     /** 0 = follow the car's day/night, 1 = always light, 2 = always dark. */
     var themeMode: Int
         get() = sp.getInt("theme_mode", 0)
         set(v) = sp.edit().putInt("theme_mode", v).apply()
 
-    /** The climate bar along the bottom of the screen. */
     /** Screen size: index into Od.Sizes (2 = normal). */
     var uiSize: Int
         get() = sp.getInt("ui_size", 2)
         set(v) = sp.edit().putInt("ui_size", v).apply()
-
-    var showClimate: Boolean
-        get() = sp.getBoolean("show_climate2", false)
-        set(v) = sp.edit().putBoolean("show_climate2", v).apply()
 
     var floatX: Int
         get() = sp.getInt("float_x", 24)
@@ -67,7 +52,6 @@ class Prefs(context: Context) {
     fun target(name: String): String? = sp.getString("target_$name", null)
     fun setTarget(name: String, key: String?) = sp.edit().putString("target_$name", key).apply()
 
-    /** What each home tile opens: "byd:WIFI" for one of the car's windows, "package/activity" for an app, "" for empty. */
     /** The home board as JSON (see BoardItem); null until it is first arranged. */
     var board: String?
         get() = sp.getString("board", null)
@@ -83,12 +67,6 @@ class Prefs(context: Context) {
         get() = sp.getInt("map_widget", 0)
         set(v) = sp.edit().putInt("map_widget", v).apply()
 
-    /** Apps already given an icon on the home pages (removed ones are not put back). */
-    var knownApps: Set<String>
-        get() = sp.getStringSet("known_apps", emptySet())!!.toSet()
-        set(v) = sp.edit().putStringSet("known_apps", v).apply()
-
-    /** The home was set to the drive card and map layout once. */
     /** The home of version 3: page 1 drive and map, page 2 the car's utilities, apps only in Apps. */
     var homeV3: Boolean
         get() = sp.getBoolean("home_v3", false)
@@ -113,36 +91,24 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("home_v2", false)
         set(v) = sp.edit().putBoolean("home_v2", v).apply()
 
-    /** This screen has no car connection (and no root): permissions go through Android's own pages. */
     /** BYD's Test Tool was already opened directly once (on newer car software its switch stays locked until the code is entered). */
     var triedTestTool: Boolean
         get() = sp.getBoolean("tried_test_tool", false)
         set(v) = sp.edit().putBoolean("tried_test_tool", v).apply()
 
+    /** This screen has no car connection (and no root): permissions go through Android's own pages. */
     var noCarConnection: Boolean
         get() = sp.getBoolean("no_car_connection", false)
         set(v) = sp.edit().putBoolean("no_car_connection", v).apply()
 
-    var homeTiles: List<String>
-        get() = sp.getString("home_tiles", null)?.split('\n') ?: DEFAULT_TILES
-        set(v) = sp.edit().putString("home_tiles", v.joinToString("\n")).apply()
-
-    /** Index into the accent colours offered in Launcher settings. */
     var palette: Int
         get() = sp.getInt("palette", 0)
         set(v) = sp.edit().putInt("palette", v).apply()
 
+    /** Index into the accent colours offered in Launcher settings. */
     var accent: Int
         get() = sp.getInt("accent", 0)
         set(v) = sp.edit().putInt("accent", v).apply()
-
-    var showMedia: Boolean
-        get() = sp.getBoolean("show_media", true)
-        set(v) = sp.edit().putBoolean("show_media", v).apply()
-
-    var showMessages: Boolean
-        get() = sp.getBoolean("show_messages", true)
-        set(v) = sp.edit().putBoolean("show_messages", v).apply()
 
     /** Hide the car's own top bar (its clock) and bottom button bar while OpenDrive's home is showing. */
     var hideCarBars: Boolean
@@ -255,13 +221,4 @@ class Prefs(context: Context) {
     var dockLabels: Boolean
         get() = sp.getBoolean("dock_labels", false)
         set(v) = sp.edit().putBoolean("dock_labels", v).apply()
-
-    companion object {
-        /** Eight tiles show with both cards on; twelve when the cards are hidden. */
-        val DEFAULT_TILES = listOf(
-            "byd:WIFI", "byd:BLUETOOTH", "byd:SOUND", "byd:DISPLAY",
-            "byd:CLIMATE", "byd:ENERGY", "byd:VEHICLE", "byd:PHONE",
-            "byd:MUSIC", "byd:NAVIGATION", "byd:SETTINGS", "",
-        )
-    }
 }

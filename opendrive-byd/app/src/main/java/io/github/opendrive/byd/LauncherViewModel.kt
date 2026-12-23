@@ -3,7 +3,6 @@ package io.github.opendrive.byd
 import android.annotation.SuppressLint
 import android.app.Application
 import android.bluetooth.BluetoothManager
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -43,18 +42,28 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         reloadApps()
-        viewModelScope.launch(Dispatchers.IO) { doorArt.value = DoorArt.find(app) }
+    }
+
+    private var doorArtAsked = false
+    /** Looks for the car's door pictures, once, and only when they may be shown (it reads through every BYD app). */
+    fun findDoorArt() {
+        if (doorArtAsked) return
+        doorArtAsked = true
+        viewModelScope.launch(Dispatchers.IO) { doorArt.value = DoorArt.find(getApplication()) }
     }
 
     fun reloadApps() {
         viewModelScope.launch { apps.load() }
     }
 
+    /** The screen is up and reading the car. The background service counts on every start having exactly one stop. */
+    private var reading = false
+
     fun onResume() {
-        vehicle.start(viewModelScope)
+        if (!reading) { reading = true; vehicle.start() }
         media.start()
         phoneJob?.cancel()
-        phoneJob = viewModelScope.launch {
+        phoneJob = viewModelScope.launch(Dispatchers.IO) {
             while (isActive) {
                 phoneName.value = connectedPhone()
                 net.value = readNet()
@@ -62,7 +71,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                 val now = android.os.SystemClock.elapsedRealtime()
                 if (now - weatherAt > (if (weather.value == null) 60_000L else 20 * 60_000L) || weatherAt == 0L) {
                     weatherAt = now
-                    launch(Dispatchers.IO) {
+                    launch {
                         io.github.opendrive.byd.weather.Weather.fetch(getApplication())?.let {
                             weather.value = it
                             android.util.Log.i("OpenDriveWeather", "${it.tempC}° ${it.words} at ${it.place}")
@@ -75,7 +84,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun onPause() {
-        vehicle.stop()
+        if (reading) { reading = false; vehicle.stop() }
+        media.pause()
         phoneJob?.cancel()
     }
 
@@ -116,6 +126,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }.getOrNull()
 
     override fun onCleared() {
+        onPause()
         media.stop()
     }
 }

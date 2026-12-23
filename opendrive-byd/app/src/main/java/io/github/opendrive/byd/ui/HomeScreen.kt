@@ -3,8 +3,6 @@ package io.github.opendrive.byd.ui
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
@@ -44,7 +42,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun HomeScreen(ui: Ui, a: Actions) = BoxWithConstraints(Modifier.fillMaxSize()) {
+fun HomeScreen(ui: Ui, a: Actions) {
     // every page is a free board: page 1 the cards, the next ones the apps, all arranged the same way;
     // while arranging, one more empty page waits at the end for anything moved or added there
     val used = (ui.board.maxOfOrNull { it.page } ?: 0) + 1
@@ -61,7 +59,7 @@ fun HomeScreen(ui: Ui, a: Actions) = BoxWithConstraints(Modifier.fillMaxSize()) 
         if (speed > 8f) driving = true
         else if (speed < 1f) { kotlinx.coroutines.delay(20_000); driving = false }
     }
-    if (ui.setup.driveView && driving && !ui.editing) { DriveView(ui, a); return@BoxWithConstraints }
+    if (ui.setup.driveView && driving && !ui.editing) { DriveView(ui, a); return }
     Column(Modifier.fillMaxSize()) {
         // while arranging the board, sideways swipes move pieces instead of turning the page
         HorizontalPager(state, Modifier.weight(1f).fillMaxWidth(), pageSpacing = 28.dp, beyondViewportPageCount = 1, userScrollEnabled = !ui.editing) { i ->
@@ -151,55 +149,6 @@ private fun DriveView(ui: Ui, a: Actions) = Row(Modifier.fillMaxSize(), horizont
         MediaCard(ui, a, Modifier.weight(1.3f).fillMaxWidth())
     }
     MapCard(ui, a, Modifier.weight(.64f).fillMaxHeight(), false)
-}
-
-/** One page of apps: a fixed grid, so icons line up from page to page. */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun AppPage(apps: List<io.github.opendrive.byd.apps.AppEntry>, cols: Int, rows: Int, ui: Ui, a: Actions) {
-    Column(Modifier.fillMaxSize().padding(vertical = 8.dp)) {
-        for (r in 0 until rows) {
-            Row(Modifier.fillMaxWidth().weight(1f)) {
-                for (c in 0 until cols) {
-                    val app = apps.getOrNull(r * cols + c)
-                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                        if (app != null) Column(
-                            Modifier.clip(RoundedCornerShape(20.dp))
-                                .combinedClickable(onClick = { a.launch(app) }, onLongClick = { a.togglePin(app) })
-                                .padding(10.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Image(app.icon, null, Modifier.size(72.dp))
-                            Spacer(Modifier.height(8.dp))
-                            T(app.label, 14.sp, Od.Text, modifier = Modifier.widthIn(max = 120.dp))
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Dashboard(ui: Ui, a: Actions) = BoxWithConstraints(Modifier.fillMaxSize()) {
-    // always one screen, never scrolling: with less room (larger screen size, smaller screen)
-    // the tiles go to three or two columns and the gaps get smaller instead
-    val gap = if (maxHeight < 420.dp || maxWidth < 980.dp) 14.dp else 20.dp
-    val cols = when { maxWidth >= 980.dp -> 4; maxWidth >= 700.dp -> 3; else -> 2 }
-    val driveWidth = (maxWidth * .37f).coerceIn(240.dp, 420.dp)
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-        DriveCard(ui.car, Modifier.width(driveWidth).fillMaxHeight().clickable { a.go(Page.CAR) })
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
-            // messages need notification access, which BYD blocks; without it the card stays hidden
-            val messages = ui.setup.showMessages && ui.setup.notifications && cols == 4
-            val cards = ui.setup.showMedia || messages
-            if (cards) Row(Modifier.fillMaxWidth().weight(1.05f), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                if (ui.setup.showMedia) MediaCard(ui, a, Modifier.weight(1.35f).fillMaxHeight())
-                if (messages) MessagesCard(ui, Modifier.weight(1f).fillMaxHeight())
-            }
-            QuickTiles(ui, a, if (cards) 2 else 3, cols, gap, Modifier.fillMaxWidth().weight(if (cards) 1f else 3f))
-        }
-    }
 }
 
 // ---------------------------------------------------------------- drive
@@ -376,7 +325,7 @@ internal fun MediaCard(ui: Ui, a: Actions, modifier: Modifier) = BoxWithConstrai
 private fun SoundBars(modifier: Modifier) {
     // a few steps a second, not a smooth animation: a car's screen would otherwise redraw everything
     // 60 times a second for as long as music plays, which slows the whole screen down
-    var step by remember { mutableStateOf(0) }
+    var step by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(180); step++ } }
     val pattern = remember { listOf(floatArrayOf(.35f, .8f, .55f, 1f, .45f, .7f), floatArrayOf(.9f, .4f, .75f, .3f, 1f, .55f), floatArrayOf(.5f, 1f, .35f, .7f, .6f, .9f), floatArrayOf(.75f, .55f, 1f, .45f, .3f, .8f)) }
     androidx.compose.foundation.Canvas(modifier) {
@@ -455,23 +404,6 @@ internal fun detail(p: Pin, ui: Ui): String {
         BydTarget.RADIO -> "FM & AM"
         BydTarget.NAVIGATION -> "Navigation"
         BydTarget.CAMERA -> "Around the car"
-    }
-}
-
-@Composable
-private fun QuickTiles(ui: Ui, a: Actions, rows: Int, cols: Int, gap: Dp, modifier: Modifier) {
-    val slots = (0 until rows * cols).map { ui.tiles.getOrNull(it)?.takeIf { p -> ui.available(p) } }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
-        slots.chunked(cols).forEachIndexed { r, row ->
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                row.forEachIndexed { c, p ->
-                    val i = r * cols + c
-                    QuickTile(p, if (p != null) detail(p, ui) else "", Modifier.weight(1f).fillMaxHeight(),
-                        onClick = { if (p != null) a.open(p) else a.editTile(i) },
-                        onLongClick = { a.editTile(i) })
-                }
-            }
-        }
     }
 }
 

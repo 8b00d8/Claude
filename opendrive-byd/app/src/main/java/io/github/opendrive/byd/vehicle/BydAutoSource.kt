@@ -241,7 +241,7 @@ class BydAutoSource private constructor(app: Context) : VehicleSource {
     override fun setTemperature(driver: Boolean, celsius: Float) {
         val a = ac ?: return
         val area = if (driver) areaMain else areaDeputy
-        val v = celsius.toInt().coerceIn(17, 32)
+        val v = Math.round(celsius).coerceIn(17, 32)
         // BYD takes a temperature in two steps: (zone, °C, source, 1) to arm it, then the same with 2
         // half a second later to commit it. Measured on a car by the byd-thaivoice project.
         if (Reflect.call(a, "setAcTemperature", intArrayOf(area, v, ctrlSource, 1))) {
@@ -250,31 +250,6 @@ class BydAutoSource private constructor(app: Context) : VehicleSource {
         } else {
             Reflect.call(a, "setAcTemperature", intArrayOf(ctrlSource, area, v), intArrayOf(area, v))
         }
-    }
-
-    override fun setFanLevel(level: Int) {
-        val a = ac ?: return
-        // (source, level 1..7); level 0 means switch the fan off, which BYD does by stopping the climate
-        if (level <= 0) Reflect.call(a, "stop", intArrayOf(ctrlSource), intArrayOf())
-        else Reflect.call(a, "setAcWindLevel", intArrayOf(ctrlSource, level.coerceAtMost(7)), intArrayOf(level))
-    }
-
-    override fun setCompressor(on: Boolean) {
-        val a = ac ?: return
-        val v = if (on) 1 else 0
-        Reflect.call(a, "setAcCompressorMode", intArrayOf(ctrlSource, v), intArrayOf(v))
-    }
-
-    override fun setWindMode(mode: Int) {
-        val a = ac ?: return
-        // (source, mode), measured on a car by the byd-thaivoice project
-        Reflect.call(a, "setAcWindMode", intArrayOf(ctrlSource, mode), intArrayOf(mode))
-    }
-
-    override fun setRecirculation(on: Boolean) {
-        val a = ac ?: return
-        val v = if (on) 1 else 0
-        Reflect.call(a, "setAcCycleMode", intArrayOf(ctrlSource, v), intArrayOf(v))
     }
 
     companion object {

@@ -20,6 +20,7 @@ class HomeGuardService : AccessibilityService() {
 
     private var stockHomes: Set<String> = emptySet()
     private var last = 0L
+    private val prefs by lazy { Prefs(this) }
 
     override fun onServiceConnected() {
         stockHomes = findStockHomes(this)
@@ -28,7 +29,7 @@ class HomeGuardService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
-        if (pkg !in stockHomes || !Prefs(this).replaceHome || HubService.reversing) return
+        if (pkg !in stockHomes || !prefs.replaceHome || HubService.reversing || HubService.visitingStock) return
         val now = SystemClock.elapsedRealtime()
         if (now - last < 800) return
         last = now

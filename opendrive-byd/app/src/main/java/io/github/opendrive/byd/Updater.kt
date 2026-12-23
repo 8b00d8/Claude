@@ -20,7 +20,6 @@ object Updater {
     private const val APK = "OpenDriveBYD.apk"
     /** The download page, short enough to type into the car's browser. */
     const val PAGE = "github.com/8b00d8/Claude/releases/latest"
-    const val PAGE_URL = "https://$PAGE"
     /** The newest OpenDrive itself: Chrome downloads it straight away, no page to look through. */
     const val APK_URL = "https://github.com/8b00d8/Claude/releases/latest/download/OpenDriveBYD.apk"
 
@@ -64,6 +63,12 @@ object Updater {
         }
     }
 
+    /** The update is in: its download (some 10 MB) is not needed any more. */
+    fun clean(c: Context) {
+        val dir = c.getExternalFilesDir(null) ?: return
+        listOf(APK, "$APK.part").forEach { java.io.File(dir, it).delete() }
+    }
+
     /** Where the car's connection reads the download from, and copies it to before installing. */
     private const val STAGED = "/data/local/tmp/opendrive-update.apk"
     const val LOG = "/data/local/tmp/opendrive-update.log"
@@ -78,15 +83,16 @@ object Updater {
         try {
             // GitHub sends the file from another address: follow it by hand (a few hops at most)
             var at = url
-            var conn = URL(at).openConnection() as HttpURLConnection
-            for (hop in 0 until 6) {
+            var conn: HttpURLConnection
+            var hops = 0
+            while (true) {
                 conn = (URL(at).openConnection() as HttpURLConnection).apply {
                     instanceFollowRedirects = false
                     connectTimeout = 15_000; readTimeout = 30_000
                     setRequestProperty("User-Agent", "OpenDrive-Updater")
                 }
                 val code = conn.responseCode
-                if (code !in 300..399) break
+                if (code !in 300..399 || ++hops > 6) break
                 at = URL(URL(at), conn.getHeaderField("Location")).toString()
                 conn.disconnect()
             }

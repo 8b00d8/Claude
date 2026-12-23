@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
@@ -251,7 +252,7 @@ internal fun SteeringWheel(angle: Int?) {
 @Composable
 internal fun GMeter(speedKmh: Float?) {
     var last by remember { mutableStateOf<Pair<Float, Long>?>(null) }
-    var g by remember { mutableStateOf(0f) }
+    var g by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(speedKmh) {
         val now = System.currentTimeMillis()
         val v = speedKmh ?: return@LaunchedEffect
@@ -391,12 +392,6 @@ private fun Status(icon: ImageVector, text: String, color: Color = Od.Text) = Ro
     Icon(icon, null, tint = if (color == Od.Text) Od.Accent else color, modifier = Modifier.size(20.dp))
     Spacer(Modifier.width(10.dp))
     T(text, 16.sp, color, lines = 2)
-}
-
-@Composable
-private fun Stat(label: String, value: String) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
-    T(value, 20.sp, Od.Text, FontWeight.Medium)
-    T(label, 13.sp, Od.Dim)
 }
 
 @Composable
@@ -722,7 +717,7 @@ private fun Trips() {
 /** Every value the car reports, by name, for the curious. */
 @Composable
 private fun AllData(c: VehicleState) {
-    Card("Everything the car reports", Icons.Outlined.FactCheck) {
+    Card("Everything the car reports", Icons.AutoMirrored.Outlined.FactCheck) {
         val rows = buildList {
             c.speedKmh?.let { add("Speed" to "%.1f km/h".format(it)) }
             c.gear?.let { add("Gear" to it) }

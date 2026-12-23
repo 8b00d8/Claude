@@ -18,20 +18,8 @@ data class Notice(
     val time: Long,
     val call: Boolean = false,
     val actions: List<NoticeAction> = emptyList(),
-    val dismiss: (() -> Unit)? = null,
 ) {
     enum class Source { IPHONE, CAR }
-
-    val isMessage: Boolean
-        get() = !call && (app in MESSAGE_APPS || appName.contains("message", true) || appName.contains("sms", true))
-
-    companion object {
-        val MESSAGE_APPS = setOf(
-            "com.apple.MobileSMS", "net.whatsapp.WhatsApp", "jp.naver.line", "com.facebook.Messenger",
-            "ph.telegra.Telegraph", "com.whatsapp", "jp.naver.line.android", "com.facebook.orca",
-            "org.telegram.messenger", "com.google.android.apps.messaging",
-        )
-    }
 }
 
 /** Every notice the launcher shows, newest first, plus the one shown as a banner right now. */
@@ -52,16 +40,6 @@ object NoticeHub {
         if (_banner.value?.id == id) _banner.value = null
     }
 
-    fun dismiss(n: Notice) {
-        n.dismiss?.invoke()
-        remove(n.id)
-    }
-
-    fun clearAll() {
-        _all.value.forEach { it.dismiss?.invoke() }
-        _all.value = emptyList()
-        _banner.value = null
-    }
-
+    /** The banner was on screen long enough: it does not come back when the screen is rebuilt. */
     fun hideBanner() { _banner.value = null }
 }

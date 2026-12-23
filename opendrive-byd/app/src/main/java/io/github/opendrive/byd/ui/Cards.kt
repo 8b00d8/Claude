@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
@@ -95,7 +94,7 @@ fun CarCard(ui: Ui, modifier: Modifier, onClick: (() -> Unit)?) {
             } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 CarFromAbove(c, blink, Modifier.weight(1f).aspectRatio(.68f))
                 val open = Ctl.openings.count { (c[it] ?: 0) == 1 }
-                T(if (open > 0) "$open open" else if ((c[Ctl.LOCK] ?: 0) == 1) "Locked" else "All closed", 15.sp, if (open > 0) Od.Amber else Od.Text, FontWeight.Medium)
+                T(if (open > 0) "$open open" else if ((c[Ctl.LOCK] ?: 0) == 1) "Locked" else if (Ctl.openings.any { c[it] != null }) "All closed" else "", 15.sp, if (open > 0) Od.Amber else Od.Text, FontWeight.Medium)
             }
         }
     }

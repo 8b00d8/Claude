@@ -35,7 +35,6 @@ import io.github.opendrive.byd.apps.AppEntry
 import io.github.opendrive.byd.byd.Byd
 import io.github.opendrive.byd.byd.BydTarget
 import io.github.opendrive.byd.phone.NoticeHub
-import io.github.opendrive.byd.service.HomeGuardService
 import io.github.opendrive.byd.service.HubService
 import io.github.opendrive.byd.ui.*
 import io.github.opendrive.byd.vehicle.Ctl
@@ -54,7 +53,6 @@ class MainActivity : ComponentActivity(), Actions {
     /** Which picker is open: a shortcut, a home tile, or adding to the side bar. */
     private sealed interface Picking {
         data class Target(val t: BydTarget) : Picking
-        data class Tile(val index: Int) : Picking
         data object Dock : Picking
         /** Adding to the home board, and then choosing the shortcut for it. */
         data object BoardAdd : Picking
@@ -66,15 +64,14 @@ class MainActivity : ComponentActivity(), Actions {
     private var pendingWidget: Pair<Int, android.appwidget.AppWidgetProviderInfo>? = null
     /** The widget being added is Google's map for the map card, not a piece of its own. */
     private var pendingMap = false
-    private var mapWidget by mutableStateOf(0)
+    private var mapWidget by mutableIntStateOf(0)
     private var picking by mutableStateOf<Picking?>(null)
-    private var tileKeys by mutableStateOf<List<String>>(emptyList())
     private var update by mutableStateOf<Updater.State>(Updater.State.Idle)
     private var carInfo by mutableStateOf<io.github.opendrive.byd.car.CarInfo?>(null)
     private var wallpaper by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
     /** The light version of OpenDrive's own wallpaper, used in the light theme. */
     private var wallpaperDay by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
-    private var builtinWp by mutableStateOf(0)
+    private var builtinWp by mutableIntStateOf(0)
     /** The sun is up where the car is (checked every minute): Auto is light by day, dark at night. */
     private var sunDay by mutableStateOf(true)
     private var sunTest = -1
@@ -84,6 +81,9 @@ class MainActivity : ComponentActivity(), Actions {
     private var dismissedAt by mutableStateOf<Set<Ctl>?>(null)
     /** "Try it": pretend openings, in place of the car's. */
     private var trial by mutableStateOf<Map<Ctl, Boolean>?>(null)
+    private var trialJob: kotlinx.coroutines.Job? = null
+    /** The background service asked for the door picture (the car's camera did not open). */
+    private var doorsAsked by mutableStateOf(false)
 
     /** First launch: the setup screen asks for each permission, one button each. */
     private var showSetup by mutableStateOf(false)
@@ -91,13 +91,12 @@ class MainActivity : ComponentActivity(), Actions {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        tileKeys = vm.prefs.homeTiles
-        board = io.github.opendrive.byd.ui.BoardItem.list(vm.prefs.board)?.takeIf { vm.prefs.homeV2 } ?: io.github.opendrive.byd.ui.BoardItem.defaults(tileKeys)
+        board = io.github.opendrive.byd.ui.BoardItem.list(vm.prefs.board)?.takeIf { vm.prefs.homeV2 } ?: io.github.opendrive.byd.ui.BoardItem.defaults()
         if (!vm.prefs.homeV2) { vm.prefs.board = io.github.opendrive.byd.ui.BoardItem.save(board); vm.prefs.homeV2 = true }
         // the home of version 3 (drive and map, then the utilities; apps in Apps), once
         if (!vm.prefs.homeV3) {
             board.forEach { b -> b.kind.takeIf { it.startsWith("widget:") }?.removePrefix("widget:")?.toIntOrNull()?.let { runCatching { io.github.opendrive.byd.ui.Widgets.host(this).deleteAppWidgetId(it) } } }
-            board = io.github.opendrive.byd.ui.BoardItem.defaults(tileKeys)
+            board = io.github.opendrive.byd.ui.BoardItem.defaults()
             vm.prefs.board = io.github.opendrive.byd.ui.BoardItem.save(board); vm.prefs.homeV3 = true
         }
         mapWidget = vm.prefs.mapWidget
@@ -110,14 +109,15 @@ class MainActivity : ComponentActivity(), Actions {
         lifecycleScope.launch { Updater.check(this@MainActivity).let { if (it is Updater.State.Available) update = it } }
         Od.Accent = Od.Accents[vm.prefs.accent.coerceIn(0, Od.Accents.lastIndex)].second
         enableHomeEntry()
-        handle(intent)
+        io.github.opendrive.byd.routine.Routines.init(this)
+        // only for a new start: a screen rebuilt (another driver picked) must not do it all again
+        if (savedInstanceState == null) handle(intent)
         // like any launcher: when OpenDrive is opened by hand and is not the Home yet, Android's own
         // "which Home app" question comes up once, where OpenDrive is chosen with Always
         // (asked when OpenDrive comes on screen, however it was opened: see onResume)
         // just updated through the car: say so
-        if (vm.prefs.updating) { vm.prefs.updating = false; toast("OpenDrive updated to version ${Updater.installedVersion(this)}") }
+        if (savedInstanceState == null && vm.prefs.updating) { vm.prefs.updating = false; lifecycleScope.launch(Dispatchers.IO) { Updater.clean(this@MainActivity) }; toast("OpenDrive updated to version ${Updater.installedVersion(this)}") }
         // like a first start whenever something is still missing: every permission on one screen
-        widgetsOk = widgetsAllowed()
         refreshSetup()
         // the permissions screen opens only from Settings → Permissions, never by itself at the start
         showSetup = false
@@ -209,17 +209,19 @@ class MainActivity : ComponentActivity(), Actions {
             LaunchedEffect(chargingNow) { if (chargingNow && page == Page.HOME && !editing) page = Page.ENERGY }
             val byKey = remember(apps) { apps.associateBy { it.key } }
             val dock = remember(byKey, pinned) { pinned.mapNotNull { Pin.of(it, byKey) } }
-            val tiles = remember(byKey, tileKeys) { tileKeys.map { Pin.of(it, byKey) } }
             val doors = trial ?: Ctl.openings.associateWith { (car[it] ?: 0) > 0 }
             val openNow = remember(doors) { doors.filterValues { it }.keys }
 
+            // OpenDrive's own door picture may come up, or its settings are open: find the car's pictures for it
+            val wantArt = doorsShown || page == Page.LAUNCHER || setup.doorMode == 1 || (setup.doorMode == 2 && targets.isNotEmpty() && setup.cameraApp == null)
+            LaunchedEffect(wantArt) { if (wantArt) vm.findDoorArt() }
             // a new opening brings the alert up; once everything is shut it shows "All closed" briefly and goes
-            LaunchedEffect(openNow) {
-                val allowed = trial != null || ((setup.doorMode == 1 || (setup.doorMode == 2 && setup.cameraApp == null)) && car.parked && car.gear != "R")
+            LaunchedEffect(openNow, doorsAsked) {
+                val allowed = trial != null || ((doorsAsked || setup.doorMode == 1 || (setup.doorMode == 2 && setup.cameraApp == null)) && car.parked && car.gear != "R")
                 if (openNow.isNotEmpty() && allowed && !(dismissedAt?.containsAll(openNow) ?: false)) doorsShown = true
                 if (openNow.isEmpty()) {
                     dismissedAt = null
-                    if (doorsShown) { delay(1800); doorsShown = false }
+                    if (doorsShown) { delay(1800); doorsShown = false; doorsAsked = false }
                 }
             }
             BackHandler(enabled = page != Page.HOME || doorsShown || editing || showSetup) {
@@ -234,7 +236,7 @@ class MainActivity : ComponentActivity(), Actions {
                 Root(
                     page,
                     Ui(
-                        car = car, media = media, apps = apps, dock = dock, tiles = tiles, pinned = pinned, notices = notices,
+                        car = car, media = media, apps = apps, dock = dock, pinned = pinned, notices = notices,
                         phone = phone, doorArt = doorArt, doors = if (doorsShown) doors else null,
                         setup = setup, targets = targets, dataMode = vm.prefs.dataMode, update = update, showSetup = showSetup, carInfo = carInfo,
                         board = board, recentApps = recentApps, editing = editing, jumpPage = jumpPage, jumpNonce = jumpNonce, saver = saver, net = net, weather = weather, wallpaper = wallpaper, wallpaperDay = wallpaperDay, builtinWp = builtinWp, nav = nav, mapWidget = mapWidget,
@@ -250,18 +252,13 @@ class MainActivity : ComponentActivity(), Actions {
                         onPick = { key -> vm.prefs.setTarget(pk.t.name, key); picking = null; refreshTargets() },
                         onDismiss = { picking = null },
                     )
-                    is Picking.Tile -> PinPicker(
-                        "Pin to this tile", "One of the car's windows, or any app", apps, noneLabel = "Empty",
-                        onPick = { key -> setTile(pk.index, key.orEmpty()); picking = null },
-                        onDismiss = { picking = null },
-                    )
                     Picking.Dock -> PinPicker(
                         "Pin to the dock", "One of the car's windows, or any app", apps, noneLabel = null,
                         onPick = { key -> if (key != null && key !in pinned) pinKey(key); picking = null },
                         onDismiss = { picking = null },
                     )
                     Picking.BoardAdd -> io.github.opendrive.byd.ui.AddToHome(
-                        Ui(car = car, media = media, apps = apps, dock = dock, tiles = tiles, pinned = pinned, notices = notices,
+                        Ui(car = car, media = media, apps = apps, dock = dock, pinned = pinned, notices = notices,
                             phone = phone, doorArt = doorArt, doors = null, setup = setup, targets = targets, dataMode = vm.prefs.dataMode),
                         remember { io.github.opendrive.byd.ui.Widgets.providers(this@MainActivity) },
                         onCard = { k -> picking = null; boardPlace(k, io.github.opendrive.byd.ui.BoardItem.cardSize(k)) },
@@ -298,7 +295,6 @@ class MainActivity : ComponentActivity(), Actions {
     }
 
     private fun handle(i: Intent?) {
-        io.github.opendrive.byd.routine.Routines.init(this)
         when (i?.getStringExtra(EXTRA_PAGE)) {
             PAGE_HOME -> page = Page.HOME
             "awards" -> page = Page.AWARDS
@@ -306,40 +302,45 @@ class MainActivity : ComponentActivity(), Actions {
             PAGE_LAUNCHER -> page = Page.LAUNCHER
             "permissions" -> permissions()
             PAGE_CLIMATE -> byd(BydTarget.CLIMATE)
-            PAGE_DOORS -> { dismissedAt = null }
-            PAGE_DOOR_TEST -> testDoors()
+            PAGE_DOORS -> { dismissedAt = null; doorsAsked = true }
+            PAGE_DOOR_TEST -> testDoors(long = true)
         }
-        // the automatic test: which app stands in for the car's 360 camera, and the door setting
-        i?.getStringExtra("camera_pkg")?.let { pkg ->
+        if (i != null && onEmulator) automaticTest(i)
+    }
+
+    /** The automatic test runs on Android's emulator; in a car nobody can reach the test's own commands. */
+    private val onEmulator = Build.HARDWARE in setOf("ranchu", "goldfish")
+
+    /** The automatic test (ci/emulator-test.sh): shows a page, a look or a situation on request. */
+    private fun automaticTest(i: Intent) {
+        // which app stands in for the car's 360 camera, and the door setting
+        i.getStringExtra("camera_pkg")?.let { pkg ->
             packageManager.getLaunchIntentForPackage(pkg)?.component?.let { vm.prefs.setTarget(BydTarget.CAMERA.name, it.flattenToString()); refreshTargets() }
         }
-        i?.getIntExtra("door_mode", -1)?.takeIf { it in 0..2 }?.let { vm.prefs.doorMode = it; refreshSetup() }
-        if (i?.getBooleanExtra("door_camera_test", false) == true) HubService.testDoorCamera(this)
-        // the automatic test: pages and the first wallpaper found
-        when (i?.getStringExtra("open")) {
+        i.getIntExtra("door_mode", -1)?.takeIf { it in 0..2 }?.let { vm.prefs.doorMode = it; refreshSetup() }
+        if (i.getBooleanExtra("door_camera_test", false) == true) HubService.testDoorCamera(this)
+        // pages and the first wallpaper found
+        when (i.getStringExtra("open")) {
             "car" -> page = Page.CAR; "wallpaper" -> page = Page.WALLPAPER
             "energy" -> page = Page.ENERGY; "trips" -> page = Page.TRIPS; "awards" -> page = Page.AWARDS
             "routines" -> page = Page.ROUTINES
             "dashboard" -> { page = Page.HOME; io.github.opendrive.byd.ui.CleanNav.turn(io.github.opendrive.byd.ui.CleanNav.DASHBOARD) }
         }
-        if (i?.hasExtra("drive_test") == true) io.github.opendrive.byd.ui.DriveTest.on = i.getBooleanExtra("drive_test", false)
-        if (i?.hasExtra("demo_charging") == true) io.github.opendrive.byd.vehicle.DemoSource.charging = i.getBooleanExtra("demo_charging", false)
-        if (i?.getBooleanExtra("seed_trips", false) == true) io.github.opendrive.byd.vehicle.TripTracker.seedForTest()
-        if (i?.getBooleanExtra("first_wallpaper", false) == true) lifecycleScope.launch {
+        if (i.hasExtra("drive_test") == true) io.github.opendrive.byd.ui.DriveTest.on = i.getBooleanExtra("drive_test", false)
+        if (i.hasExtra("demo_charging") == true) io.github.opendrive.byd.vehicle.DemoSource.charging = i.getBooleanExtra("demo_charging", false)
+        if (i.getBooleanExtra("seed_trips", false) == true) io.github.opendrive.byd.vehicle.TripTracker.seedForTest()
+        if (i.getBooleanExtra("first_wallpaper", false) == true) lifecycleScope.launch {
             val found = withContext(Dispatchers.IO) { runCatching { io.github.opendrive.byd.wallpaper.Wallpapers.search("Mountains") }.getOrNull() }
             android.util.Log.i("OpenDriveWallpaper", "search: ${found?.size} pictures")
             found?.firstOrNull()?.let { wallpaper(it) }
         }
-        i?.getIntExtra("settings_cat", -1)?.takeIf { it >= 0 }?.let { io.github.opendrive.byd.ui.SettingsNav.cat = it; page = Page.LAUNCHER }
-        // the automatic test: another app's widget, added the way the Add button does
-        // the automatic test: the "Add to home" picker, and every widget's name in the log
-        // the automatic test: a route as Google Maps shows it, and the new home cards
-        i?.getStringExtra("fake_nav")?.let { t ->
+        i.getIntExtra("settings_cat", -1)?.takeIf { it >= 0 }?.let { io.github.opendrive.byd.ui.SettingsNav.cat = it; page = Page.LAUNCHER }
+        // a route as Google Maps shows it, and the new home cards
+        i.getStringExtra("fake_nav")?.let { t ->
             if (t.isEmpty()) io.github.opendrive.byd.phone.NavHub.clear("test")
             else io.github.opendrive.byd.phone.NavHub.set(io.github.opendrive.byd.phone.Nav("com.google.android.apps.maps", "test", "300 m", t, "14 min · 9.2 km · 03:58 arrival", null, null))
         }
-        i?.getStringExtra("add_card")?.let { k -> page = Page.HOME; boardPlace(k, io.github.opendrive.byd.ui.BoardItem.cardSize(k)); editing = false }
-        if (i?.getBooleanExtra("cards_board", false) == true) {
+        if (i.getBooleanExtra("cards_board", false) == true) {
             fun b(id: Int, k: String, x: Int, y: Int, w: Int, h: Int) = io.github.opendrive.byd.ui.BoardItem(id, k, x, y, w, h)
             saveBoard(listOf(
                 b(1, "speed", 0, 0, 4, 5), b(2, "trip", 0, 5, 4, 3), b(3, "nav", 4, 0, 5, 4),
@@ -347,67 +348,67 @@ class MainActivity : ComponentActivity(), Actions {
             ))
             page = Page.HOME; editing = false
         }
-        if (i?.getBooleanExtra("award_test", false) == true) android.os.Handler(mainLooper).postDelayed({
+        if (i.getBooleanExtra("award_test", false) == true) android.os.Handler(mainLooper).postDelayed({
             io.github.opendrive.byd.service.AwardPopup.show(this, "Early bird", "A trip that starts before 6 in the morning")
         }, 4_000)
-        if (i?.getBooleanExtra("default_board", false) == true) saveBoard(io.github.opendrive.byd.ui.BoardItem.defaults(tileKeys))
-        if (i?.getBooleanExtra("media_board", false) == true) {
+        if (i.getBooleanExtra("default_board", false) == true) saveBoard(io.github.opendrive.byd.ui.BoardItem.defaults())
+        if (i.getBooleanExtra("media_board", false) == true) {
             fun b(id: Int, k: String, x: Int, y: Int, w: Int, h: Int) = io.github.opendrive.byd.ui.BoardItem(id, k, x, y, w, h)
             saveBoard(board.filter { it.page > 0 } + listOf(b(9001, "drive", 0, 0, 4, 8), b(9002, "media", 4, 0, 5, 5), b(9003, "media", 9, 0, 3, 3)))
             page = Page.HOME; editing = false
         }
-        if (i?.getBooleanExtra("map_board", false) == true) {
+        if (i.getBooleanExtra("map_board", false) == true) {
             fun b(id: Int, k: String, x: Int, y: Int, w: Int, h: Int) = io.github.opendrive.byd.ui.BoardItem(id, k, x, y, w, h)
             saveBoard(listOf(b(1, "drive", 0, 0, 4, 8), b(2, "map", 4, 0, 8, 8)))
             page = Page.HOME; editing = false
         }
-        if (i?.getBooleanExtra("add_menu", false) == true) {
+        if (i.getBooleanExtra("add_menu", false) == true) {
             io.github.opendrive.byd.ui.Widgets.providers(this).forEach { w ->
                 android.util.Log.i("OpenDriveWidgetList", io.github.opendrive.byd.ui.Names.app(this, w.provider.packageName) + " | " +
                     io.github.opendrive.byd.ui.Names.widget(this, w) + " | was: " + runCatching { w.loadLabel(packageManager) }.getOrNull())
             }
             page = Page.HOME; editing = true; picking = Picking.BoardAdd
         }
-        if (i?.getBooleanExtra("add_widget", false) == true) {
+        if (i.getBooleanExtra("add_widget", false) == true) {
             val all = io.github.opendrive.byd.ui.Widgets.providers(this)
             val info = all.firstOrNull { "clock" in it.provider.className.lowercase() } ?: all.firstOrNull()
             android.util.Log.i("OpenDriveWidget", "adding ${info?.provider} of ${all.size} widgets")
             info?.let { addWidget(it) }
         }
-        // the automatic test runs the Choose path this way
-        if (i?.getBooleanExtra("link", false) == true) linkCar()
-        if (i?.getBooleanExtra("saver", false) == true) saver = true
-        i?.getIntExtra("style", -1)?.takeIf { it in 0..2 }?.let { vm.prefs.style = it; refreshSetup() }
-        // the automatic test: a made-up week of car starts, then what OpenDrive learned from it
-        if (i?.getBooleanExtra("routine_test", false) == true) {
+        // the Choose path
+        if (i.getBooleanExtra("link", false) == true) linkCar()
+        if (i.getBooleanExtra("saver", false) == true) saver = true
+        i.getIntExtra("style", -1)?.takeIf { it in 0..2 }?.let { vm.prefs.style = it; refreshSetup() }
+        // a made-up week of car starts, then what OpenDrive learned from it
+        if (i.getBooleanExtra("routine_test", false) == true) {
             io.github.opendrive.byd.routine.Routines.fakeWeek(this, vm.apps.apps.value.take(2).map { it.key to it.label })
             page = Page.ROUTINES
         }
-        // the automatic test: split screen (the picker, the car test, two apps side by side)
-        if (i?.getBooleanExtra("split_picker", false) == true) { io.github.opendrive.byd.ui.SplitOpen.ask = ""; page = Page.APPS }
-        if (i?.getBooleanExtra("byd_home", false) == true) forceBydHome = true
-        if (i?.getBooleanExtra("home_fix", false) == true) fix("home")
-        if (i?.getBooleanExtra("split_test", false) == true) io.github.opendrive.byd.split.Split.probe(this) { android.util.Log.i("OpenDriveSplit", "probe result: $it") }
-        i?.getStringExtra("split_open")?.split(',')?.takeIf { it.size == 2 }?.let {
+        // split screen (the picker, the car test, two apps side by side)
+        if (i.getBooleanExtra("split_picker", false) == true) { io.github.opendrive.byd.ui.SplitOpen.ask = ""; page = Page.APPS }
+        if (i.getBooleanExtra("byd_home", false) == true) forceBydHome = true
+        if (i.getBooleanExtra("home_fix", false) == true) fix("home")
+        if (i.getBooleanExtra("split_test", false) == true) io.github.opendrive.byd.split.Split.probe(this) { android.util.Log.i("OpenDriveSplit", "probe result: $it") }
+        i.getStringExtra("split_open")?.split(',')?.takeIf { it.size == 2 }?.let {
             android.util.Log.i("OpenDriveSplit", "open: " + io.github.opendrive.byd.split.Split.open(this, it[0], it[1]))
         }
-        if (i?.getBooleanExtra("routine_keep", false) == true) {
+        if (i.getBooleanExtra("routine_keep", false) == true) {
             io.github.opendrive.byd.routine.Routines.suggestions().forEach { io.github.opendrive.byd.routine.Routines.keep(it) }
             page = Page.ROUTINES
         }
-        if (i?.getBooleanExtra("routine_banner", false) == true) {
+        if (i.getBooleanExtra("routine_banner", false) == true) {
             io.github.opendrive.byd.routine.Routines.all().firstOrNull()?.let { io.github.opendrive.byd.routine.Routines.later(this, lifecycleScope, it) }
         }
-        i?.getIntExtra("theme", -1)?.takeIf { it in 0..3 }?.let { vm.prefs.themeMode = it; refreshSetup() }
-        i?.getIntExtra("palette", -1)?.takeIf { it in 0..4 }?.let { vm.prefs.palette = it; refreshSetup() }
-        // the automatic test: pretend it is this hour for the sun (morning light, night dark)
-        i?.getIntExtra("sun_test", -1)?.takeIf { it in 0..23 }?.let { sunTest = it; sunDay = it in 7..18 }
-        i?.getIntExtra("saver_style", -1)?.takeIf { it in 0..3 }?.let { vm.prefs.saverStyle = it; refreshSetup() }
-        // the automatic test: install the published version over this one through the car's connection
-        if (i?.getBooleanExtra("force_update", false) == true) update(force = true)
-        i?.getIntExtra("saver_min", -1)?.takeIf { it >= 0 }?.let { vm.prefs.saverMin = it }
+        i.getIntExtra("theme", -1)?.takeIf { it in 0..3 }?.let { vm.prefs.themeMode = it; refreshSetup() }
+        i.getIntExtra("palette", -1)?.takeIf { it in 0..4 }?.let { vm.prefs.palette = it; refreshSetup() }
+        // pretend it is this hour for the sun (morning light, night dark)
+        i.getIntExtra("sun_test", -1)?.takeIf { it in 0..23 }?.let { sunTest = it; sunDay = it in 7..18 }
+        i.getIntExtra("saver_style", -1)?.takeIf { it in 0..3 }?.let { vm.prefs.saverStyle = it; refreshSetup() }
+        // install the published version over this one through the car's connection
+        if (i.getBooleanExtra("force_update", false) == true) update(force = true)
+        i.getIntExtra("saver_min", -1)?.takeIf { it >= 0 }?.let { vm.prefs.saverMin = it }
         // the automatic test switches sizes this way
-        i?.getIntExtra("size", -1)?.takeIf { it in Od.Sizes.indices }?.let { vm.prefs.uiSize = it; refreshSetup() }
+        i.getIntExtra("size", -1)?.takeIf { it in Od.Sizes.indices }?.let { vm.prefs.uiSize = it; refreshSetup() }
     }
 
     /** Screensaver: up after [Prefs.saverMin] minutes without a touch; any touch takes it away. */
@@ -445,16 +446,16 @@ class MainActivity : ComponentActivity(), Actions {
         }
     }
 
-    /**
-     * The car's own bars (its clock along the top, its buttons along the bottom) are hidden while
-     * OpenDrive is on screen; they come back as soon as another app opens. Swipe from an edge to see them briefly.
-     */
     override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: android.content.res.Configuration) {
         super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
         // split screen: the left app is in place, the right one opens at once
         if (isInMultiWindowMode) io.github.opendrive.byd.split.Split.docked()
     }
 
+    /**
+     * The car's own bars (its clock along the top, its buttons along the bottom) are hidden while
+     * OpenDrive is on screen; they come back as soon as another app opens. Swipe from an edge to see them briefly.
+     */
     private fun applyCarBars() {
         // the car's own bars follow the system setting; the window request below covers plain Android.
         // In split screen they stay as they are: hiding and showing them makes both halves resize (the lag)
@@ -527,13 +528,13 @@ class MainActivity : ComponentActivity(), Actions {
     /** What onResume used to do before the first frame: now right after it, and the slow parts off the screen's thread. */
     private fun afterShown() {
         // only passing through while split screen opens: no checks now, the apps get the car to themselves
-        if (io.github.opendrive.byd.split.Split.opening) return
+        // (looked at again a little later, or a split screen that never came would leave OpenDrive without the car)
+        if (io.github.opendrive.byd.split.Split.opening) { window.decorView.postDelayed({ if (resumed) afterShown() }, 2_000); return }
         val t0 = android.os.SystemClock.uptimeMillis()
         vm.onResume()
         HubService.sync(this)
         refreshTargets()
         lifecycleScope.launch {
-            widgetsOk = withContext(Dispatchers.IO) { widgetsAllowed() }
             setup = withContext(Dispatchers.IO) { computeSetup() }
             // not the Home yet: Android's "which Home app" question, once each time OpenDrive starts
             // (also right after an update, when OpenDrive opens itself on its settings page)
@@ -557,24 +558,16 @@ class MainActivity : ComponentActivity(), Actions {
 
     private fun computeSetup(): Setup {
         val p = vm.prefs
-        val home = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
         return Setup(
             plain = p.noCarConnection && !p.carLinked,
-            notifPage = realPage(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)),
-            overlayPage = realPage(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName"))),
-            widgetAsk = widgetAsk(),
             isHome = isDefaultHome(),
             linked = p.carLinked,
-            widgets = widgetsOk,
             carLive = vm.vehicle.state.value.source == io.github.opendrive.byd.vehicle.VehicleState.Source.BYD,
-            homeAddon = runCatching { packageManager.getPackageInfo(HOME_ADDON, 0) }.isSuccess,
-            guard = HomeGuardService.isEnabled(this),
             overlay = Settings.canDrawOverlays(this),
             notifications = packageName in NotificationManagerCompat.getEnabledListenerPackages(this),
             replaceHome = p.replaceHome,
             autostart = p.autostart,
             floating = p.floatingButton,
-            doorAlert = p.doorMode != 0,
             doorMode = p.doorMode,
             windowReminder = p.windowReminder,
             profiles = profiles.list, profile = profiles.activeId,
@@ -591,13 +584,10 @@ class MainActivity : ComponentActivity(), Actions {
             saverDim = p.saverDim,
             saverGlow = p.saverGlow,
             cameraApp = targets[BydTarget.CAMERA],
-            showMedia = p.showMedia,
-            showMessages = p.showMessages,
             accent = p.accent,
             palette = p.palette,
             size = p.uiSize,
             themeMode = p.themeMode,
-            showClimate = p.showClimate,
             hideCarBars = p.hideCarBars,
             barsHidden = p.hideCarBars && checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED,
             menuBottom = p.menuBottom,
@@ -702,7 +692,6 @@ class MainActivity : ComponentActivity(), Actions {
             "window_reminder_test" -> io.github.opendrive.byd.service.WindowReminder.show(this, "front left window and sunroof", vm.vehicle.state.value.windowControl) {
                 vm.vehicle.window(null, io.github.opendrive.byd.vehicle.WindowCmd.CLOSE)
             }
-            "door_alert" -> p.doorMode = if (p.doorMode == 0) 2 else 0
             "door_0", "door_1", "door_2" -> p.doorMode = what.last().digitToInt()
             "dock_0", "dock_1", "dock_2" -> p.dockSize = what.last().digitToInt()
             "dock_labels" -> p.dockLabels = !p.dockLabels
@@ -732,9 +721,8 @@ class MainActivity : ComponentActivity(), Actions {
             "saver_glow" -> p.saverGlow = !p.saverGlow
             "saver_preview" -> { saver = true; return }
             "door_camera_test" -> { HubService.testDoorCamera(this); return }
-            "show_media" -> p.showMedia = !p.showMedia
-            "show_messages" -> p.showMessages = !p.showMessages
-            "show_climate" -> p.showClimate = !p.showClimate
+            "show_media" -> { cardOnHome("media"); return }
+            "show_messages" -> { cardOnHome("messages"); return }
             "style_0", "style_1", "style_2" -> p.style = what.last().digitToInt()
             "menu_bottom" -> p.menuBottom = true
             "menu_side" -> p.menuBottom = false
@@ -745,7 +733,6 @@ class MainActivity : ComponentActivity(), Actions {
             "size_0", "size_1", "size_2", "size_3", "size_4" -> p.uiSize = what.last().digitToInt()
             "theme_0", "theme_1", "theme_2", "theme_3" -> p.themeMode = what.last().digitToInt()
             "palette_0", "palette_1", "palette_2", "palette_3", "palette_4" -> p.palette = what.last().digitToInt()
-            "reset_tiles" -> { tileKeys = Prefs.DEFAULT_TILES; p.homeTiles = Prefs.DEFAULT_TILES; toast("Home tiles reset") }
         }
         refreshSetup()
     }
@@ -817,7 +804,6 @@ class MainActivity : ComponentActivity(), Actions {
             android.util.Log.i("OpenDriveCar", r.toString())
             if (r is io.github.opendrive.byd.car.CarShell.Outcome.Done) { vm.prefs.carLinked = true; setupGoogleMap(ask = false) }
             if (r is io.github.opendrive.byd.car.CarShell.Outcome.Closed) vm.prefs.noCarConnection = true
-            widgetsOk = widgetsAllowed()
             refreshSetup()
             applyCarBars()
             report(r)
@@ -1104,10 +1090,6 @@ class MainActivity : ComponentActivity(), Actions {
         )
     }
 
-    /** Widgets allowed, checked when OpenDrive comes up and after the car's connection (not every second). */
-    private var widgetsOk = false
-
-
     /** True when Android's "allow this widget" question really exists on this car. */
     private fun widgetAsk(): Boolean = realPage(Intent(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_BIND))
 
@@ -1121,15 +1103,6 @@ class MainActivity : ComponentActivity(), Actions {
     }.getOrDefault(false)
 
     /** True when OpenDrive may place any app's widget without asking (granted by the car's connection). */
-    private fun widgetsAllowed(): Boolean = runCatching {
-        val info = io.github.opendrive.byd.ui.Widgets.providers(this).firstOrNull() ?: return@runCatching false
-        val host = io.github.opendrive.byd.ui.Widgets.host(this)
-        val id = host.allocateAppWidgetId()
-        val ok = io.github.opendrive.byd.ui.Widgets.manager(this).bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null)
-        host.deleteAppWidgetId(id)
-        ok
-    }.getOrDefault(false)
-
     private fun longToast(s: String) = android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_LONG).show()
 
     override fun window(index: Int?, cmd: Int) = vm.vehicle.window(index, cmd)
@@ -1188,7 +1161,7 @@ class MainActivity : ComponentActivity(), Actions {
     override fun profileDelete(id: String) {
         val wasActive = id == profiles.activeId
         profiles.delete(id)
-        if (wasActive) profiles.activeId?.let { next -> profiles.switchTo(next, emptyMap()); vm.apps.reloadPins(); recreate(); return }
+        if (wasActive) profiles.list.firstOrNull()?.id?.let { next -> profiles.switchTo(next, emptyMap()); vm.apps.reloadPins(); recreate(); return }
         refreshSetup()
     }
 
@@ -1208,7 +1181,7 @@ class MainActivity : ComponentActivity(), Actions {
         val target = profiles.seat ?: return toast("Save a seat position first")
         val mem = seatMem ?: return toast("This car does not report the seat position")
         if (seatMoving) return
-        fun parked() = vm.vehicle.state.value.let { it.parked && it.gear != "R" }
+        fun parked() = vm.vehicle.state.value.let { it.parked && it.gear == "P" }
         if (!parked()) return toast("Only when the car is in P")
         seatMoving = true; seatStopAsked = false; refreshSetup()
         lifecycleScope.launch(Dispatchers.IO) {
@@ -1250,41 +1223,9 @@ class MainActivity : ComponentActivity(), Actions {
         val st = v.state.value
         // without readings from the car there is nothing to control here: open the car's own climate window
         if (op == "open" || st.climate.on == null) { byd(BydTarget.CLIMATE); return }
-        if (op.startsWith("fan_")) { op.removePrefix("fan_").toIntOrNull()?.let { v.changeFan(it - (st.climate.fanLevel ?: 0)) }; return }
         when (op) {
-            "power" -> v.toggleClimate()
-            "ac" -> v.toggleCompressor()
-            "recirc" -> v.toggleRecirculation()
-            "fan+" -> v.changeFan(1)
-            // passenger follows the driver's temperature
-            "sync" -> {
-                val d = st.climate.driverTempC; val p = st.climate.passengerTempC
-                if (d != null && p != null && d != p) v.changeTemp(false, d - p)
-            }
-            "scene_cool" -> { v.scene(VehicleRepository.Scene.COOL); toast("Cooling down") }
-            "scene_warm" -> { v.scene(VehicleRepository.Scene.WARM); toast("Warming up") }
-            "scene_clear" -> { v.scene(VehicleRepository.Scene.CLEAR); toast("Clearing the windscreen") }
-            "mode_1", "mode_2", "mode_3", "mode_4", "mode_5" -> v.setWindMode(op.last().digitToInt())
-            "seat_heat_d", "seat_heat_p", "seat_vent_d", "seat_vent_p", "wheel_heat" -> {
-                val ctl = when (op) {
-                    "seat_heat_d" -> Ctl.SEAT_HEAT_DRIVER; "seat_heat_p" -> Ctl.SEAT_HEAT_PASS
-                    "seat_vent_d" -> Ctl.SEAT_VENT_DRIVER; "seat_vent_p" -> Ctl.SEAT_VENT_PASS
-                    else -> Ctl.WHEEL_HEAT
-                }
-                // each tap steps up a level, then back to off
-                v.set(ctl, ((st[ctl] ?: 0) + 1) % (ctl.max + 1))
-            }
-            "fan-" -> v.changeFan(-1)
-            "temp+" -> v.changeBothTemps(.5f)
-            "temp-" -> v.changeBothTemps(-.5f)
-            "temp_d+" -> v.changeTemp(true, .5f)
-            "temp_d-" -> v.changeTemp(true, -.5f)
-            "temp_p+" -> v.changeTemp(false, .5f)
-            "temp_p-" -> v.changeTemp(false, -.5f)
-            "auto", "defrost_front", "defrost_rear" -> {
-                val ctl = when (op) { "auto" -> Ctl.AC_AUTO; "defrost_front" -> Ctl.DEFROST_FRONT; else -> Ctl.DEFROST_REAR }
-                if (v.set(ctl, if ((st[ctl] ?: 0) > 0) 0 else 1) != null) byd(BydTarget.CLIMATE)
-            }
+            "temp+" -> v.stepTemp(1)
+            "temp-" -> v.stepTemp(-1)
         }
     }
 
@@ -1336,10 +1277,9 @@ class MainActivity : ComponentActivity(), Actions {
         is Pin.App -> launch(p.app)
     }
 
-    override fun editTile(index: Int) { picking = Picking.Tile(index) }
     override fun addToDock() { picking = Picking.Dock }
 
-    override fun moveInDock(key: String, dir: Int) = vm.apps.movePin(key, dir)
+    override fun swapInDock(key: String, other: String) = vm.apps.swapPins(key, other)
 
     override fun removeFromDock(key: String) {
         if (key in vm.apps.pinned.value) vm.apps.togglePin(key)
@@ -1411,7 +1351,7 @@ class MainActivity : ComponentActivity(), Actions {
      * The first time Android asks to allow OpenDrive to install apps ("Install unknown apps").
      */
     private fun androidInstall(apk: java.io.File, url: String) {
-        if (android.os.Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+        if (!packageManager.canRequestPackageInstalls()) {
             // Android's own permission page for it, straight away
             val page = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:$packageName")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             val ok = realPage(page) && runCatching { startActivity(page) }.isSuccess
@@ -1470,7 +1410,8 @@ class MainActivity : ComponentActivity(), Actions {
         val am = getSystemService(android.app.ActivityManager::class.java)
         if (am?.clearApplicationUserData() == true) return
         // if Android refuses, at least wipe OpenDrive's own settings and start again
-        listOf("opendrive_byd", "opendrive_trips").forEach { getSharedPreferences(it, MODE_PRIVATE).edit().clear().commit() }
+        java.io.File(applicationInfo.dataDir, "shared_prefs").list().orEmpty().map { it.removeSuffix(".xml") }
+            .forEach { getSharedPreferences(it, MODE_PRIVATE).edit().clear().commit() }
         packageManager.getLaunchIntentForPackage(packageName)?.let {
             startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         }
@@ -1489,8 +1430,8 @@ class MainActivity : ComponentActivity(), Actions {
     /** The home page on screen: new pieces go there. */
     private var homePage = 0
     override fun homePage(p: Int) { homePage = p }
-    private var jumpPage by mutableStateOf(0)
-    private var jumpNonce by mutableStateOf(0)
+    private var jumpPage by mutableIntStateOf(0)
+    private var jumpNonce by mutableIntStateOf(0)
 
     /** A piece to the page before or after: where it fits there (smaller if it must), then that page shows. */
     override fun boardMovePage(id: Int, dir: Int) {
@@ -1511,16 +1452,6 @@ class MainActivity : ComponentActivity(), Actions {
         moved = moved.map { it.copy(page = used.indexOf(it.page)) }
         saveBoard(moved)
         jumpPage = used.indexOf(to); jumpNonce++
-    }
-
-    /** Every app gets an icon on the app pages once; one taken off stays off, a new install is added. */
-    private fun placeNewApps(apps: List<AppEntry>) {
-        if (apps.isEmpty()) return
-        val known = vm.prefs.knownApps
-        val fresh = apps.map { it.key }.filter { it !in known }
-        if (fresh.isEmpty()) return
-        saveBoard(io.github.opendrive.byd.ui.BoardItem.addApps(board, fresh))
-        vm.prefs.knownApps = known + fresh
     }
 
     override fun boardUpdate(item: io.github.opendrive.byd.ui.BoardItem) {
@@ -1554,10 +1485,18 @@ class MainActivity : ComponentActivity(), Actions {
         board.forEach { b -> b.kind.takeIf { it.startsWith("widget:") }?.removePrefix("widget:")?.toIntOrNull()?.let {
             runCatching { io.github.opendrive.byd.ui.Widgets.host(this).deleteAppWidgetId(it) }
         } }
-        saveBoard(io.github.opendrive.byd.ui.BoardItem.defaults(tileKeys))
+        saveBoard(io.github.opendrive.byd.ui.BoardItem.defaults())
     }
 
-    /** Puts a new piece in the first free spot (or the top-left corner, to be moved) and starts arranging. */
+    /** A card's switch in the settings: on puts it on the home, off takes it off. */
+    private fun cardOnHome(kind: String) {
+        if (board.any { it.kind == kind }) { saveBoard(board.filterNot { it.kind == kind }); return }
+        if (boardPlace(kind, io.github.opendrive.byd.ui.BoardItem.cardSize(kind))) {
+            editing = false
+            toast("Added to the home")
+        }
+    }
+
     /** Puts a new piece on the home where it fits; false (and nothing added) when the home is full. */
     private fun boardPlace(kind: String, size: Pair<Int, Int>): Boolean {
         // its own size if there is room, else smaller (down to 2 x 2), so it never covers another card
@@ -1618,7 +1557,7 @@ class MainActivity : ComponentActivity(), Actions {
     private fun addWidget(info: android.appwidget.AppWidgetProviderInfo) {
         val host = io.github.opendrive.byd.ui.Widgets.host(this)
         val id = host.allocateAppWidgetId()
-        pendingWidget = id to info
+        pendingWidget = id to info; pendingMap = false
         val allowed = runCatching {
             io.github.opendrive.byd.ui.Widgets.manager(this).bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null)
         }.getOrDefault(false)
@@ -1652,7 +1591,7 @@ class MainActivity : ComponentActivity(), Actions {
             noWidgetAsk(); return
         }
         if (runCatching { @Suppress("DEPRECATION") startActivityForResult(ask, REQ_BIND) }.isFailure) {
-            host.deleteAppWidgetId(id); pendingWidget = null
+            host.deleteAppWidgetId(id); pendingWidget = null; pendingMap = false
             longToast("The car did not allow the widget. Open Launcher settings, Home button, tap Choose and tap Allow when the car asks, then add it again")
         }
     }
@@ -1738,38 +1677,28 @@ class MainActivity : ComponentActivity(), Actions {
         runCatching { io.github.opendrive.byd.ui.Widgets.host(this).startListening() }
     }
 
-    override fun onStop() {
-        super.onStop()
-        // widgets keep listening while another app is open, so they are ready the moment Home is pressed
-    }
-
+    // widgets keep listening while another app is open, so they are ready the moment Home is pressed
     override fun onDestroy() {
         runCatching { io.github.opendrive.byd.ui.Widgets.host(this).stopListening() }
         super.onDestroy()
     }
 
     override fun finishSetup() {
-        vm.prefs.setupDone = true
         showSetup = false
     }
 
-    private fun setTile(index: Int, key: String) {
-        val list = tileKeys.toMutableList()
-        while (list.size <= index) list += ""
-        list[index] = key
-        tileKeys = list
-        vm.prefs.homeTiles = list
-    }
-
     /** Opens the driver's door and the boot, then closes them again, to show the alert. */
-    override fun testDoors() {
-        lifecycleScope.launch {
+    override fun testDoors() = testDoors(long = false)
+
+    private fun testDoors(long: Boolean) {
+        trialJob?.cancel()
+        trialJob = lifecycleScope.launch {
             dismissedAt = null
             val shut = Ctl.openings.associateWith { false }
             trial = shut + (Ctl.DOOR_FL to true)
             delay(1200)
             trial = shut + mapOf(Ctl.DOOR_FL to true, Ctl.TRUNK to true)
-            delay(if (intent?.getStringExtra(EXTRA_PAGE) == PAGE_DOOR_TEST) 7000 else 3500)
+            delay(if (long) 7000 else 3500)
             trial = shut + (Ctl.TRUNK to true)
             delay(1500)
             trial = shut
@@ -1779,8 +1708,9 @@ class MainActivity : ComponentActivity(), Actions {
     }
 
     override fun dismissDoors() {
+        trialJob?.cancel()
         dismissedAt = trial?.filterValues { it }?.keys ?: Ctl.openings.filter { (vm.vehicle.state.value[it] ?: 0) > 0 }.toSet()
-        doorsShown = false
+        doorsShown = false; doorsAsked = false
         trial = null
     }
 

@@ -26,9 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -55,7 +53,8 @@ val SAVER_STYLES = listOf("Clock", "Split", "Analog", "Minimal")
 fun Screensaver(ui: Ui) {
     val s = ui.setup
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
+    // only the analog clock has a seconds hand
+    LaunchedEffect(s.saverStyle) { while (true) { now = System.currentTimeMillis(); delay(if (s.saverStyle == 2) 1_000 else 5_000) } }
     val bright = when (s.saverDim) { 0 -> .55f; 2 -> 1f; else -> .8f }
     val dx = remember { Animatable(0f) }
     val dy = remember { Animatable(0f) }

@@ -21,13 +21,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.opendrive.byd.vehicle.Ctl
 import io.github.opendrive.byd.vehicle.VehicleState
-import kotlin.math.abs
 
 /** What is moving the car right now. */
 enum class Flow(val title: String, val text: String) {
@@ -42,14 +40,14 @@ enum class Flow(val title: String, val text: String) {
 /** Acceleration in g, worked out from how fast the speed changes. */
 @Composable
 fun rememberAccel(speedKmh: Float?): State<Float> {
-    val g = remember { mutableStateOf(0f) }
+    val g = remember { mutableFloatStateOf(0f) }
     var last by remember { mutableStateOf<Pair<Float, Long>?>(null) }
     LaunchedEffect(speedKmh) {
         val now = System.currentTimeMillis()
         val v = speedKmh ?: return@LaunchedEffect
         last?.let { (pv, pt) ->
             val dt = (now - pt) / 1000f
-            if (dt in .2f..5f) g.value = g.value * .5f + (((v - pv) / 3.6f) / dt / 9.81f) * .5f
+            if (dt in .2f..5f) g.floatValue = g.floatValue * .5f + (((v - pv) / 3.6f) / dt / 9.81f) * .5f
         }
         last = v to now
     }

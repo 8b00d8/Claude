@@ -47,7 +47,9 @@ class Profiles(context: Context) {
     fun delete(id: String) {
         saveList(list.filter { it.id != id })
         store(id).edit().clear().apply()
-        if (meta.getString("active", null) == id) activeId = list.firstOrNull()?.id
+        // nobody is active until the next driver's settings are loaded (switchTo), or the deleted
+        // driver's settings, still in use, would be saved over the next driver's
+        if (meta.getString("active", null) == id) activeId = null
     }
 
     /** Keeps the present settings and comfort levels in the active profile. */
@@ -81,10 +83,10 @@ class Profiles(context: Context) {
 
         /** The settings each profile has its own copy of (everything about the look and the home). */
         private val KEYS = listOf(
-            "board", "home_tiles", "pinned", "map_widget",
+            "board", "pinned", "map_widget",
             "theme_mode", "palette", "accent", "style", "builtin_wp", "backdrop", "backdrop_clean", "ui_size",
             "dock_style", "dock_bg", "dock_climate", "dock_clock", "dock_settings", "dock_size", "dock_labels",
-            "show_media", "show_messages", "show_climate2", "clock24", "greeting", "menu_bottom", "drive_view",
+            "clock24", "greeting", "menu_bottom", "drive_view",
             "saver_style", "saver_weather", "saver_car", "saver_media", "saver_dim", "saver_glow", "saver_min",
         )
 

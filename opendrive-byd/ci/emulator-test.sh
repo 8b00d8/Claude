@@ -77,8 +77,6 @@ adb shell am start -n $PKG/.MainActivity --es page home --ei style 0 >/dev/null;
 # emulator's adbd is switched to the same, then OpenDrive's Choose path must make OpenDrive Home
 # the home app through it (answering the "Allow USB debugging?" question if the emulator asks)
 echo "=== car connection test"
-# the old add-on is installed first: Allow everything must remove it and make OpenDrive itself the Home
-adb install -r "$(dirname "$1")/OpenDriveHome.apk" && echo "old home add-on installed"
 adb logcat -d >> "$OUT/logcat-before-sizes.txt"; adb logcat -c
 adb shell cmd role remove-role-holder android.app.role.HOME io.github.opendrive.byd 2>&1
 echo "home before:"; adb shell cmd role get-role-holders android.app.role.HOME

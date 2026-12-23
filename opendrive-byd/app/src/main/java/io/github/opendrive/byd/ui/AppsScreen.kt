@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.AddToHomeScreen
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
@@ -22,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.opendrive.byd.byd.BydTarget
@@ -170,7 +170,7 @@ private fun AppTile(app: io.github.opendrive.byd.apps.AppEntry, pinned: Boolean,
             T(app.label, 14.sp, Od.Text, modifier = Modifier.padding(horizontal = 8.dp))
         }
         androidx.compose.material3.DropdownMenu(menu, { menu = false }, Modifier.background(Od.CardHi)) {
-            MenuRow(Icons.Outlined.AddToHomeScreen, "Add to home") { menu = false; a.addAppToHome(app) }
+            MenuRow(Icons.AutoMirrored.Outlined.AddToHomeScreen, "Add to home") { menu = false; a.addAppToHome(app) }
             MenuRow(Icons.Outlined.PushPin, if (pinned) "Remove from dock" else "Pin to dock") { menu = false; a.togglePin(app) }
             MenuRow(Icons.Outlined.VerticalSplit, "Open in split screen") { menu = false; onSplit() }
             MenuRow(Icons.Outlined.Info, "App info") { menu = false; a.appInfo(app) }

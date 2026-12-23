@@ -26,7 +26,6 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Bluetooth
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Thermostat
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
@@ -63,7 +62,8 @@ interface Actions {
     fun go(page: Page)
     /** The home page now on screen (pieces are added there). */
     fun homePage(p: Int) {}
-    fun moveInDock(key: String, dir: Int) {}
+    /** Two pinned items next to each other in the dock change places. */
+    fun swapInDock(key: String, other: String) {}
     fun addAppToHome(app: io.github.opendrive.byd.apps.AppEntry) {}
     fun appInfo(app: io.github.opendrive.byd.apps.AppEntry) {}
     /** Moves a piece to the page before (-1) or after (+1) its own. */
@@ -85,8 +85,6 @@ interface Actions {
     fun dataMode(mode: io.github.opendrive.byd.Prefs.DataMode)
     /** Opens a pinned item: the car's window or the app. */
     fun open(p: Pin)
-    /** Choose what home tile [index] opens. */
-    fun editTile(index: Int)
     /** Pin something new to the side bar. */
     fun addToDock()
     fun removeFromDock(key: String)
@@ -110,7 +108,7 @@ interface Actions {
     fun boardReset()
     /** Makes [p] the wallpaper (downloaded from the web), or removes the wallpaper (null). */
     fun wallpaper(p: io.github.opendrive.byd.wallpaper.WebPicture?)
-    /** Climate bar: "temp_d+", "fan-", "ac", "auto", "recirc", "power", "defrost_front", "defrost_rear", "open"... */
+    /** Climate: "temp+", "temp-" or "open" (the car's own climate window). */
     fun climate(op: String)
     /** A window: [index] 0 front left .. 3 rear right, null all; [cmd] a [io.github.opendrive.byd.vehicle.WindowCmd]. */
     fun window(index: Int?, cmd: Int) {}
@@ -135,8 +133,6 @@ data class Ui(
     val media: NowPlaying,
     val apps: List<AppEntry>,
     val dock: List<Pin>,
-    /** Home tiles in order; null = empty slot. */
-    val tiles: List<Pin?>,
     val pinned: List<String>,
     val notices: List<Notice>,
     val phone: String?,
@@ -179,34 +175,21 @@ data class Ui(
 data class Setup(
     /** This screen has no car connection: each step uses Android's own settings page instead. */
     val plain: Boolean = false,
-    /** Android pages this car really has (BYD answers many with its own "not supported" screen). */
-    val notifPage: Boolean = true,
-    val overlayPage: Boolean = true,
-    /** Android's "allow this widget" question exists on this car (BYD's often has none). */
-    val widgetAsk: Boolean = true,
     val isHome: Boolean = false,
-    val guard: Boolean = false,
     val overlay: Boolean = false,
     val notifications: Boolean = false,
     val replaceHome: Boolean = true,
     val autostart: Boolean = true,
     val floating: Boolean = true,
-    val doorAlert: Boolean = true,
-    val showMedia: Boolean = true,
-    val showMessages: Boolean = true,
     val accent: Int = 0,
     val palette: Int = 0,
     /** Screen size, index into Od.Sizes. */
     val size: Int = 2,
-    /** The OpenDrive Home add-on is installed. */
-    val homeAddon: Boolean = false,
     /** The car allowed OpenDrive's connection (everything else is granted through it). */
     val linked: Boolean = false,
-    val widgets: Boolean = false,
     /** Live data from the car (BYD's Advanced permissions on). */
     val carLive: Boolean = false,
     val themeMode: Int = 0,
-    val showClimate: Boolean = true,
     val hideCarBars: Boolean = true,
     /** The car's bars really are hidden (OpenDrive may change the setting): use the whole screen. */
     val barsHidden: Boolean = false,
@@ -400,7 +383,7 @@ private fun Dock(page: Page, ui: Ui, a: Actions, short: Boolean) {
                 horizontalArrangement = Arrangement.spacedBy(if (icon > 62.dp) 14.dp else 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ui.dock.forEachIndexed { i, p -> DockApp(p, i, ui.dock.size, icon, labels, a) }
+                ui.dock.forEachIndexed { i, p -> DockApp(p, ui.dock.getOrNull(i - 1), ui.dock.getOrNull(i + 1), icon, labels, a) }
                 if (ui.dock.isEmpty()) Row(
                     Modifier.clip(CircleShape).clickable { a.addToDock() }.padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -429,7 +412,7 @@ private fun Dock(page: Page, ui: Ui, a: Actions, short: Boolean) {
 /** An app in the dock, as the app draws it; hold it to move it or take it out. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun DockApp(p: Pin, i: Int, count: Int, icon: Dp, labels: Boolean, a: Actions) {
+private fun DockApp(p: Pin, before: Pin?, after: Pin?, icon: Dp, labels: Boolean, a: Actions) {
     var menu by remember { mutableStateOf(false) }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box {
@@ -438,8 +421,8 @@ private fun DockApp(p: Pin, i: Int, count: Int, icon: Dp, labels: Boolean, a: Ac
                 contentAlignment = Alignment.Center,
             ) { PinIcon(p, icon) }
             androidx.compose.material3.DropdownMenu(menu, { menu = false }, Modifier.background(Od.CardHi)) {
-                if (i > 0) DockMenuRow(Icons.Outlined.ChevronLeft, "Move left") { menu = false; a.moveInDock(p.key, -1) }
-                if (i < count - 1) DockMenuRow(Icons.Outlined.ChevronRight, "Move right") { menu = false; a.moveInDock(p.key, 1) }
+                if (before != null) DockMenuRow(Icons.Outlined.ChevronLeft, "Move left") { menu = false; a.swapInDock(p.key, before.key) }
+                if (after != null) DockMenuRow(Icons.Outlined.ChevronRight, "Move right") { menu = false; a.swapInDock(p.key, after.key) }
                 DockMenuRow(Icons.Outlined.Close, "Remove from the dock") { menu = false; a.removeFromDock(p.key) }
             }
         }
@@ -458,9 +441,8 @@ private fun DockMenuRow(icon: ImageVector, label: String, onClick: () -> Unit) =
 /** The time, in the dock. */
 @Composable
 private fun DockClock(h24: Boolean) {
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(5_000) } }
-    T(java.text.SimpleDateFormat(if (h24) "HH:mm" else "h:mm", java.util.Locale.getDefault()).format(java.util.Date(now)), 26.sp, Od.Text, FontWeight.Light)
+    val now = rememberNow()
+    T(java.text.SimpleDateFormat(if (h24) "HH:mm" else "h:mm", java.util.Locale.getDefault()).format(now), 26.sp, Od.Text, FontWeight.Light)
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -531,7 +513,15 @@ private fun RailItem(icon: ImageVector, label: String, selected: Boolean, onClic
 @Composable
 fun rememberNow(): Date {
     var now by remember { mutableStateOf(Date()) }
-    LaunchedEffect(Unit) { while (true) { delay(1000); now = Date() } }
+    // the clocks show minutes: the screen is redrawn once a minute, but looked at every few seconds
+    // so a clock the car sets right after starting shows at once
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay((60_000L - System.currentTimeMillis() % 60_000L + 20).coerceAtMost(3_000L))
+            val t = Date()
+            if (t.time / 60_000L != now.time / 60_000L) now = t
+        }
+    }
     return now
 }
 
@@ -613,7 +603,7 @@ private fun Banner(n: Notice?, modifier: Modifier) {
     var shown by remember { mutableStateOf<Notice?>(null) }
     LaunchedEffect(n) {
         shown = n
-        if (n != null) { delay(6000); shown = null }
+        if (n != null) { delay(6000); shown = null; io.github.opendrive.byd.phone.NoticeHub.hideBanner() }
     }
     AnimatedVisibility(shown != null, modifier, enter = slideInVertically { -it } + fadeIn(), exit = slideOutVertically { -it } + fadeOut()) {
         val v = shown ?: return@AnimatedVisibility
@@ -659,6 +649,3 @@ fun weatherIcon(w: io.github.opendrive.byd.weather.Weather): ImageVector = when 
     in 95..99 -> Icons.Outlined.FlashOn
     else -> Icons.Outlined.Thermostat
 }
-
-/** The temperature outside: the weather service's, else the car's own sensor. */
-fun Ui.outsideTemp(): Float? = weather?.tempC ?: car.outsideTempC

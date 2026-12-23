@@ -91,7 +91,6 @@ class NotificationListener : NotificationListenerService() {
                 time = sbn.postTime,
                 call = call,
                 actions = actions,
-                dismiss = { runCatching { instance?.cancelNotification(sbn.key) } },
             ),
             banner = banner,
         )

@@ -70,7 +70,13 @@ data class Routine(
     val learned: Boolean = false,
     val suggestion: Boolean = false,
 ) {
-    fun matches(day: Int, minute: Int) = on && !suggestion && day in days && minute in from..to
+    /** Now is one of this routine's times. Past midnight (22:00 to 2:00) the early hours belong to the day before. */
+    fun matches(day: Int, minute: Int): Boolean = on && !suggestion && when {
+        from <= to -> day in days && minute in from..to
+        minute >= from -> day in days
+        minute <= to -> (if (day == 1) 7 else day - 1) in days
+        else -> false
+    }
 
     fun json() = JSONObject().put("id", id).put("n", name).put("d", JSONArray(days.sorted())).put("f", from).put("t", to)
         .put("a", JSONArray().apply { acts.forEach { put(it.json()) } }).put("on", on).put("l", learned).put("s", suggestion)
@@ -235,14 +241,14 @@ object Routines {
         if (currentAt != 0L && now - currentAt < OFF_MS) return false
         val wall0 = System.currentTimeMillis()
         // OpenDrive restarted soon after the last start: the same drive
-        if (wall0 - (sp?.getLong("last", 0L) ?: 0L) < OFF_MS) return false
+        // (a clock that was wrong at the last start and has gone back since says nothing)
+        if (wall0 - (sp?.getLong("last", 0L) ?: 0L) in 0 until OFF_MS) return false
         sp?.edit()?.putLong("last", wall0)?.apply()
         screenOffAt = 0L
         currentAt = now
-        val wall = System.currentTimeMillis()
         if (learning) {
-            if (learnFrom == 0L) sp?.edit()?.putLong("from", wall)?.apply()
-            val s = Start(wall, emptyList())
+            if (learnFrom == 0L) sp?.edit()?.putLong("from", wall0)?.apply()
+            val s = Start(wall0, emptyList())
             current = s
             starts += s
             save()
@@ -250,7 +256,7 @@ object Routines {
         val car = VehicleRepository.shared(c).state.value
         climateAtStart = if (car.source == VehicleState.Source.BYD) car.climate.on to car.climate.driverTempC else null
         watch(c, scope)
-        offer(c, scope, wall)
+        offer(c, scope, wall0)
         return true
     }
 
@@ -387,8 +393,8 @@ object Routines {
                         "temp" -> {
                             val st = car.state.value
                             val want = a.value.toFloatOrNull()
-                            val cur = st.climate.driverTempC
-                            if (st.source == VehicleState.Source.BYD && want != null && cur != null && want != cur) car.changeBothTemps(want - cur)
+                            if (st.source == VehicleState.Source.BYD && want != null &&
+                                (st.climate.driverTempC != want || st.climate.passengerTempC != want)) car.setTemps(want)
                         }
                         "app" -> {
                             val (pkg, cls) = (a.value + "/").split('/', limit = 3)

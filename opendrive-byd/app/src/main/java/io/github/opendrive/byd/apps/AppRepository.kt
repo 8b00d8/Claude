@@ -111,11 +111,11 @@ class AppRepository(private val context: Context, private val prefs: Prefs) {
         return nowPinned
     }
 
-    /** Moves a pinned item one place left (-1) or right (+1) in the dock. */
-    fun movePin(key: String, dir: Int) {
+    /** Two pinned items change places in the dock. */
+    fun swapPins(a: String, b: String) {
         val cur = _pinned.value.toMutableList()
-        val i = cur.indexOf(key); val j = i + dir
-        if (i < 0 || j !in cur.indices) return
+        val i = cur.indexOf(a); val j = cur.indexOf(b)
+        if (i < 0 || j < 0) return
         cur[i] = cur[j].also { cur[j] = cur[i] }
         _pinned.value = cur
         prefs.pinned = cur

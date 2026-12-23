@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
@@ -36,7 +37,7 @@ object Od {
     /** The Clean look: Simple's flat surfaces on its own quiet colours, with a side bar and large icons. */
     var clean by mutableStateOf(false)
     /** Background: 0 soft gradient, 1 plain, 2 pure black at night / pure white by day. */
-    var backdrop by mutableStateOf(0)
+    var backdrop by mutableIntStateOf(0)
     private fun pick(day: Long, night: Long) = Color(if (light) day else night)
 
     /**
@@ -66,7 +67,7 @@ object Od {
             0xFFFBF1EA, 0xFFFFFFFF, 0xFFF4E4D9, 0xFFFEF8F4, listOf(0xFFFFFFFF, 0xFFFCF1E9, 0xFFF6DFCF)),
     )
     /** The colour theme the driver chose (Graphite unless changed). */
-    var palette by mutableStateOf(0)
+    var palette by mutableIntStateOf(0)
     private val P: Palette get() = Palettes[palette.coerceIn(0, Palettes.lastIndex)]
 
     val Bg0: Color get() = if (clean) pick(0xFFF1F3F7, 0xFF0D0F14) else if (simple) pick(0xFFFFFFFF, 0xFF121418) else pick(P.dBg, P.nBg)

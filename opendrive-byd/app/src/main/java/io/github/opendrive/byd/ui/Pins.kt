@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -53,7 +54,7 @@ fun bydIcon(t: BydTarget): ImageVector = when (t) {
     BydTarget.SETTINGS -> Icons.Outlined.Settings
     BydTarget.WIFI -> Icons.Outlined.Wifi
     BydTarget.BLUETOOTH -> Icons.Outlined.Bluetooth
-    BydTarget.SOUND -> Icons.Outlined.VolumeUp
+    BydTarget.SOUND -> Icons.AutoMirrored.Outlined.VolumeUp
     BydTarget.DISPLAY -> Icons.Outlined.LightMode
     BydTarget.PHONE -> Icons.Outlined.Phone
     BydTarget.CLIMATE -> Icons.Outlined.AcUnit

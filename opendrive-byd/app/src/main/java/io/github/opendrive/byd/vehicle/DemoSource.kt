@@ -79,10 +79,6 @@ class DemoSource : VehicleSource {
         val c = min(32f, max(17f, celsius))
         climate = if (driver) climate.copy(driverTempC = c) else climate.copy(passengerTempC = c)
     }
-    override fun setFanLevel(level: Int) { climate = climate.copy(fanLevel = level.coerceIn(0, climate.fanMax)) }
-    override fun setCompressor(on: Boolean) { climate = climate.copy(compressorOn = on) }
-    override fun setRecirculation(on: Boolean) { climate = climate.copy(recirculation = on) }
-    override fun setWindMode(mode: Int) { climate = climate.copy(windMode = mode) }
 
     companion object {
         /** The automatic test: the demo car is plugged in. */

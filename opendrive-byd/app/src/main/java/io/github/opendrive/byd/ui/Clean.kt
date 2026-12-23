@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.AddToHomeScreen
 import androidx.compose.material.icons.outlined.AddToHomeScreen
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
@@ -131,7 +132,8 @@ fun CleanRail(page: Page, ui: Ui, a: Actions) {
             Modifier.weight(1f).padding(vertical = 10.dp).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
         ) {
-            ui.dock.filter { ui.available(it) }.forEachIndexed { i, p -> RailPin(p, i, ui.dock.size, a) }
+            val shown = ui.dock.filter { ui.available(it) }
+            shown.forEachIndexed { i, p -> RailPin(p, shown.getOrNull(i - 1), shown.getOrNull(i + 1), a) }
         }
         val icons = page == Page.HOME && CleanNav.page >= CleanNav.ICONS
         Box(
@@ -149,13 +151,13 @@ fun CleanRail(page: Page, ui: Ui, a: Actions) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun RailPin(p: Pin, i: Int, count: Int, a: Actions) {
+private fun RailPin(p: Pin, before: Pin?, after: Pin?, a: Actions) {
     var menu by remember { mutableStateOf(false) }
     Box {
         Box(Modifier.clip(iconShape(68.dp)).combinedClickable(onClickLabel = p.title, onClick = { a.open(p) }, onLongClick = { menu = true })) { CleanPinIcon(p, 68.dp) }
         DropdownMenu(menu, { menu = false }, Modifier.background(Od.CardHi)) {
-            if (i > 0) Item(Icons.Outlined.ChevronLeft, "Move up") { menu = false; a.moveInDock(p.key, -1) }
-            if (i < count - 1) Item(Icons.Outlined.ChevronRight, "Move down") { menu = false; a.moveInDock(p.key, 1) }
+            if (before != null) Item(Icons.Outlined.ChevronLeft, "Move up") { menu = false; a.swapInDock(p.key, before.key) }
+            if (after != null) Item(Icons.Outlined.ChevronRight, "Move down") { menu = false; a.swapInDock(p.key, after.key) }
             Item(Icons.Outlined.RemoveCircleOutline, "Remove from the side bar") { menu = false; a.removeFromDock(p.key) }
         }
     }
@@ -450,7 +452,7 @@ private fun CleanAppTile(app: AppEntry, pinned: Boolean, a: Actions, onSplit: ()
             T(app.label, 16.sp, weight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 6.dp))
         }
         DropdownMenu(menu, { menu = false }, Modifier.background(Od.CardHi)) {
-            Item(Icons.Outlined.AddToHomeScreen, "Add to home") { menu = false; a.addAppToHome(app) }
+            Item(Icons.AutoMirrored.Outlined.AddToHomeScreen, "Add to home") { menu = false; a.addAppToHome(app) }
             Item(Icons.Outlined.PushPin, if (pinned) "Remove from the side bar" else "Add to the side bar") { menu = false; a.togglePin(app) }
             Item(Icons.Outlined.VerticalSplit, "Open in split screen") { menu = false; onSplit() }
             Item(Icons.Outlined.Info, "App info") { menu = false; a.appInfo(app) }

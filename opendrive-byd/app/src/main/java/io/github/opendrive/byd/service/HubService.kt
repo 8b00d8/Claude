@@ -59,6 +59,7 @@ class HubService : Service() {
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             if (i.action == Intent.ACTION_SCREEN_OFF) { io.github.opendrive.byd.routine.Routines.screenOff(); return }
+            homeFails = 0; homeNext = 0L
             keepHome()
             if (prefs.autostart && !reversing) MainActivity.open(c, MainActivity.PAGE_HOME)
             // the car started (the screen was off a while): note it, and run the routine for now
@@ -71,16 +72,22 @@ class HubService : Service() {
      * connection, OpenDrive Home is quietly made the home app again (no question is asked twice).
      */
     private fun keepHome() {
-        if (!prefs.carLinked) return
+        // the car not answering: asked less and less often, up to once an hour (a screen waking starts over)
+        if (!prefs.carLinked || !prefs.replaceHome || android.os.SystemClock.elapsedRealtime() < homeNext) return
+        homeNext = android.os.SystemClock.elapsedRealtime() + 10_000L
         scope.launch(Dispatchers.IO) {
             val home = packageManager.resolveActivity(
                 Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY,
             )?.activityInfo?.packageName
             if (home == packageName) return@launch
             val r = io.github.opendrive.byd.car.CarShell.run(this@HubService, io.github.opendrive.byd.car.CarShell.home(packageName), allowMs = 5000)
+            homeFails = if (r is io.github.opendrive.byd.car.CarShell.Outcome.Done) 0 else homeFails + 1
+            homeNext = android.os.SystemClock.elapsedRealtime() + (60_000L shl homeFails.coerceAtMost(6)).coerceAtMost(3_600_000L) - 5_000L
             android.util.Log.i("OpenDriveCar", "home was $home, set again: $r")
         }
     }
+    @Volatile private var homeFails = 0
+    @Volatile private var homeNext = 0L
 
     /**
      * The Home button. Android announces every Home press ("homekey"), whichever app is the default
@@ -147,20 +154,20 @@ class HubService : Service() {
         val e = android.app.usage.UsageEvents.Event()
         while (events.hasNextEvent()) {
             events.getNextEvent(e)
-            if (e.eventType == android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND) lastFg = e.packageName
+            if (e.eventType == RESUMED) lastFg = e.packageName
         }
         lastQuery = now
         return lastFg
     }
 
-    private val otherHomes by lazy {
-        packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), android.content.pm.PackageManager.MATCH_ALL)
-            .map { it.activityInfo.packageName }.toSet() - setOf(packageName, io.github.opendrive.byd.car.CarShell.HOME_ADDON)
-    }
+    /** The other home apps; never Android's Settings, which counts as one but is opened on purpose. */
+    private val otherHomes by lazy { HomeGuardService.findStockHomes(this) }
 
     private fun guardHome() {
-        val fg = foreground() ?: return
-        if (!prefs.replaceHome || appVisible || reversing || visitingStock || fg !in otherHomes) return
+        // the cheap checks first: Android is only asked which app is in front when it matters
+        if (!prefs.replaceHome || appVisible || reversing || visitingStock) return
+        if (foreground() !in otherHomes) return
+        val fg = lastFg
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastBounce < 4_000) return
         lastBounce = now
@@ -192,7 +199,7 @@ class HubService : Service() {
     private fun watchCar() {
         if (watch != null) return
         val repo = vehicle ?: VehicleRepository.shared(this).also { vehicle = it }
-        repo.start(scope)
+        repo.start()
         watch = scope.launch {
             var lastOpen = emptySet<Ctl>()
             var lastGear: String? = null
@@ -217,7 +224,7 @@ class HubService : Service() {
                         WindowReminder.show(this@HubService, what, canClose) { closeAll() }
                     }
                 }
-                if (st.gear != "P" && lastGear == "P") WindowReminder.hide(this@HubService)
+                if (st.gear != null && st.gear != "P" && lastGear == "P") WindowReminder.hide(this@HubService)
                 if (st.gear != null) lastGear = st.gear
             }
         }
@@ -253,12 +260,15 @@ class HubService : Service() {
         val mode = prefs.doorMode
         if ((open - before).isNotEmpty() && parked && mode != 0) {
             val camera = mode == 2 && (cameraIntent() != null || avcInstalled)
-            if (camera) openCamera()
             // no camera on this car (or the picture chosen): OpenDrive's own door picture
-            else if (!appVisible && Settings.canDrawOverlays(this)) main.post { MainActivity.open(this, MainActivity.PAGE_DOORS) }
+            if (camera) openCamera() else doorPicture()
         }
         if (open.isNotEmpty()) closeJob?.cancel()
         else if (before.isNotEmpty() && cameraByUs) closeCameraSoon()
+    }
+
+    private fun doorPicture() {
+        if (!appVisible && Settings.canDrawOverlays(this)) main.post { MainActivity.open(this, MainActivity.PAGE_DOORS) }
     }
 
     private fun openCamera() {
@@ -266,14 +276,20 @@ class HubService : Service() {
         if (cameraByUs) return // already up
         cameraByUs = true
         val i = cameraIntent()
-        val started = i != null && runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
+        // Android 10 silently ignores an app opened from the background without the "over other apps" permission
+        val allowed = appVisible || android.os.Build.VERSION.SDK_INT < 29 || Settings.canDrawOverlays(this)
+        val started = i != null && allowed && runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
         android.util.Log.i("OpenDriveCar", "door opened: camera ${i?.component?.flattenToShortString()} started=$started")
         // the car's camera app refuses other apps: the car's own connection opens it as the system would
-        if (!started && prefs.carLinked) scope.launch(Dispatchers.IO) {
+        if (started) return
+        if (!prefs.carLinked) { cameraByUs = false; doorPicture(); return }
+        scope.launch(Dispatchers.IO) {
             val pkg = i?.component?.packageName ?: i?.`package` ?: AVC
             val r = io.github.opendrive.byd.car.CarShell.run(this@HubService,
                 listOf("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p $pkg 2>&1"), allowMs = 5_000)
             android.util.Log.i("OpenDriveCar", "door opened: camera through the car: $r")
+            // the car would not either: OpenDrive's picture, and nothing to close later
+            if (r !is io.github.opendrive.byd.car.CarShell.Outcome.Done || r.output.contains("Error")) { cameraByUs = false; doorPicture() }
         }
     }
 
@@ -380,7 +396,8 @@ class HubService : Service() {
         runCatching { unregisterReceiver(screenReceiver) }
         runCatching { unregisterReceiver(homeKeyReceiver) }
         removeButton()
-        vehicle?.stop()
+        if (watch != null) vehicle?.stop()
+        reversing = false
         scope.cancel()
         super.onDestroy()
     }
@@ -392,7 +409,10 @@ class HubService : Service() {
         @Volatile var reversing = false
             private set
         /** The driver opened the car's own home from OpenDrive: leave it up until OpenDrive is back. */
-        @Volatile private var visitingStock = false
+        @Volatile var visitingStock = false
+            private set
+        /** An app came to the front (named MOVE_TO_FOREGROUND before Android 10, the same number). */
+        private const val RESUMED = 1
         private const val AVC = "com.byd.avc"
         private const val CAMERA_CLOSE_MS = 4_000L
 

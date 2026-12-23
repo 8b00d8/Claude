@@ -13,6 +13,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.FactCheck
+import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -36,7 +38,7 @@ import io.github.opendrive.byd.vehicle.VehicleState
 
 /** Which settings page is open; kept while OpenDrive runs. */
 object SettingsNav {
-    var cat by mutableStateOf(0)
+    var cat by mutableIntStateOf(0)
 }
 
 private data class Cat(val title: String, val sub: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
@@ -199,7 +201,7 @@ private fun HomePage(ui: Ui, a: Actions) {
             Segmented(listOf("Small", "Medium", "Large"), s.dockSize) { a.toggle("dock_$it") }
         }
         Line()
-        Row_(Icons.Outlined.Label, "Names under icons", "Show each app's name under its icon in the dock", onClick = { a.toggle("dock_labels") }) {
+        Row_(Icons.AutoMirrored.Outlined.Label, "Names under icons", "Show each app's name under its icon in the dock", onClick = { a.toggle("dock_labels") }) {
             Toggle(s.dockLabels) { a.toggle("dock_labels") }
         }
         Line()
@@ -241,11 +243,12 @@ private fun HomePage(ui: Ui, a: Actions) {
     }
     Section("Home screen") {
         Row_(Icons.Outlined.MusicNote, "Now playing card", "What is playing, with play, pause and skip", onClick = { a.toggle("show_media") }) {
-            Toggle(s.showMedia) { a.toggle("show_media") }
+            Toggle(ui.board.any { it.kind == "media" }) { a.toggle("show_media") }
         }
         Line()
-        Row_(Icons.Outlined.ChatBubbleOutline, "Messages card", "Messages from the phone connected to the car", onClick = { a.toggle("show_messages") }) {
-            Toggle(s.showMessages) { a.toggle("show_messages") }
+        // messages need notification access, which the car may not have given
+        if (s.notifications) Row_(Icons.Outlined.ChatBubbleOutline, "Messages card", "Messages from the phone connected to the car", onClick = { a.toggle("show_messages") }) {
+            Toggle(ui.board.any { it.kind == "messages" }) { a.toggle("show_messages") }
         }
         Line()
         Row_(Icons.Outlined.GridView, "Arrange the home screen",
@@ -403,7 +406,7 @@ private fun CarPage(ui: Ui, a: Actions) {
             info?.let { "Software ${it.software} · Android ${it.android}" } ?: "") {}
         Line()
         val found = Ctl.entries.filter { it in ui.car.values || it in ui.car.writable }
-        Row_(Icons.Outlined.FactCheck, "Features found",
+        Row_(Icons.AutoMirrored.Outlined.FactCheck, "Features found",
             if (found.isEmpty()) "The car's vehicle service has not answered yet"
             else "${found.size} found. OpenDrive shows only what the car has") {}
         Line()
@@ -545,9 +548,6 @@ private fun Row_(
         }
     }
 }
-
-@Composable
-private fun Ok() = Icon(Icons.Outlined.CheckCircle, null, tint = Od.Green, modifier = Modifier.size(26.dp))
 
 @Composable
 internal fun Toggle(on: Boolean, onClick: () -> Unit) = Switch(
