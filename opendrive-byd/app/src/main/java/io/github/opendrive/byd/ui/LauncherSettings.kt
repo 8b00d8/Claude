@@ -106,8 +106,10 @@ fun LauncherSettings(ui: Ui, a: Actions) {
 private fun LookPage(ui: Ui, a: Actions) {
     val s = ui.setup
     Section("Style") {
-        Row_(Icons.Outlined.Style, "Style", if (s.style == 1) "Simple: plain and flat, no shading or outlines" else "Standard: soft shading and outlines") {
-            Segmented(listOf("Standard", "Simple"), s.style) { a.toggle("style_$it") }
+        Row_(Icons.Outlined.Style, "Style", when (s.style) { 2 -> "Clean: a side bar, large icons and one dashboard"; 1 -> "Simple: plain and flat, no shading or outlines"; else -> "Standard: soft shading and outlines" }) {
+            // Clean comes first in the list; the saved numbers stay as they were
+            val order = listOf(2, 0, 1)
+            Segmented(listOf("Clean", "Standard", "Simple"), order.indexOf(s.style).coerceAtLeast(0)) { a.toggle("style_${order[it]}") }
         }
         Line()
         Row_(Icons.Outlined.Brightness6, "Day and night",
@@ -125,7 +127,8 @@ private fun LookPage(ui: Ui, a: Actions) {
             Pill("Choose") { a.go(Page.WALLPAPER) }
         }
     }
-    Section("Theme") {
+    // Clean has its own colours
+    if (s.style != 2) Section("Theme") {
         Row_(Icons.Outlined.Palette, "Colour theme", Od.Palettes[s.palette.coerceIn(0, Od.Palettes.lastIndex)].name + ": the screen, cards and dock, by day and by night") {}
         Spacer(Modifier.height(16.dp))
         FlowRow(Modifier.padding(start = 62.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -177,6 +180,10 @@ private fun LookPage(ui: Ui, a: Actions) {
 @Composable
 private fun HomePage(ui: Ui, a: Actions) {
     val s = ui.setup
+    if (s.style == 2) {
+        CleanHomePage(ui, a)
+        return
+    }
     Section("Dock") {
         Row_(Icons.Outlined.ViewDay, "Position", "Along the bottom (where the car's buttons were) or down the left side") {
             Segmented(listOf("Bottom", "Side"), if (s.menuBottom) 0 else 1) { a.toggle(if (it == 0) "menu_bottom" else "menu_side") }
@@ -246,6 +253,37 @@ private fun HomePage(ui: Ui, a: Actions) {
         Row_(Icons.Outlined.GridView, "Arrange the home screen",
             "Press and hold the home screen to move, resize, add widgets or remove pieces") {
             Pill("Reset", false) { a.boardReset() }
+        }
+    }
+}
+
+/** The home settings that mean something in the Clean look. */
+@Composable
+private fun CleanHomePage(ui: Ui, a: Actions) {
+    val s = ui.setup
+    Section("Side bar") {
+        Row_(Icons.Outlined.PushPin, "Apps in the side bar", "Hold an icon in the side bar to move it or take it out") {
+            Pill("Add", false) { a.addToDock() }
+        }
+        Line()
+        Row_(Icons.Outlined.Schedule, "24-hour clock", if (s.clock24) "13:45" else "1:45", onClick = { a.toggle("clock24") }) {
+            Toggle(s.clock24) { a.toggle("clock24") }
+        }
+    }
+    Section("Dashboard") {
+        Row_(Icons.Outlined.DirectionsCar, "Show when driving", "The map, music and speed come up when you drive off", onClick = { a.toggle("drive_view") }) {
+            Toggle(s.driveView) { a.toggle("drive_view") }
+        }
+        Line()
+        Row_(Icons.Outlined.AcUnit, "Climate", "The temperature, with buttons to change it", onClick = { a.toggle("dock_climate") }) {
+            Toggle(s.dockClimate) { a.toggle("dock_climate") }
+        }
+    }
+    Section("Screen") {
+        Row_(Icons.Outlined.Fullscreen, "Hide the car's bars on home",
+            "The car's clock and its buttons are hidden on this home and come back inside apps",
+            onClick = { a.toggle("hide_car_bars") }) {
+            Toggle(s.hideCarBars) { a.toggle("hide_car_bars") }
         }
     }
 }

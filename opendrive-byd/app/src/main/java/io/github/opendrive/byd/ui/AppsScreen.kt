@@ -128,7 +128,7 @@ object SplitOpen { var ask: String? = null }
 
 /** Search the apps by name. */
 @Composable
-private fun SearchBox(query: String, modifier: Modifier, onChange: (String) -> Unit) {
+internal fun SearchBox(query: String, modifier: Modifier, onChange: (String) -> Unit) {
     val shape = RoundedCornerShape(24.dp)
     Row(
         modifier.height(52.dp).clip(shape).background(Od.Card).border(1.dp, Od.Line, shape).padding(horizontal = 18.dp),

@@ -33,6 +33,8 @@ object Od {
     var light by mutableStateOf(false)
     /** The Simple style: flat plain colours, no shading, no outlines, smaller corners. */
     var simple by mutableStateOf(false)
+    /** The Clean look: Simple's flat surfaces on its own quiet colours, with a side bar and large icons. */
+    var clean by mutableStateOf(true)
     /** Background: 0 soft gradient, 1 plain, 2 pure black at night / pure white by day. */
     var backdrop by mutableStateOf(0)
     private fun pick(day: Long, night: Long) = Color(if (light) day else night)
@@ -67,16 +69,17 @@ object Od {
     var palette by mutableStateOf(0)
     private val P: Palette get() = Palettes[palette.coerceIn(0, Palettes.lastIndex)]
 
-    val Bg0: Color get() = if (simple) pick(0xFFFFFFFF, 0xFF121418) else pick(P.dBg, P.nBg)
-    val Bg1: Color get() = if (simple) pick(0xFFFFFFFF, 0xFF121418) else lerpColor(pick(P.dBg, P.nBg), pick(P.dCard, P.nCard), .4f)
+    val Bg0: Color get() = if (clean) pick(0xFFF1F3F7, 0xFF0D0F14) else if (simple) pick(0xFFFFFFFF, 0xFF121418) else pick(P.dBg, P.nBg)
+    val Bg1: Color get() = if (clean) Bg0 else if (simple) pick(0xFFFFFFFF, 0xFF121418) else lerpColor(pick(P.dBg, P.nBg), pick(P.dCard, P.nCard), .4f)
     /** Cards let a wallpaper show through a little. */
     private val see: Float get() = if (backdrop == 3) (if (light) .88f else .80f) else 1f
-    val Card: Color get() = (if (simple) pick(0xFFF3F4F6, 0xFF1D2026) else pick(P.dCard, P.nCard)).copy(alpha = see)
-    val CardHi: Color get() = if (simple) pick(0xFFE8EAED, 0xFF272B32) else pick(P.dHi, P.nHi)
+    val Card: Color get() = (if (clean) pick(0xFFFFFFFF, 0xFF1C1F27) else if (simple) pick(0xFFF3F4F6, 0xFF1D2026) else pick(P.dCard, P.nCard)).copy(alpha = see)
+    val CardHi: Color get() = if (clean) pick(0xFFE6E9EF, 0xFF2C303A) else if (simple) pick(0xFFE8EAED, 0xFF272B32) else pick(P.dHi, P.nHi)
     /** The dock along the bottom: a shade apart from the screen, like a taskbar. */
     val DockBg: Color get() = when {
         backdrop == 3 -> pick(P.dDock, P.nDock).copy(alpha = if (light) .90f else .86f)
         backdrop == 2 -> pick(0xFFF4F4F4, 0xFF0B0B0B)
+        clean -> pick(0xFFE4E8EF, 0xFF07080B)
         simple -> pick(0xFFF3F4F6, 0xFF16181C)
         else -> pick(P.dDock, P.nDock)
     }
@@ -113,10 +116,13 @@ object Od {
     val Amber = Color(0xFFFFB547)
     val Red = Color(0xFFFF5A5F)
 
-    val Radius: Dp get() = if (simple) 16.dp else 28.dp
+    val Radius: Dp get() = if (clean) 24.dp else if (simple) 16.dp else 28.dp
     val Shape get() = RoundedCornerShape(Radius)
 
     val background: Brush get() = if (backdrop == 2) androidx.compose.ui.graphics.SolidColor(pick(0xFFFFFFFF, 0xFF000000))
+    else if (clean && backdrop == 0) Brush.linearGradient(
+        if (light) listOf(Color(0xFFE3ECFA), Color(0xFFF3F5F9), Color(0xFFECE9F6)) else listOf(Color(0xFF17263F), Color(0xFF0F131C), Color(0xFF1A1730)),
+    )
     else if (simple || backdrop == 1) androidx.compose.ui.graphics.SolidColor(Bg0) else Brush.radialGradient(
         (if (light) P.dGlow else P.nGlow).map { Color(it) },
         center = androidx.compose.ui.geometry.Offset(900f, -200f), radius = 2200f,
@@ -161,7 +167,9 @@ fun T(
     lines: Int = 1,
     spacing: TextUnit = TextUnit.Unspecified,
 ) = Text(
-    text, modifier = modifier, color = color, fontSize = size, fontWeight = weight,
+    text, modifier = modifier, color = color, fontSize = size,
+    // thin numbers are hard to read at a glance: Clean never uses them
+    fontWeight = if (Od.clean && weight < FontWeight.Normal) FontWeight.Medium else weight,
     maxLines = lines, overflow = TextOverflow.Ellipsis, letterSpacing = spacing,
     // reports text that does not fit, so the automatic test can list every cut label
     onTextLayout = { if (it.hasVisualOverflow) android.util.Log.w("OpenDriveCut", text) },
@@ -170,4 +178,5 @@ fun T(
 /** Small capitals above a section or card. */
 @Composable
 fun Caption(text: String, modifier: Modifier = Modifier, color: Color = Od.Dim) =
-    T(text.uppercase(), 12.sp, color, FontWeight.SemiBold, modifier, spacing = 1.6.sp)
+    if (Od.clean) T(text, 16.sp, color, FontWeight.SemiBold, modifier)
+    else T(text.uppercase(), 12.sp, color, FontWeight.SemiBold, modifier, spacing = 1.6.sp)

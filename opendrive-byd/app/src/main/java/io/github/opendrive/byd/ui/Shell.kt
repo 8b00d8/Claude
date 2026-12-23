@@ -211,8 +211,8 @@ data class Setup(
     /** The car's bars really are hidden (OpenDrive may change the setting): use the whole screen. */
     val barsHidden: Boolean = false,
     val menuBottom: Boolean = true,
-    /** 0 Standard, 1 Simple. */
-    val style: Int = 0,
+    /** 0 Standard, 1 Simple, 2 Clean. */
+    val style: Int = 2,
     /** OpenDrive may see which app is in front, so it can replace the car's home when the car starts. */
     val startAllowed: Boolean = false,
     val saverMin: Int = 10,
@@ -278,11 +278,11 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
         val short = maxHeight < 600.dp
         val content: @Composable (Modifier) -> Unit = { m ->
             Column(m) {
-                TopBar(page, ui, a, if (short) 64.dp else 84.dp)
+                if (Od.clean) CleanTitle(page, a) else TopBar(page, ui, a, if (short) 64.dp else 84.dp)
                 Box(Modifier.weight(1f)) {
                     when (page) {
-                        Page.HOME -> HomeScreen(ui, a)
-                        Page.APPS -> AppsScreen(ui, a)
+                        Page.HOME -> if (Od.clean) CleanHome(ui, a) else HomeScreen(ui, a)
+                        Page.APPS -> if (Od.clean) CleanApps(ui, a) else AppsScreen(ui, a)
                         Page.LAUNCHER -> LauncherSettings(ui, a)
                         Page.CAR -> CarScreen(ui, a)
                         Page.WALLPAPER -> WallpaperScreen(ui, a)
@@ -294,7 +294,11 @@ fun Root(page: Page, ui: Ui, banner: Notice?, a: Actions) {
                 }
             }
         }
-        if (ui.setup.menuBottom) Column(Modifier.fillMaxSize()) {
+        if (Od.clean) Row(Modifier.fillMaxSize()) {
+            CleanRail(page, ui, a)
+            // the home runs to the edges; the other pages keep a margin
+            content(Modifier.weight(1f).fillMaxHeight().then(if (page == Page.HOME) Modifier else Modifier.padding(start = 28.dp, end = 28.dp, bottom = 18.dp)))
+        } else if (ui.setup.menuBottom) Column(Modifier.fillMaxSize()) {
             content(Modifier.weight(1f).fillMaxWidth().padding(start = 28.dp, end = 28.dp, bottom = if (short) 10.dp else 16.dp))
             Dock(page, ui, a, short)
         } else Row(Modifier.fillMaxSize()) {
@@ -638,10 +642,10 @@ fun Ui.available(p: Pin?): Boolean = when (p) {
 
 /** Four rising bars, [level] of them filled: the mobile signal. */
 @Composable
-private fun SignalBars(level: Int) {
+internal fun SignalBars(level: Int, scale: Float = 1f) {
     val on = Od.Text; val off = Od.Faint.copy(alpha = .45f)
-    Row(Modifier.height(20.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
-        for (i in 1..4) Box(Modifier.width(4.dp).height((5 * i).dp).clip(RoundedCornerShape(1.dp)).background(if (i <= level) on else off))
+    Row(Modifier.height(20.dp * scale), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
+        for (i in 1..4) Box(Modifier.width(4.dp * scale).height((5 * i).dp * scale).clip(RoundedCornerShape(1.dp)).background(if (i <= level) on else off))
     }
 }
 

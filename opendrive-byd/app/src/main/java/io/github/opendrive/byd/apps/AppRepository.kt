@@ -18,6 +18,10 @@ data class AppEntry(
     val packageName: String,
     val label: String,
     val icon: ImageBitmap,
+    /** The same icon filling a whole square, so every app can be cut to one shape (the Clean look). */
+    val tile: ImageBitmap = icon,
+    /** Came with the car (not installed by the driver). */
+    val system: Boolean = false,
 )
 
 class AppRepository(private val context: Context, private val prefs: Prefs) {
@@ -36,11 +40,14 @@ class AppRepository(private val context: Context, private val prefs: Prefs) {
             .mapNotNull { ri ->
                 try {
                     val ai = ri.activityInfo
+                    val drawable = ri.loadIcon(pm)
                     AppEntry(
                         key = "${ai.packageName}/${ai.name}",
                         packageName = ai.packageName,
                         label = ri.loadLabel(pm).toString(),
-                        icon = ri.loadIcon(pm).toBitmap(192, 192).asImageBitmap(),
+                        icon = drawable.toBitmap(192, 192).asImageBitmap(),
+                        tile = square(drawable, 192).asImageBitmap(),
+                        system = (ai.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0,
                     )
                 } catch (t: Throwable) {
                     null
@@ -50,6 +57,30 @@ class AppRepository(private val context: Context, private val prefs: Prefs) {
             .sortedBy { it.label.lowercase() }
         _apps.value = list
         _pinned.value = prefs.pinned ?: defaultPins(list).also { prefs.pinned = it }
+    }
+
+    /**
+     * An icon that fills the square to its corners. Android's layered icons are drawn without their
+     * mask; an older icon with its own outline sits on a plain light tile instead.
+     */
+    private fun square(d: android.graphics.drawable.Drawable, size: Int): android.graphics.Bitmap {
+        val out = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(out)
+        if (d is android.graphics.drawable.AdaptiveIconDrawable) {
+            // the layers are 108 wide with the middle 72 on show
+            val over = size / 4
+            listOfNotNull(d.background, d.foreground).forEach { it.setBounds(-over, -over, size + over, size + over); it.draw(canvas) }
+            return out
+        }
+        val own = d.toBitmap(size, size)
+        val inset = size / 16
+        val full = listOf(inset to inset, size - 1 - inset to inset, inset to size - 1 - inset, size - 1 - inset to size - 1 - inset)
+            .all { (x, y) -> android.graphics.Color.alpha(own.getPixel(x, y)) > 250 }
+        if (full) return own
+        canvas.drawColor(android.graphics.Color.WHITE)
+        val m = size / 9f
+        canvas.drawBitmap(own, null, android.graphics.RectF(m, m, size - m, size - m), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+        return out
     }
 
     private fun defaultPins(list: List<AppEntry>): List<String> {

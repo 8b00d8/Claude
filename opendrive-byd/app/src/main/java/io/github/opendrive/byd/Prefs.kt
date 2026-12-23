@@ -154,10 +154,13 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("menu_bottom", true)
         set(v) = sp.edit().putBoolean("menu_bottom", v).apply()
 
-    /** Look: 0 Standard, 1 Simple. */
+    /**
+     * Look: 0 Standard, 1 Simple, 2 Clean (side bar, large icons, one dashboard).
+     * Kept under a new name, so cars that had an earlier look start with Clean too.
+     */
     var style: Int
-        get() = sp.getInt("style", 0)
-        set(v) = sp.edit().putInt("style", v).apply()
+        get() = sp.getInt("look", 2)
+        set(v) = sp.edit().putInt("look", v).apply()
 
     /** An update was handed to the car to install. */
     var updating: Boolean
@@ -225,8 +228,9 @@ class Prefs(context: Context) {
 
     /** Background: 0 soft gradient, 1 plain, 2 pure black (night) / white (day). */
     var backdrop: Int
-        get() = sp.getInt("backdrop", 0)
-        set(v) = sp.edit().putInt("backdrop", v).apply()
+        // a new name with the Clean look: it starts on its own quiet background, not on the wallpaper
+        get() = sp.getInt("background", 0)
+        set(v) = sp.edit().putInt("background", v).apply()
 
     /** Screensaver look: 0 Clock, 1 Split, 2 Analog, 3 Minimal. */
     var saverStyle: Int

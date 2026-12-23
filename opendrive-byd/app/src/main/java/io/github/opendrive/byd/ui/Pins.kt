@@ -68,6 +68,7 @@ fun bydIcon(t: BydTarget): ImageVector = when (t) {
 /** The pin's picture: the car window's symbol in an accent circle, or the app's own icon. */
 @Composable
 fun PinIcon(p: Pin, size: Dp) {
+    if (Od.clean) { CleanPinIcon(p, size); return }
     when (p) {
         is Pin.Car -> Box(Modifier.size(size).clip(CircleShape).background(Od.AccentSoft), contentAlignment = Alignment.Center) {
             Icon(bydIcon(p.t), p.title, tint = Od.Accent, modifier = Modifier.size(size * .55f))

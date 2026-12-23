@@ -129,8 +129,8 @@ class MainActivity : ComponentActivity(), Actions {
                     val fresh = !vm.prefs.defaultWallpaper && W.load(this@MainActivity) == null
                     vm.prefs.defaultWallpaper = true
                     when {
-                        // the first start: OpenDrive's own wallpaper, light by day and dusk at night
-                        fresh -> { vm.prefs.builtinWp = 1; vm.prefs.backdrop = 3 }
+                        // the first start: OpenDrive's own wallpaper is ready to choose (Background: Picture)
+                        fresh -> vm.prefs.builtinWp = 1
                         // an older OpenDrive set the dusk picture: let it follow the theme now
                         W.savedIsDusk(this@MainActivity) -> vm.prefs.builtinWp = 1
                         else -> vm.prefs.builtinWp = 0
@@ -185,7 +185,8 @@ class MainActivity : ComponentActivity(), Actions {
             SideEffect {
                 Od.light = light
                 Od.palette = setup.palette
-                Od.simple = setup.style == 1
+                Od.simple = setup.style >= 1
+                Od.clean = setup.style == 2
                 Od.backdrop = setup.backdrop
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = light
@@ -319,6 +320,7 @@ class MainActivity : ComponentActivity(), Actions {
             "car" -> page = Page.CAR; "wallpaper" -> page = Page.WALLPAPER
             "energy" -> page = Page.ENERGY; "trips" -> page = Page.TRIPS; "awards" -> page = Page.AWARDS
             "routines" -> page = Page.ROUTINES
+            "dashboard" -> { page = Page.HOME; io.github.opendrive.byd.ui.CleanNav.turn(io.github.opendrive.byd.ui.CleanNav.DASHBOARD) }
         }
         if (i?.hasExtra("drive_test") == true) io.github.opendrive.byd.ui.DriveTest.on = i.getBooleanExtra("drive_test", false)
         if (i?.hasExtra("demo_charging") == true) io.github.opendrive.byd.vehicle.DemoSource.charging = i.getBooleanExtra("demo_charging", false)
@@ -375,7 +377,7 @@ class MainActivity : ComponentActivity(), Actions {
         // the automatic test runs the Choose path this way
         if (i?.getBooleanExtra("link", false) == true) linkCar()
         if (i?.getBooleanExtra("saver", false) == true) saver = true
-        i?.getIntExtra("style", -1)?.takeIf { it in 0..1 }?.let { vm.prefs.style = it; refreshSetup() }
+        i?.getIntExtra("style", -1)?.takeIf { it in 0..2 }?.let { vm.prefs.style = it; refreshSetup() }
         // the automatic test: a made-up week of car starts, then what OpenDrive learned from it
         if (i?.getBooleanExtra("routine_test", false) == true) {
             io.github.opendrive.byd.routine.Routines.fakeWeek(this, vm.apps.apps.value.take(2).map { it.key to it.label })
@@ -648,7 +650,7 @@ class MainActivity : ComponentActivity(), Actions {
         if (page > last + 1) { page = last + 1; spot = io.github.opendrive.byd.ui.BoardItem.freeSpot(board, w, h, page) ?: (0 to 0) }
         val id = (board.maxOfOrNull { it.id } ?: 0) + 1
         saveBoard(board + io.github.opendrive.byd.ui.BoardItem(id, kind, spot.first, spot.second, w, h, page))
-        toast("${app.label} added to home page ${page + 1}")
+        toast(if (vm.prefs.style == 2) "${app.label} added to the home" else "${app.label} added to home page ${page + 1}")
     }
 
     /** Android's page for one app (its storage, permissions, uninstall). */
@@ -733,7 +735,7 @@ class MainActivity : ComponentActivity(), Actions {
             "show_media" -> p.showMedia = !p.showMedia
             "show_messages" -> p.showMessages = !p.showMessages
             "show_climate" -> p.showClimate = !p.showClimate
-            "style_0", "style_1" -> p.style = what.last().digitToInt()
+            "style_0", "style_1", "style_2" -> p.style = what.last().digitToInt()
             "menu_bottom" -> p.menuBottom = true
             "menu_side" -> p.menuBottom = false
             "hide_car_bars" -> { p.hideCarBars = !p.hideCarBars; applyCarBars() }
